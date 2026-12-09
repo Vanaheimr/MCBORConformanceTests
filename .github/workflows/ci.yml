@@ -75,7 +75,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       # The TypeScript runner needs tsx (the library itself has no runtime
       # dependencies and is imported from source). Installed explicitly from
