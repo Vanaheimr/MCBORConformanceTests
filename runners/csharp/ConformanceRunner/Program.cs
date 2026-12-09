@@ -88,6 +88,7 @@ foreach (var vectorFile in vectorFiles)
                 case "parse-texts":    RunParseTexts   (testCase, checks); break;
                 case "cose-sign":      RunCoseSign     (testCase, checks); break;
                 case "cose-crit":      RunCOSECrit     (testCase, checks); break;
+                case "cose-sign1-messages": RunCOSESign1Message(testCase, checks); break;
                 case "cose-verify":    RunCoseVerify   (testCase, checks); break;
 
                 case "cose-encrypt":     RunCoseEncrypt   (testCase, checks); break;
@@ -581,6 +582,49 @@ static BigInteger RSAInteger(JsonObject Parameters, String Name)
 /// can only come from the crit processing: the signature is over bytes this
 /// implementation produced one line earlier.
 /// </summary>
+/// <summary>
+/// Verify a COSE_Sign1 message written down byte for byte, under the raw
+/// public key beside it: signatures that are chosen rather than made, which no
+/// signer would produce. A key or a message that cannot even be read is
+/// recorded as an error, which the comparison counts as a refusal.
+/// </summary>
+static void RunCOSESign1Message(JsonObject TestCase, JsonObject Checks)
+{
+
+    Checks["verify"] = Capture(() => {
+
+        var curveName = TestCase["curve"]!.GetValue<String>();
+
+        if (!COSECurve.TryParse(curveName, out var curve))
+            throw new Exception($"Unknown COSE curve '{curveName}'!");
+
+        if (!COSESign1.TryParse(Convert.FromHexString(TestCase["message"]!.GetValue<String>()), out var parsed, out var parseError))
+            return Error($"The COSE_Sign1 message could not be read: {parseError}");
+
+        // A key Bouncy Castle will not even build - a point it cannot decode,
+        // or one of small order - is a refusal to verify under it, recorded as
+        // the verdict it is, so that it compares with a library that builds
+        // the key and refuses the signature instead.
+        AsymmetricKeyParameter publicKey;
+
+        try
+        {
+            publicKey = new COSEKey(COSEKeyType.OKP,
+                                    curve,
+                                    Convert.FromHexString(TestCase["publicKey"]!.GetValue<String>())).ToPublicKey();
+        }
+        catch (Exception e)
+        {
+            return Verified(false, $"The public key is refused: {e.Message}");
+        }
+
+        return Verified(parsed.Verify(publicKey, out var errorResponse), errorResponse);
+
+    });
+
+}
+
+
 static void RunCOSECrit(JsonObject TestCase, JsonObject Checks)
 {
 

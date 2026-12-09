@@ -100,7 +100,7 @@ for (const name of ['values.json', 'values-invalid.json', 'documents.json', 'jso
 // they are not what a metrological value *is*: COSE is how one is signed, and
 // cbor-robustness is the layer beneath the one the specification describes.
 for (const name of ['cose-sign.json', 'cose-crit.json', 'cose-mac0.json', 'cose-encrypt.json',
-                    'cose-ecdh.json',
+                    'cose-ecdh.json', 'cose-sign1-messages.json',
                     'cose-x509.json', 'cose-x509-messages.json',
                     'cbor-robustness.json', 'default-encoding.json',
                     'default-readings.json', 'json-escapes.json', 'json-tags.json']) {
@@ -1314,6 +1314,41 @@ for (const testCase of vectors['cose-x509-messages']) {
 
 }
 
+// --- suite: cose-sign1-messages, signatures chosen rather than made ---
+
+/**
+ * COSE_Sign1 messages written down byte for byte, verified under the raw
+ * public key beside them. Judged as the messages above are: the verdict per
+ * implementation and their agreement, a refusal counting whether it comes back
+ * as a verdict or as a failure to read the key or the message.
+ */
+for (const testCase of vectors['cose-sign1-messages']) {
+
+    const key    = `cose-sign1-messages:${testCase.id}`;
+    const klass  = testCase.class ?? 'normative';
+    const accept = testCase.expected === 'accept';
+
+    for (const [impl, results] of impls) {
+
+        const verify = checkOf(results, key, 'verify');
+
+        judge(testCase.id, `verify (${testCase.expected})`, impl, klass,
+              accept ? verdictOf(verify) === 'verifies'
+                     : verdictOf(verify) === 'refuses',
+              accept ? describe(verify)
+                     : `must refuse (${testCase.reason}): ${describe(verify)}`);
+
+    }
+
+    const mine  = checkOf(csharp, key, 'verify');
+    const yours = checkOf(ts,     key, 'verify');
+
+    judge(testCase.id, 'agree on the verdict', 'csharp↔typescript', klass,
+          verdictOf(mine) === verdictOf(yours),
+          `C#: ${describe(mine)} / TS: ${describe(yours)}`);
+
+}
+
 // --- suite: cose-x509-messages, a reader outside both implementations ---
 
 /**
@@ -1459,7 +1494,7 @@ lines.push('');
 lines.push(`- C# implementation: Vanaheimr Styx (assembly ${csharp.version})`);
 lines.push(`- TypeScript implementation: MetrologicalCBOR.TS ${ts.version}`);
 lines.push(`- Third reader for certificate DER, under test for nothing: ${arbiter.implementation} ${arbiter.version} (tools/DerArbiter)`);
-lines.push(`- Vector suites: values (${vectors['values'].length}), values-invalid (${vectors['values-invalid'].length}), documents (${vectors['documents'].length}), json-to-cbor (${vectors['json-to-cbor'].length}), cose-sign (${vectors['cose-sign'].length}), cose-crit (${vectors['cose-crit'].length}), cose-mac0 (${vectors['cose-mac0'].length}), cose-encrypt (${vectors['cose-encrypt'].length}), cose-ecdh (${vectors['cose-ecdh'].length}), cose-x509 (${vectors['cose-x509'].length}), cose-x509-messages (${vectors['cose-x509-messages'].length}), cbor-robustness (${vectors['cbor-robustness'].length}), default-encoding (${vectors['default-encoding'].length}), default-readings (${vectors['default-readings'].length}), json-escapes (${vectors['json-escapes'].length}), json-tags (${vectors['json-tags'].length})`);
+lines.push(`- Vector suites: values (${vectors['values'].length}), values-invalid (${vectors['values-invalid'].length}), documents (${vectors['documents'].length}), json-to-cbor (${vectors['json-to-cbor'].length}), cose-sign (${vectors['cose-sign'].length}), cose-crit (${vectors['cose-crit'].length}), cose-mac0 (${vectors['cose-mac0'].length}), cose-encrypt (${vectors['cose-encrypt'].length}), cose-ecdh (${vectors['cose-ecdh'].length}), cose-sign1-messages (${vectors['cose-sign1-messages'].length}), cose-x509 (${vectors['cose-x509'].length}), cose-x509-messages (${vectors['cose-x509-messages'].length}), cbor-robustness (${vectors['cbor-robustness'].length}), default-encoding (${vectors['default-encoding'].length}), default-readings (${vectors['default-readings'].length}), json-escapes (${vectors['json-escapes'].length}), json-tags (${vectors['json-tags'].length})`);
 lines.push('');
 lines.push('## Summary');
 lines.push('');

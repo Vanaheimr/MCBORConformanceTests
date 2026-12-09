@@ -1,0 +1,38 @@
+{
+    "suite": "cose-sign1-messages",
+    "description": "COSE_Sign1 messages written down byte for byte and verified by both implementations under the raw public key beside them, for questions no signer would ever produce an answer to: signatures that are not made but chosen. Today, three Ed25519 rows on the decoding of points (RFC 8032 Section 5.1.3) and on keys of small order, with the working group's own signature as the control. Each message is CBOR written by hand: tag 18, the protected bucket {1: -8, 3: 0}, an empty unprotected bucket, the payload \"This is the content.\" and a 64-byte signature.",
+    "cases": [
+        {
+            "id": "ed25519-as-the-working-group-signed-it",
+            "class": "normative",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58407142FD2FF96D56DB85BEE905A76BA1D0B7321A95C8C4D3607C5781932B7AFB8711497DFA751BF40B58B3BCC32300B1487F3DB34085EEF013BF08F4A44D6FEF0D",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
+            "expected": "accept",
+            "description": "The control: the body of countersign/signed1-01 of cose-wg/Examples, a COSE_Sign1 signed with EdDSA under the protected bucket {1: -8, 3: 0} over \"This is the content.\" with the Ed25519 key of RFC 8032 Section 7.1, test 1, whose public key is the one given here. The example carries an RFC 8152 countersignature in its unprotected bucket, which the body signature does not cover, so the bucket is written empty here and the signature is the working group's own 64 bytes, unchanged. Both implementations must verify it, which says the two refusal rows below are refused for their encoding and not for the way this file writes a message."
+        },
+        {
+            "id": "ed25519-the-neutral-element-written-as-p-plus-one",
+            "class": "normative",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E5840EEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7F0000000000000000000000000000000000000000000000000000000000000000",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "EEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7F",
+            "expected": "reject",
+            "reason": "the public key and R are the neutral element written non-canonically, y = p + 1, which RFC 8032 Section 5.1.3 says to refuse",
+            "description": "The same message with the signature replaced: R is EE FF .. FF 7F, which is y = p + 1, the neutral element written with a y that is not reduced modulo p, and S is zero, and the public key is written the same way. RFC 8032 Section 5.1.3 decodes a point by refusing a y that is not smaller than p, so a verifier following it never gets as far as the equation. Under the rules of ZIP-215, which accept such encodings, [8][S]B = [8]R + [8][k]A holds with every term the neutral element, so this signature verifies for every message under this key. COSE.TS verified it until 6d9a9e6, which verifies Ed25519 as RFC 8032 says; Bouncy Castle in Styx refuses it. `normative` on the decoding rule of RFC 8032, which COSE (RFC 9053 Section 2.2) takes as it is."
+        },
+        {
+            "id": "ed25519-the-neutral-element",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E584001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "0100000000000000000000000000000000000000000000000000000000000000",
+            "expected": "reject",
+            "reason": "the public key is of small order, the neutral element, and R is too, so the signature says nothing about who signed",
+            "description": "The row above with the neutral element written canonically, y = 1: 01 00 .. 00, as the public key and as R, and S zero. This one decodes under RFC 8032, and its equation [S]B = R + [k]A holds for every message, so RFC 8032 Section 5.1.7 read to the letter verifies it. What refuses it is a check RFC 8032 does not state: that the public key is not of small order, which noble makes since COSE.TS 6d9a9e6 verifies strictly. A signature under a key of small order binds nobody, so `reject` is what a careful verifier answers; `survey`, because the RFC does not require it and the row records what each implementation does."
+        }
+    ]
+}

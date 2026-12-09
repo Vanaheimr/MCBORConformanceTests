@@ -154,6 +154,9 @@ interface VectorCase {
     critical?:         boolean;
     expected?:         string;
 
+    // cose-sign1-messages: the raw public key a message is verified under
+    publicKey?:        string;
+
     // cose-x509-messages: trust anchors the corpus does not hold, as DER in hex
     anchorCertificates?: string[];
 
@@ -521,6 +524,31 @@ function runCoseCrit(testCase: VectorCase, checks: Record<string, Check>): void 
     checks['verify'] = message === undefined
                            ? { status: 'error', message: 'the message could not be built' }
                            : capture(() => verification(message!.verify(key)));
+
+}
+
+
+/**
+ * Verify a COSE_Sign1 message written down byte for byte, under the raw public
+ * key beside it: signatures that are chosen rather than made, which no signer
+ * would produce. A key or a message that cannot even be read is recorded as
+ * an error, which the comparison counts as a refusal.
+ */
+function runCoseSign1Message(testCase: VectorCase, checks: Record<string, Check>): void {
+
+    checks['verify'] = capture(() => {
+
+        const algorithm = algorithmByName(testCase.algorithm!);
+        const curve     = curveByName(testCase.curve!);
+
+        if (algorithm === null || curve === null)
+            throw new Error(`unknown algorithm '${String(testCase.algorithm)}' or curve '${String(testCase.curve)}'`);
+
+        const key = CoseKey.fromOkpPublicKey(curve, hexToBytes(testCase.publicKey!), { algorithm });
+
+        return verification(CoseSign1.parse(hexToBytes(testCase.message!)).verify(key));
+
+    });
 
 }
 
@@ -1301,6 +1329,7 @@ for (const vectorFile of vectorFiles) {
                 case 'parse-texts':    runParseTexts   (testCase, checks); break;
                 case 'cose-sign':      runCoseSign     (testCase, checks); break;
                 case 'cose-crit':      runCoseCrit     (testCase, checks); break;
+                case 'cose-sign1-messages': runCoseSign1Message(testCase, checks); break;
                 case 'cose-verify':    runCoseVerify   (testCase, checks); break;
                 case 'cose-encrypt':   runCoseEncrypt  (testCase, checks); break;
                 // ECDH-ES runs through the same machinery; a case that has to
