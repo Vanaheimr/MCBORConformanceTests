@@ -398,8 +398,9 @@ function keyOf(curveName: string | undefined, dHex: string,
     };
 
     // An algorithm key pair has no curve to name: its parameter set comes
-    // from the algorithm, and its private key is the seed.
-    if (algorithm.family === 'mldsa')
+    // from the algorithm, and its private key is the seed - for the composite
+    // of RFC 10073 the ML-DSA seed followed by the Ed25519 key.
+    if (algorithm.family === 'mldsa' || algorithm.family === 'composite')
         return CoseKey.fromAkpSeed(algorithm, hexToBytes(dHex), parts);
 
     if (curveName === undefined)

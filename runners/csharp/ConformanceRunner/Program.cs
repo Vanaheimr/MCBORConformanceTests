@@ -401,6 +401,16 @@ static (AsymmetricKeyParameter? PrivateKey,
                      );
     }
 
+    // The composite of RFC 10073: an algorithm key pair as well, whose private
+    // key is the 32-byte ML-DSA seed followed by the 32-byte Ed25519 key.
+    else if (algorithm.Family == COSEAlgorithmFamily.CompositeMLDSA)
+    {
+        privateKey = CompositeMLDsaPrivateKeyParameters.FromEncoding(
+                         algorithm.CompositeParameters!,
+                         Convert.FromHexString(d ?? throw new Exception($"The COSE algorithm '{algorithmName}' needs a private key!"))
+                     );
+    }
+
     // An RSA key is eight numbers rather than one, and the case prints all
     // eight, because a COSE key carries all eight [RFC 8230, Section 4].
     else if (algorithm.Family is COSEAlgorithmFamily.RSAPSS or

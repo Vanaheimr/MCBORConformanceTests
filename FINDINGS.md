@@ -4243,3 +4243,65 @@ through `AsDecimal()`. So the suite now:
 Nobody planted this one. A runtime upgrade changed one number's bytes, and the
 annex value that pins those bytes caught it. That is the reason the canonical
 encodings are vectors and not descriptions.
+
+## 30. The composite of ML-DSA-44 and Ed25519 (added 2026-12-09)
+
+Styx `a6be9f36` (2026-12-06) implements the composite signature of RFC 10073,
+id-MLDSA44-Ed25519-SHA512. COSE.TS had no such algorithm, and the suite
+cross-checks only algorithms both sides implement, so it got no row. At the
+maintainer's request the session that keeps COSE.TS was given the task, with
+Styx as the reference. COSE.TS `4289cfa` (unreleased) implements it, held to
+the same golden vectors as Styx: those of the RFC and the COSE example of
+draft-ietf-jose-pq-composite-sigs.
+
+How the composite works:
+
+- Both halves sign one message representative,
+  `M' = Prefix || Label || len(ctx) || ctx || SHA-512(M)`.
+- The ML-DSA half takes the label as its FIPS 204 context.
+- The signature, 2484 bytes, is valid only where both halves are.
+- The key is of key type AKP. The private key is 64 bytes, the ML-DSA seed
+  followed by the Ed25519 key. The public key is 1344 bytes.
+
+`cose-sign:sign1-mldsa44-ed25519` is the row. It uses the seed of
+`sign1-mldsa44` and the Ed25519 key of `sign1-eddsa-ed25519` (RFC 8032 §7.1,
+test 1), and it is signed deterministically on both sides: ML-DSA in the
+zero-randomness variant, Ed25519 by construction.
+
+Both sides agree on every byte: the Sig_structure, the 2484-byte signature,
+the message and the RFC 9679 thumbprint. Each verifies the other's message.
+Each runner gained one branch, the composite's 64-byte private key.
+
+The row is `normative`, and one thing about it is provisional: the COSE
+algorithm −58 is the value the draft asks for, and IANA has not registered it.
+Both implementations write it. Should the registry assign another value, this
+row moves with it, as would both libraries.
+
+| | before | now |
+|---|---|---|
+| csharp | 662 normative | 663 |
+| typescript | 626 | 627 |
+| csharp↔typescript | 480 | 484 |
+| divergences | 0 | 0 |
+
+**Falsified**, each on a fresh run of both sides:
+
+| what was changed | what happened |
+|---|---|
+| COSE.TS signing the ML-DSA half without its context (`composite.ts`) | the signature and the message diverge, and C# refuses TypeScript's message. 3 failures, exit 1 |
+| Styx's label `COMPSIG-X…` instead of `COMPSIG-…` (`CompositeMLDsa.cs`) | the same two divergences, and neither side verifies the other's message. 4 failures, exit 1 |
+
+What the row cannot catch is the same mistake made on both sides, because two
+implementations that agree verify each other. Each library's own golden
+vectors from the RFC cover that.
+
+Of the algorithms both implement, 45 now have a vector. The count of §28 said
+44, before COSE.TS took this one.
+
+The session that wrote COSE.TS's half raised one more question, which is not
+decided here:
+
+- COSE.TS verifies plain Ed25519 (−8, −19) with noble's default, which is
+  ZIP-215: lenient towards a non-canonical encoding of R or A.
+- Bouncy Castle in Styx verifies strictly, as RFC 8032 says.
+- A row with such an encoding would show the difference.

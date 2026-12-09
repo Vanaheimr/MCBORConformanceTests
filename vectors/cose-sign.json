@@ -1,6 +1,6 @@
 {
     "suite": "cose-sign",
-    "description": "COSE cross-signing conformance (RFC 9052 / 9053 / 9338 / 9679). Every case is signed by both implementations and then handed to the other one to verify. Signing is deterministic on both sides, because that is the only mode in which two implementations can be compared byte for byte; the randomized mode is exercised by the cross-verification instead. Deterministic means a different thing in each family: RFC 6979 for ECDSA, nothing to arrange for EdDSA, the zero-randomness variant of FIPS 204 for ML-DSA, and a salt of zeroes for RSASSA-PSS. The keys are the example keys of RFC 9052, of the specification's worked example and, where no published example covers what a row needs \u2014 the brainpool curves, and RSA, for which the COSE working group published no example at all \u2014 fixed keys of this suite's own. They secure nothing.",
+    "description": "COSE cross-signing conformance (RFC 9052 / 9053 / 9338 / 9679). Every case is signed by both implementations and then handed to the other one to verify. Signing is deterministic on both sides, because that is the only mode in which two implementations can be compared byte for byte; the randomized mode is exercised by the cross-verification instead. Deterministic means a different thing in each family: RFC 6979 for ECDSA, nothing to arrange for EdDSA, the zero-randomness variant of FIPS 204 for ML-DSA, both of those at once for the composite of ML-DSA-44 and Ed25519, and a salt of zeroes for RSASSA-PSS. The keys are the example keys of RFC 9052, of the specification's worked example and, where no published example covers what a row needs \u2014 the brainpool curves, and RSA, for which the COSE working group published no example at all \u2014 fixed keys of this suite's own. They secure nothing.",
     "cases": [
         {
             "id": "sign1-non-canonical-payload",
@@ -203,6 +203,16 @@
             "keyD": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F",
             "keyIdentifier": "8787",
             "payload": "D9ACDC84C482221A0012D6870203A401C48220187B020203C48221185F0401"
+        },
+        {
+            "id": "sign1-mldsa44-ed25519",
+            "class": "normative",
+            "shape": "sign1",
+            "description": "The composite of ML-DSA-44 and Ed25519 (RFC 10073), id-MLDSA44-Ed25519-SHA512: both halves sign one message representative, M' = Prefix || Label || len(ctx) || ctx || SHA-512(M) with the label \"COMPSIG-MLDSA44-Ed25519-SHA512\", the ML-DSA half with the label as its context, and the signature, 2484 bytes, is valid only where both halves are. The key is of key type AKP: the private key is 64 bytes, the 32-byte ML-DSA seed of sign1-mldsa44 followed by the Ed25519 key of sign1-eddsa-ed25519 (RFC 8032, Section 7.1, test 1), and the public key 1344 bytes, the two public keys in that order. Both halves are deterministic here, ML-DSA in the zero-randomness variant of FIPS 204 and Ed25519 by construction, so the bytes can be compared. The COSE algorithm -58 is the value draft-ietf-jose-pq-composite-sigs asks for and IANA has not registered yet; both implementations write it, Styx since a6be9f36 and COSE.TS since 4289cfa.",
+            "algorithm": "ML-DSA-44-Ed25519",
+            "keyD": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F9D61B19DEFFD5A60BA844AF492EC2CC44449C5697B326919703BAC031CAE7F60",
+            "keyIdentifier": "4425",
+            "payload": "546869732069732074686520636F6E74656E742E"
         },
         {
             "id": "sign1-ps256-rsa",
