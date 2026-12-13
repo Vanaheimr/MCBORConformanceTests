@@ -26,8 +26,8 @@ updates:
     # moves only for a release outside it.
     versioning-strategy: increase-if-necessary
 
-  # checkout, setup-node, setup-dotnet, upload-artifact — the four this
-  # repository uses, in one pull request rather than four.
+  # checkout, setup-node, setup-dotnet, setup-python, upload-artifact and
+  # cache — the six this repository uses, in one pull request rather than six.
   - package-ecosystem: github-actions
     directory: /
     schedule:

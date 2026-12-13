@@ -276,7 +276,7 @@ change the expected result. A single replay writes its own report under
 
 The [explicit 1.00 case](regressions/explicit-unity.json) reproduces the
 old TypeScript text discrepancy at commit `28a33a8`. The shrinker reduced it
-to [zero amperes with explicit unity](regressions/34db55681888a5daae80.json)
+to [zero amperes with explicit unity](regressions/zero-amperes-explicit-unity.json)
 in four steps. Both remain in the corpus because a decimal and an integer
 exercise different CBOR encodings.
 

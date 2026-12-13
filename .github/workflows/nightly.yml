@@ -26,8 +26,9 @@ concurrency:
 
 jobs:
   latest-submodules:
-    # The same two-leg matrix as ci.yml: windows-latest, and Debian 13 in a
-    # bare debian:13 container — see ci.yml for why it is exactly these two.
+    # Two of the three ci.yml legs: windows-latest, and Debian 13 in a bare
+    # debian:13 container — see ci.yml for why these two platforms. Its third
+    # leg, Ubuntu with Node 22 and Python 3.12, runs against the pins only.
     strategy:
       fail-fast: false
       matrix:
