@@ -5,10 +5,11 @@
     "license":     "Apache-2.0",
     "description": "Cross-implementation conformance tests for Metrological CBOR (tag 44252) in C#, TypeScript and Python.",
     "scripts": {
-        "test":   "node --test compare/trends.test.mjs compare/validation.test.mjs compare/profiles.test.mjs compare/coverage.test.mjs compare/differential/readings.test.mjs && node compare/run.mjs",
+        "test":   "node --test compare/documentation.test.mjs compare/mutations.test.mjs compare/trends.test.mjs compare/validation.test.mjs compare/profiles.test.mjs compare/coverage.test.mjs compare/differential/readings.test.mjs && node compare/run.mjs",
         "posttest": "node --test compare/outcomes.test.mjs && npm run differential",
         "differential": "node compare/differential/run.mjs",
         "conformance": "node compare/run.mjs",
+        "mutation": "node compare/run.mjs --skip-run --mutations",
         "benchmark": "node compare/benchmark.mjs",
         "report": "node compare/run.mjs --skip-run"
     },

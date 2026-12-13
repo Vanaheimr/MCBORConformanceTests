@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const config = options(process.argv.slice(2));
 const { profile, profiles, skipRun } = config;
 if (config.help) {
-    console.log('node compare/run.mjs [--profile all|mcbor|json|cose|x509] [--skip-run] [--offline]');
+    console.log('node compare/run.mjs [--profile all|mcbor|json|cose|x509] [--skip-run] [--mutations] [--offline]');
     process.exit(0);
 }
 
@@ -118,3 +118,8 @@ console.log('cross-implementation divergences: ' + report.divergences.length);
 if (arbiter) console.log('messages verified against what a third reader refuses: ' + report.arbiterDisagreements.length);
 console.log('report: ' + join(dir, 'report.md'));
 process.exitCode = failures.length || errors.length ? 1 : 0;
+
+if (config.mutations && process.exitCode === 0) {
+    const { mutations } = await import('./mutations.mjs');
+    if (!mutations(root, join(dir, 'mutations'), context, metadata)) process.exitCode = 1;
+}

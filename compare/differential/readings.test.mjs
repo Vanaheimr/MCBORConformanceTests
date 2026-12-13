@@ -15,6 +15,7 @@ test('seeds reproduce a stable prefix and exercise exact widths, scales and opti
     assert.equal(new Set(inputs.map(v => v.scale)).size, 7);
     for (const input of inputs) oracle(input);
     for (const [coefficient, encoded] of [
+        ['-1', '20'], ['0', '00'], ['-24', '37'], ['-256', '38FF'], ['-257', '390100'],
         ['23', '17'], ['24', '1818'], ['-25', '3818'], ['256', '190100'],
         ['65536', '1A00010000'], ['4294967296', '1B0000000100000000'],
         ['-18446744073709551616', '3BFFFFFFFFFFFFFFFF'],

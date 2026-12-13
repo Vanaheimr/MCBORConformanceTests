@@ -1,0 +1,137 @@
+# Measurement values and specification decisions
+
+[Current findings](../../FINDINGS.md) · [Archive index](../../FINDINGS.md#historical-investigations)
+
+**Date:** 2026-08-19 · produced by this suite against
+Vanaheimr Styx (C#, submodule `libs/Styx`) and MetrologicalCBOR.TS 0.9.1
+(submodule `libs/MetrologicalCBOR.TS`), judged against the specification in
+`libs/specification/MetrologicalCBOR/` (tag specification `README.md` and
+text-format/JSON specification `metrological-text.md`).
+
+## 1. The good news
+
+- **All ten §5 wire vectors** decode, re-encode and round-trip byte-identically
+  in both implementations.
+- **The worked signed example's meter reading converts to the *identical* JSON
+  document in both implementations** — including the reading
+  `"(1234.567 ±12.3) kWh, k=2, p=0.95, dist=normal"` — and both re-encode that
+  JSON to the same canonical bytes.
+- All normative document-level JSON round-trips (readings, prefixed units,
+  uncertainty with `k=`, nested structures, base64url bytes, tag 0 dates,
+  the `"1 h"` false-positive hazard) pass in **both directions across
+  implementations**: JSON written by C# is read back to the same bytes by
+  TypeScript, and vice versa.
+- Both reject the same core of invalid inputs: floats/bigfloats as values,
+  wrong arities, unknown units/ids/symbols, non-canonical prefixes, negative
+  uncertainties, probability outside ]0,1], non-positive degrees of freedom,
+  malformed rational exponents, unknown distributions.
+
+## 2. Interoperability breaks — all resolved (2026-08-18)
+
+Every break listed here on the first run is closed: the specification now
+names one canonical spelling per point (metrological-text.md §2), both
+implementations write it, and both accept the other's former spelling as
+input. Concretely: the canonical form is the caret form (`9.81 m·s^-2`,
+`×10^3`) with superscripts accepted on input everywhere; `+/-` and `x` are
+accepted spellings of `±` and `×`; the canonical distribution name is
+`student-t` with `t` accepted; the canonical degrees-of-freedom key is `ν=`
+with `nu=` accepted; a dimensionless reading states the unit `1` (`42 1`),
+so a bare numeric string is never a reading; and decimal fractions with a
+non-negative exponent no longer exist on the wire (finding 4.1), so the
+`500e0 V` spelling is gone.
+
+The cross-feed of the suite — every canonical text and every JSON document
+written by one implementation, read back by the other — passes with **zero
+failures in both directions**.
+
+## 3. Normative failures against the current specification texts
+
+**All resolved on 2026-08-18** — the suite reports **zero normative
+failures** for both implementations (335 normative passes each, §4-decision
+state). What happened to each finding:
+
+| Finding was | Resolution |
+|---|---|
+| **both** accepted a bare bignum (tag 2/3) as `value`, which spec §3.1 forbade | **Specification changed** (§3.1 + CDDL): a bignum is now a legal value for integers beyond major type 0/1. Bignum mantissas were already legal — every parser handles bignums anyway — and huge integral readings were otherwise unrepresentable. Writing an integer that fits major type 0/1 as a bignum stays forbidden (preferred serialization); whether a decoder rejects that spelling is the deterministic-profile question of §4.11, surveyed as `value-non-preferred-bignum`. |
+| C# accepted `{1: 1, 4: 0}` (distribution 0) and silently normalised it away | **Styx fixed**: decoding now rejects a written distribution 0. |
+| C# text parser accepted `5. A` and `.5 A` | **Styx fixed**: a number-grammar gate requires digits on both sides of the decimal point and after the exponent marker — for the value, the uncertainty magnitude and the `k=`/`p=`/`ν=` statement values alike. |
+| TS text parser accepted `5.0mA` (missing space before the unit) | **MetrologicalCBOR.TS fixed**: the space between the number (with its scale) and the unit is now required. |
+| TS text parser accepted duplicate statements (`k=2, k=3` yielded k=3) | **MetrologicalCBOR.TS fixed**: the same statement twice is now an error, matching metrological-text §2.5. |
+
+## 4. Divergences the specification decided (2026-08-18)
+
+Every row below is **resolved**: the specification was amended (tag
+specification `README.md` §3.1–§3.4 and §6; `metrological-text.md` §2 and
+§3), and both implementations were brought to it. The suite reports zero
+normative failures per implementation — including the cross-feed of the
+TypeScript ASCII rendering into the C# parser. The strict/lenient
+decoder-profile difference that outlived this section (non-shortest heads,
+indefinite lengths, non-preferred bignums) was closed on 2026-08-22, when C#
+gained a byte-level metrological entry point that reads the RECOMMENDED
+strict profile by default; see §18. The last one — the two JSON spellings of
+an astral character — went on 2026-08-22 as well, and not by a decision about
+spelling: it was a defect in one writer, see §22. **The suite records no
+cross-implementation divergence at all.**
+
+What was decided, per row of the original table:
+
+| # | Decision |
+|---|---|
+| 4.1 | Decimal fractions with exponent ≥ 0 are **forbidden on the wire** (§3.1): an integral reading is written as an integer (or bignum), scientific text input with no decimal places left denotes that integer, and both decoders reject the wire spelling. This also dissolved C#'s `Decimal`-model limitation and TS's `500e0` output. |
+| 4.2/4.3 | Canonical text = the **caret form** (`m·s^-2`, `×10^3`). Superscripts, `x` for `×` and `+/-` for `±` are accepted input in both implementations and listed in §2.6. TS changed its default output; C# gained the tolerances. |
+| 4.4 | **`dist=student-t`** is written; `t` is an accepted input alias. C# changed its output, TS gained the alias. |
+| 4.5 | **`ν=`** is written (`nu=` in ASCII mode and always accepted). TS changed its Unicode output. |
+| 4.6 | A metrological text **always states its unit**; dimensionless readings are `42 1`. TS dropped its bare-number form, which also stopped its JSON conversion from tagging every numeric string. |
+| 4.7 | **`km²` is rejected** — a prefix never folds onto a factor that is not at the first power, superscript or caret (`ks^-2`). TS fixed both paths. |
+| 4.8 | Unit **names are not symbols** (`1 hour` is prose). §2.1 says symbols and aliases only; C# restricted its text and wire lookups. |
+| 4.9 | Non-reduced rational exponents (and the rational spelling of an integer, `[2, 1]`) are **rejected**, not reduced (§3.2). C# added the checks. |
+| 4.10 | `[[unit, 1]]`, the redundant prefix 0, unknown uncertainty-map keys and the exponent zero are all **decoder-MUST rejections** now (§3.2–§3.4). C# added the first three, TS the last. |
+| 4.11 | §6 now names the two decoder profiles: **strict (RECOMMENDED)** verifies deterministic encoding; **lenient** MAY accept non-deterministic bytes but MUST NOT reproduce them. Both defaults became describable at once — and on 2026-08-22 they also became the same: `MetrologicalValue.TryParse(bytes, …)` reads the strict profile, which is where the rule belongs, while C#'s *generic* reader stays lenient because RFC 9052 requires it to (§18). |
+| 4.12–4.16 | The JSON conversion is **exact and pinned** (metrological-text §3): integers of any size and decimal fractions are exact JSON numbers in both directions and never pass through binary floats; floats are written with their point (`1.0`) and come back as exact decimals; tag 1 becomes the instant as `YYYY-MM-DDThh:mm:ss.fffZ`; tags 2/3/4 outside readings convert as numbers. TS grew the exact text path this requires (`mcborToJsonText` / `jsonTextToMcbor`), since JavaScript's `JSON.parse`/`stringify` cannot carry exact digits; C# normalises JSON exponents that leave no decimal places to integers. |
+
+The last tolerance questions were decided on 2026-08-18 as well, each the
+way both implementations already agreed where they agreed: the coverage
+factor MUST be positive (§3.4); leading zeros, surrounding whitespace, the
+missing space inside the `±` parenthesis and after the statement comma are
+accepted input (§2.6); and a bare space is **never** a factor separator —
+`5 m s` stays prose (§2.6, the one point where the implementations differed;
+TypeScript dropped the tolerance). Nothing from this section remains open:
+the decoder-profile choice, the last thing that did, was settled on
+2026-08-22 — see §18.
+
+| # | Question | C# (Styx) | TS | Recommendation |
+|---|---|---|---|---|
+| 4.1 | Decimal fractions with exponent ≥ 0 (`4([0, 500])`, `4([1, 50])`) | collapses to integer `500` on re-encode (its `Decimal` model cannot hold a negative scale) — breaks the §3.1 representation round-trip | preserves them; renders `500e0 V` / `50e1 V`, which its own doc says is never written and which C# reads as plain `500` | Forbid them on the wire: "the exponent of a decimal fraction MUST be negative; integral readings are written as integers". One rule, both implementations become conforming, the text format needs no scientific output. |
+| 4.2 | Canonical text of integer unit exponents | `m·s^-2` | `m·s⁻²` (superscripts), ascii option `m*s^-2` | Canonical spelling = the caret form of metrological-text (`·` + `^`); superscripts stay accepted input. Readers MUST accept both; TS changes its default output (or C# adds superscript parsing — one of the two). |
+| 4.3 | Canonical scale spelling | `×10^-2` | `×10⁻²`, ascii `x10^-2` | Same resolution as 4.2; also decide `x` as accepted input or not. |
+| 4.4 | Student's t spelling | writes `dist=t`, accepts both | writes and accepts only `dist=student-t` | Pick `student-t` (self-describing); `t` becomes an accepted alias or is dropped. |
+| 4.5 | Degrees-of-freedom key | writes `ν=`, accepts `nu=` | writes `nu=`, accepts `ν=` | Either works today; the spec should still name one canonical spelling (suggest `ν=` with `nu=` accepted, matching the ± convention). |
+| 4.6 | Dimensionless readings in text | `42 1` (unit symbol `1` mandatory) | `42` (unit omitted); consequently TS tags **every numeric JSON string** as a dimensionless reading on the way back | Require the unit: `42 1`. A bare number MUST NOT be a metrological text — otherwise every numeric string in a JSON document silently becomes tag 44252 (observed: `{"s":"5"}` → tagged in TS, text in C#). |
+| 4.7 | `km²` on input | rejected (`km²` would read as 10⁶ m²) | accepted as kilo·m² = 10³ m², and as the *product* `[[15,2]]` instead of unit 140 | Reject. TS's reading contradicts metrological-text §2.3 and its own refusal to write `km²`, and it creates a second wire spelling of m². |
+| 4.8 | Unit *names* in text (`1 hour`) | accepted (doc says "symbol, alias or name") | rejected (symbols + aliases only) | Decide; suggest symbols + aliases only (names collide with prose in `auto` JSON detection). |
+| 4.9 | Non-reduced rational exponents (`[-2, 4]`) | accepted and reduced (reads §3.2 "decoders MUST reduce") | rejected as a second spelling of the same exponent | State it explicitly. Reject fits the reject-don't-guess stance (§7) and deterministic encoding; accept-and-reduce fits the current wording. |
+| 4.10 | `[[unit, 1]]`, `[unit, 0]`-prefix, `{…, 6: x}` unknown uncertainty keys, `[[m, 0]]` | accepted and silently *normalised away* (one-element product → named unit; redundant prefix dropped; unknown key dropped; m⁰ rejected) | all rejected | The spec bans the encoder from writing these; it should also say the decoder rejects them. Silently dropping an unknown uncertainty key is data loss (§7 spirit). |
+| 4.11 | Non-shortest integer heads, indefinite lengths | accepted (lenient reader by default) | rejected (deterministic reader by default) | Spec §6 supports deterministic encoding; add: "decoders MAY/SHOULD reject non-deterministic encodings" and name the two profiles, so both defaults are describable. |
+| 4.12 | Integers beyond 2^53 in JSON documents | exact JSON numbers (`18446744073709551615`) | refuses by default (`bigIntegers: 'error'`, opt-in `'string'`) | Spec decision per metrological-text §3.1: exact numbers, plus a note that ecosystem parsers may need a raw-number path; TS then needs a `'number'` option to conform. |
+| 4.13 | Tag 4 / bignums *outside* readings in documents | converted to exact JSON numbers (`19.99`) | error (unknown tag) | Follow metrological-text §3.1 (convert); TS gains the two tag handlers. |
+| 4.14 | Tag 1 (epoch time) | ISO 8601 string (`"2025-12-15T09:54:00.000Z"`) | the number it wraps (`1765792440`) | Both are documented one-way conversions; the spec must pick one (suggest the number — no timezone/format invention; the C# doc's own table currently says ISO 8601). |
+| 4.15 | JSON numbers → CBOR (`5.0`, `1.10`, `1e2`) | exact decimal fractions from the digits as written (`4([-1, 50])`, `4([-2, 110])`, `4([2, 1])`) | binary float64 / integer via `JSON.parse` (`1.10` → 1.1, `2^53+1` → 2^53, `1e100` → the double's exact value as a 42-byte bignum) | The C# behaviour is metrological-text §3.2 and is the safe one; the spec should state that a converter MUST NOT go through binary floating point, and note what that requires of JavaScript (a raw-number JSON reader). |
+| 4.16 | Floats in documents → JSON | `1.0` → `1.0` (keeps the point, reads back as a decimal fraction) | `1.0` → `1` (reads back as an integer) | Cosmetic on the surface, semantic on the way back; pick one (the C# form keeps float-ness visible, but neither round-trips the float — fine, floats are documented one-way). |
+
+## 5. Specification housekeeping (applied by this project, upstream since 2026-08-18)
+
+- The tag specification in the specification repository
+  (`libs/specification/MetrologicalCBOR/README.md`) **lost the pointer to the
+  text-format/JSON document**, and the document itself was not in the
+  specification repository at all. → Added: `metrological-text.md` alongside
+  the spec README, plus the restored pointer (see `libs/specification`).
+- Styx carried its **own copies of the specification documents**
+  (`tag-44252.md` — stale, with the pre-2026-08-18 registry numbering —
+  `tag-44252-signed-example.md`, `IANA-registration.md`,
+  `metrological-text.md`). All four were **removed from Styx**; every
+  reference in Styx (code comments, the CBOR and COSE READMEs, test comments)
+  now points at the official location,
+  `https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR`.
+  The IANA "Description of semantics" URL in the specification's Section 8,
+  which pointed at the removed Styx file, now points at the specification
+  itself.

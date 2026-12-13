@@ -3,157 +3,32 @@
 [![CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml)
 
-Cross-implementation conformance testing for **Metrological CBOR**
-(CBOR tag 44252): the C# reference implementation ([Vanaheimr
-Styx](https://github.com/Vanaheimr/Styx)) and the TypeScript reference
-implementation
-([MetrologicalCBOR.TS](https://github.com/Vanaheimr/MetrologicalCBOR.TS)) are
-run against the same language-neutral vectors, against **each other**, and
-against the specification
-([OpenChargingTechnology/Whitepapers → MetrologicalCBOR](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)).
+The suite checks [Styx (C#)](https://github.com/Vanaheimr/Styx),
+[TypeScript](https://github.com/Vanaheimr/MetrologicalCBOR.TS) and
+[Python](https://github.com/Vanaheimr/MetrologicalCBOR.PY) against the
+[same measurement specification](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)
+for CBOR tag 44252. It also tests how Styx and
+[COSE.TS](https://github.com/Vanaheimr/COSE.TS) sign and verify each other's messages.
 
-The [independent Python implementation](https://github.com/Vanaheimr/MetrologicalCBOR.PY) joins both for
-the measurement and JSON suites. It implements the CBOR subset, unit
-registry, text grammar and JSON conversion using only the Python standard
-library. Each of the three readers consumes each of the other writers'
-measurement text and JSON. COSE and X.509 remain C# and TypeScript suites.
+[Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
 
-The tag is registered: IANA assigned **44252** on 2026-08-19, with that
-specification as its
-["Description of semantics"](https://www.iana.org/assignments/cbor-tags/cbor-tags.xhtml).
+## Results at a glance
 
-A particular focus is the **CBOR ↔ JSON document conversion**, in which every
-metrological value travels as one string in the metrological text format
-(`"1.10 kWh"`, `"(230.00 ±0.12) V, k=2"`): the suite verifies that JSON
-written by one implementation converts back to the same canonical bytes by
-the other.
+The [December 13, 2026 reference run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49126267830)
+used the pinned implementations. The badges above track subsequent runs.
 
-The second focus is **COSE cross-signing** ([RFC 9052](https://www.rfc-editor.org/rfc/rfc9052)):
-each implementation signs, and the other one verifies. That is the sharpest
-test of an encoder there is — a reading encodes to a pure function of its
-value, unit, prefix and uncertainty, so two implementations disagreeing about
-one byte produce signatures that fail at the other, and nothing in either
-implementation's own test suite would show it. It runs over ECDSA on seven
-curves, EdDSA on Ed25519 and Ed448, the three ML-DSA parameter sets of
-RFC 9964 — where a 4627-byte signature over a thirty-byte reading is exactly
-why a signed measurement belongs in CBOR rather than in base64 within JSON —
-and both RSA families, RSASSA-PSS of RFC 8230 and RSASSA-PKCS1-v1_5 of
-RFC 8812 — including a key with three prime factors, the multi-prime form RFC
-8230 offers and requires of nobody, which both sides now sign with, to the same
-bytes, and which this suite therefore requires of both
-([FINDINGS.md](FINDINGS.md) §28).
-Classical and post-quantum signatures also meet inside single messages: a
-hybrid `COSE_Sign` carrying one of each, and a meter reading signed with the
-key the meter was manufactured with and countersigned post-quantum by the
-gateway that received it. That is what a fleet emits while it is being
-migrated, and neither half of it can be tested by one implementation alone.
+| Measure | Result |
+|---|---:|
+| Normative checks passed | 3,032 / 3,032 |
+| Shared observations that differed | 0 |
+| Active specification sections with evidence | 20 / 20 |
+| Selected COSE and X.509 topics with evidence | 8 / 8 |
+| Differential checks per platform in CI | 2,527 |
+| [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49126428729) per platform | 39,007 |
 
-A third strand is **message authentication and encryption** — `COSE_Mac0` and
-`COSE_Mac` with HMAC, `COSE_Encrypt0` and `COSE_Encrypt` with AES-GCM or
-ChaCha20/Poly1305, and the recipient structures that carry a content key by `direct`, by AES key wrap, or
-by ECDH-ES with HKDF — agreed with a recipient whose public key is all the
-sender knows. These need no arrangement to be compared beyond the vector
-supplying the key and the nonce, and for ECDH-ES the sender's ephemeral key:
-everything about them is deterministic once those are fixed.
-
-ECDH-ES gets more than agreement, for the reason FINDINGS §12 gives: its
-`COSE_KDF_Context` is derived rather than transmitted, so a mistake made on both
-sides opens perfectly. Its cases therefore also record the agreed secret, the
-context and the derived key; check them against the COSE working group's
-published examples, and where no example exists — ECDH-ES delivering a
-ChaCha20/Poly1305 key, a recipient named by its certificate — against values
-the case generator computes on its own, independently of both implementations;
-include a key pair whose shared secret begins with a zero byte, found on
-purpose; and carry messages that both implementations must *refuse*, each built
-so that it opens for an implementation which skipped the check: three for the
-point check, one for a recipient whose `x5t` names another certificate than
-the one of the key in hand (EVQI Transport §6.8). The key-agreement keys and
-certificates come from `tools/CertificateCorpus`, which owns them; the case
-generator reads them rather than writing its own.
-
-They are included for what they make visible rather than for what they protect.
-A tag proves nothing to anyone who cannot also produce it; an encrypted message
-proves even less about origin; and with more than one recipient the guarantee
-stops distinguishing the recipients at all, since they all hold the same content
-key. The metrological record therefore stays *signed*, with the symmetric forms
-belonging on the link beneath it — eight bytes against sixty-four, or against
-4627 post-quantum. The vector descriptions say so case by case, because a
-passing row must not be read as more than it is.
-
-The same argument runs a second time for **X.509 certificate chains**
-([RFC 9360](https://www.rfc-editor.org/rfc/rfc9360)), where the message carries
-the chain and the recipient holds only an anchor: each implementation signs a
-reading with a certified key and then validates the *other* one's message,
-which is where two DER parsers meet. The certificates come from a corpus minted
-by Bouncy Castle rather than by either party being tested — a parser checked
-against certificates its own package produced would agree with itself about any
-misreading. Those certificates are also *signed* with every algorithm the two
-have in common, which is a different question from the keys they certify: the
-signature on a certificate is what gets verified, so a chain signed with ECDSA
-says nothing about RSA however many RSA keys it carries. Two hierarchies of
-four cover the RSA forms — the three identifiers of RFC 4055 Section 5 and the
-three RSASSA-PSS parameter sets of its Section 3.1, which are the one place in
-X.509 where an algorithm identifier does not say what it is
-([FINDINGS.md](FINDINGS.md) §28). That argument holds for COSE.TS, which reads
-certificates with a DER reader of its own. It does not hold for Styx, whose parser *is* Bouncy
-Castle: for the C# side this corpus is the very self-check the sentence warns
-about, and no number of certificates in it can expose the leniency of the
-library that minted them. Closing that took the certificates of a third
-encoder — `tools/X509Cases` writes certificate DER itself, and the encodings it
-writes that are *not* DER are what found the divergence
-[FINDINGS.md](FINDINGS.md) §25. A corpus minted by one of the parties
-under test is blind in exactly the direction that party is blind.
-
-The same tool now *signs*, which is one step further and was needed for two
-questions. A certificate states its signature algorithm twice, and the copy
-inside the body is under the signature, so a parameter that is odd
-*consistently* — in both copies, with the signature still holding — cannot be
-written over a finished certificate: it has to be minted. Nor can a key be
-*relabelled*: `id-RSASSA-PSS` in the subject public key info says the key is
-for RSASSA-PSS and nothing else, and Bouncy Castle will not write it, deriving
-that field from the key rather than from the request. So the third encoder has
-RSA of its own, both paddings, from the modular exponentiation up, and
-`tools/CertificateCorpus` publishes two issuing keys for it to sign with. The
-certificate it mints is the corpus's own leaf with one field written
-differently, which the generator proves by minting it again with the field as
-the corpus has it and refusing to run unless that comes out byte for byte.
-What the two families found is three divergences, all closed since, by Styx
-alone or by both, and the one place where a certificate
-everybody agrees is correctly encoded is refused all the same
-([FINDINGS.md](FINDINGS.md) §28).
-
-Reading those encodings has a third party too: `tools/DerArbiter` answers the
-one question they turn on — is this certificate a single DER encoding — with
-`System.Formats.Asn1`, which is Microsoft's ASN.1 reader, is neither of the two
-under test and is itself under test for nothing. It makes §25's premise a
-measurement rather than this repository's claim: a tampering that had quietly
-become valid DER would leave eight rows asking nothing, whatever those rows
-require ([FINDINGS.md](FINDINGS.md) §27). What the two implementations must do
-with such a certificate is required of them since 2026-11-02 rather than
-recorded, which is what fails a run in which both go lenient at once — the one
-thing recording could never catch, since agreement is all a comparison of the
-two can see.
-
-## Layout
-
-| Path | Content |
-|---|---|
-| `libs/specification` | the specification (git submodule) — including `MetrologicalCBOR/test-vectors/`, the normative vector annex this suite executes |
-| `libs/Styx` | the C# implementation (git submodule) |
-| `libs/MetrologicalCBOR.TS` | the TypeScript implementation (git submodule) |
-| `libs/MetrologicalCBOR.PY` | the Python implementation, protocol adapter and unit tests (git submodule) |
-| `libs/COSE.TS` | [COSE.TS](https://github.com/Vanaheimr/COSE.TS) (git submodule) — the TypeScript COSE implementation, the second party the cross-signing tests need |
-| `vectors/` | the suites that are not what a metrological value *is*, and so do not belong in the specification's annex: COSE cross-signing, authentication, encryption, `crit` and certificate chains — COSE is how a value is signed — plus `cbor-robustness` (the layer beneath the one the specification describes) `default-encoding` (what each library writes with its own default options, which is the one path every other suite bypasses) `json-escapes` (string escapes, which no JSON-carrying vector had ever contained) and `json-tags` (one case per row of the conversion table that nothing had reached) |
-| `tools/CertificateCorpus/` | generates `vectors/cose-x509-corpus.json` — 26 certificates, deterministically, so it can be regenerated and diffed rather than believed. Also the keys: `privateKeys` for the ones that sign messages, each with the COSE algorithm it signs with, and `issuerKeys` for the two authority keys a third encoder mints under |
-| `tools/EcdhCases/` | generates `vectors/cose-ecdh.json` from the noble primitives alone, independently of both implementations under test, and refuses to write anything unless it first reproduces a published working-group example byte for byte |
-| `tools/X509Cases/` | generates `vectors/cose-x509-messages.json` the same way — signed messages carrying what neither implementation will construct: a thumbprint labelled with an algorithm that is not a hash algorithm (or with one that is and that neither of them computes), a certificate written down in an encoding that is not DER, a certificate source neither of them reads, `x5bag` and `x5u` ([FINDINGS.md](FINDINGS.md) §26), a signature algorithm carrying a parameter RFC 4055 Section 5 does not allow in both of the copies a certificate holds, and a key the certificate restricts to RSASSA-PSS, which is what `id-RSASSA-PSS` in a subject public key info means — the last two take minting, and so take RSA of its own ([FINDINGS.md](FINDINGS.md) §28). Rules both sides enforce on the way out, or header parameters neither of them writes at all, which is why only a third encoder can compare them |
-| `tools/DerArbiter/` | a third reader, not a third encoder: for every message of `vectors/cose-x509-messages.json` it says how many certificates it carries and whether each is a single DER encoding, using `System.Formats.Asn1` and referencing nothing else. Normative about the vectors, and about neither implementation ([FINDINGS.md](FINDINGS.md) §27) |
-| `runners/csharp/` | console runner referencing `Styx.csproj` (net11.0) |
-| `runners/typescript/` | `tsx` runner importing the TS implementation from source |
-| `runners/python/` | launcher for the pinned Python implementation |
-| `compare/run.mjs` | coordinates [profiles](compare/profiles.mjs), [runners](compare/runners.mjs), [cross-feeds](compare/cross-feed.mjs), [judgement](compare/judge.mjs) and [reporting](compare/report.mjs) |
-| `results/` | generated: raw recordings, `report.md`, `verdicts.json` |
-| `FINDINGS.md` | the current findings and the open specification decisions |
+See [current decisions](FINDINGS.md#current-decisions) for the four resolved
+coverage-factor differences. Use the [interoperability guide](docs/interop.md)
+for details on document conversion, signature algorithms and certificates.
 
 ## Running
 
@@ -405,6 +280,31 @@ to [zero amperes with explicit unity](regressions/34db55681888a5daae80.json)
 in four steps. Both remain in the corpus because a decimal and an integer
 exercise different CBOR encodings.
 
+### Mutation testing
+
+After a successful full `npm test`, run `npm run mutation`. CI and Nightly
+run both commands. The mutation step first verifies the input and recording
+hashes and requires a passing full replay. Refresh stale recordings with
+`npm test`.
+
+The [catalogue](compare/mutations.mjs) contains two kinds of deliberate
+faults. Twelve edits to the comparison code run in temporary copies with
+an unchanged control for each test file. Eleven changes to recorded results
+exercise the judge in memory, including lost decimal scale, invalid UTF-8,
+incorrect authentication tags and miscounted certificates. No library
+source or stored observation is edited.
+
+Open `results/mutations/summary.md` for the checks that detected each fault
+and `results/mutations/report.json` for machine-readable evidence. A failed
+assertion kills a source mutant. A changed observation must cause a normative
+failure on that case. Survivors fail the job. A crash, timeout, missing
+mutation site or invalid control also fails the job and invalidates the score.
+The percentage applies only to these selected faults.
+
+To extend the catalogue, add a unique source replacement and its test
+module, or a reader, vector, operation and replacement result. For a survivor,
+add a regression with a fixed expectation and rerun the same mutation.
+
 ### Benchmarks
 
 Run `npm run benchmark` for the common mCBOR and JSON workload. The
@@ -433,7 +333,7 @@ since an implementation that cannot verify a published example has nothing to
 say about whether it agrees with the C# one:
 
 ```
-cd libs/COSE.TS && npm install && npm test
+cd libs/COSE.TS && npm ci && npm test
 ```
 
 The one departure from "default settings" is that both sides sign
@@ -480,19 +380,24 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
   each specification question was decided as, and what the cross-signing work
   surfaced that no single implementation could have.
 
+## Layout
+
+| Directory | Contents |
+|---|---|
+| [libs](.gitmodules) | Five pinned repositories, including the specification and its test annex |
+| [vectors](vectors/) | Additional measurement, JSON, robustness, COSE and X.509 cases |
+| [regressions](regressions/) | Reproducible differential inputs and expected results |
+| [runners](runners/) | C#, TypeScript and Python adapters |
+| [compare](compare/) | Validation, cross-feeds, comparison, reporting and mutation tests |
+| [tools](tools/) | Certificate and key agreement vector generators and the independent DER reader |
+| `results/` | Generated reports, recordings, benchmarks and mutation evidence |
+
 ## Specification status
 
-The tag specification lives in `libs/specification/MetrologicalCBOR/README.md`.
-The text-format and CBOR/JSON-conversion specification (`metrological-text.md`)
-was written on the Styx side and was missing from the specification
-repository. This project moved it there together with the test vectors.
-All three implementations now share the same normative source and test annex.
-
-Every conversion question this suite surfaced has since been decided — see
-[FINDINGS.md](FINDINGS.md) §4 for what was decided and why. COSE is
-deliberately *not* part of that specification: it is how a metrological value
-is signed, not what one is, so the algorithms and the cross-signing vectors
-live here instead ([FINDINGS.md](FINDINGS.md) §6 and §7).
+The [tag specification](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)
+and its text and JSON mapping define the measurement format. COSE uses
+separate RFCs and [local vectors](vectors/). The [archive](FINDINGS.md#historical-investigations)
+records the decisions behind the conversion rules and signature checks.
 
 ## License
 

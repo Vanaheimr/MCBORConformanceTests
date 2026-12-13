@@ -14,6 +14,7 @@ export const groups = {
 export function options(args) {
     const { values } = parseArgs({ args, options: {
         profile: { type: 'string', default: 'all' },
+        mutations: { type: 'boolean' },
         'skip-run': { type: 'boolean' },
         offline: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
@@ -21,8 +22,10 @@ export function options(args) {
     const profile = values.profile;
     if (profile !== 'all' && !Object.hasOwn(groups, profile))
         throw new Error('Unknown profile ' + profile + '. Choose all, mcbor, json, cose or x509.');
+    if (values.mutations && (profile !== 'all' || !values['skip-run']))
+        throw new Error('Mutation testing requires a full --skip-run replay');
     const profiles = profile === 'all' ? Object.keys(groups) : [profile];
-    return { profile, profiles, skipRun: values['skip-run'], offline: values.offline, help: values.help };
+    return { profile, profiles, mutations: values.mutations, skipRun: values['skip-run'], offline: values.offline, help: values.help };
 }
 
 export function resultsDirectory(root, profile) {

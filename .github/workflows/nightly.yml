@@ -116,6 +116,10 @@ jobs:
           MCBOR_SEED: ${{ github.run_number }}
         run: npm test
 
+      - name: Test the conformance checks against curated mutations
+        timeout-minutes: 5
+        run: npm run mutation
+
       - name: Measure runtime and peak working set
         run: npm run benchmark
 
@@ -154,6 +158,9 @@ jobs:
             awk '/^## Cross-implementation divergences/{exit} {print}' results/report.md >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'The suite did not get as far as writing a report.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f results/mutations/summary.md ]; then
+            cat results/mutations/summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f results/differential/run/summary.md ]; then
             cat results/differential/run/summary.md >> "$GITHUB_STEP_SUMMARY"
