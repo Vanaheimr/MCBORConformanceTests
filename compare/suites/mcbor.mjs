@@ -16,13 +16,11 @@ export function mcbor({ vectors, exchanges, impls, judgeFor }) {
             judge(testCase.id, 'decode', impl, 'normative',
                   decode?.status === 'ok', describe(decode));
 
-            // Explicit unity can survive binary decoding or be normalized.
-            // Neither permits a change to any other part of the reading.
             const reencode = checkOf(results, key, 'reencode');
             if (decode?.status === 'ok')
                 judge(testCase.id, 'reencode', impl, hexClass,
                       reencode?.status === 'ok' && validWire(testCase, reencode.hex),
-                      'expected ' + [...new Set([canonicalHex, textHex])].join(' or ') + ', got ' + describe(reencode));
+                      'expected ' + canonicalHex + ', got ' + describe(reencode));
 
             const format = checkOf(results, key, 'format');
             if (decode?.status === 'ok' && testCase.text !== undefined)
@@ -56,8 +54,7 @@ export function mcbor({ vectors, exchanges, impls, judgeFor }) {
 
         agreement(impls, judge, testCase.id, 'canonical text', textClass, key, 'format', 'text');
         agreement(impls, judge, testCase.id, 'canonical text to bytes', textClass, key, 'parse', 'hex');
-        if (testCase.textHex === undefined)
-            agreement(impls, judge, testCase.id, 're-encoded bytes', hexClass, key, 'reencode', 'hex');
+        agreement(impls, judge, testCase.id, 're-encoded bytes', hexClass, key, 'reencode', 'hex');
 
         // cross-feed: my canonical text, parsed by the other implementation
         for (const [impl, own, otherName, otherCross] of exchanges) {

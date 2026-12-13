@@ -123,22 +123,25 @@ test('explicit unity normalizes only on the text path and remains visible in bin
     } });
     const cross = { results: { 'parse-texts:xtext-one': { parse: ok({ hex: item.textHex }) } } };
     const context = {
-        profiles: ['mcbor'], vectors, csharp: result(item.textHex), ts: result(item.hex), python: result(item.hex),
+        profiles: ['mcbor'], vectors, csharp: result(item.hex), ts: result(item.hex), python: result(item.hex),
         csharpCross: cross, tsCross: cross,
     };
     const report = evaluate(context);
     const { failures, markdown } = renderReport(context, { ...report, metadata });
     assert.deepEqual(failures, []);
     assert.match(markdown, /fixture 0\.1\.0 \(Python 3\.14\.5\)/);
-    assert.deepEqual(report.divergences.map(d => d.check), ['reencode']);
+    assert.deepEqual(report.divergences, []);
     assert.equal(crossVectorsFrom(vectors, context.python)[0].cases[0].text, item.text);
     verifySample(context.python, context.csharp, [item]);
     assert.throws(() => verifySample(result('00'), context.csharp, [item]), /differs/);
     const failed = () => evaluate(context).verdicts.filter(v => v.outcome === 'fail').map(v => v.check);
     context.python.results[key].format.text += ', k=1.00';
     assert.deepEqual(failed(), ['format', 'canonical text']);
-    context.python = result('00');
-    assert.deepEqual(failed(), ['reencode']);
+    for (const wire of ['00', item.textHex]) {
+        context.python = result(wire);
+        assert.deepEqual(failed(), ['reencode', 're-encoded bytes']);
+        assert.deepEqual(evaluate(context).divergences.map(d => d.check), ['reencode']);
+    }
     context.python = result(item.hex);
     context.python.results[key].parse.hex = item.hex;
     assert.deepEqual(failed(), ['parse', 'canonical text to bytes']);

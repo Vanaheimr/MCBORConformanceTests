@@ -1,6 +1,5 @@
 export function validWire(vector, hex) {
-    return hex === (vector.canonicalHex ?? vector.hex) ||
-           (vector.textHex !== undefined && hex === vector.textHex);
+    return hex === (vector.canonicalHex ?? vector.hex);
 }
 
 export function checkOf(results, key, check) {

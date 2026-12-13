@@ -54,8 +54,6 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('## Cross-implementation divergences');
         lines.push('');
         lines.push('Checks where the implementations, run with their defaults, behave differently.');
-        if (divergences.some(d => d.key.startsWith('coverage-factors:') && d.check === 'reencode'))
-            lines.push('For explicit k=1, typed CBOR can preserve the original factor or omit it. Section 2.5 requires omission in canonical text. The normative checks validate both paths separately.');
         lines.push('');
         lines.push('| Case | Check | C# | TypeScript | Python |');
         lines.push('|---|---|---|---|---|');

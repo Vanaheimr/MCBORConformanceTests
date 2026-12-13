@@ -232,9 +232,8 @@ Under [Section 2.5](https://github.com/OpenChargingTechnology/Whitepapers/blob/m
 `(5 ±1) V, k=1.00` becomes `(5 ±1) V`. The JSON string and ASCII
 output follow the same rule. A factor of 2.00 retains its scale.
 For these inputs `hex` is the original CBOR and `textHex` is the expected
-encoding after parsing text. Styx omits explicit unity on re-encoding.
-Python and TypeScript preserve it in typed CBOR. The report lists these
-binary differences. Keep the original bytes for signature verification.
+encoding after parsing text. All three readers preserve an explicit factor and its
+decimal scale in typed CBOR under tag §3.4. Keep the original bytes for signature verification.
 
 ### Running an individual profile
 
@@ -344,8 +343,8 @@ Each reading produces ten comparisons across C#, TypeScript and Python.
 They cover decoding, formatting, parsing canonical and supplied text, binary
 re-encoding, JSON array output, JSON round trips, JSON input, truncated CBOR
 and invalid uncertainty statements. Each reader must satisfy the reference
-even if all three agree. The two permitted binary representations of explicit
-unity are checked separately from the canonical text. The differential counts
+even if all three agree. The original binary representation of explicit
+unity is checked separately from the canonical text. The differential counts
 are separate from the normative vector counts.
 
 Use an unsigned 32-bit seed and 0–10,000 generated readings. CLI arguments

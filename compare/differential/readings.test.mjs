@@ -41,7 +41,7 @@ function simulate(inputs, mutate) {
             const h = parseTexts[0].hex;
             results['values:' + id] = {
                 decode: ok(), parse: ok({ hex: h }), 'parse:0': ok({ hex: h }),
-                format: ok({ text }), reencode: ok({ hex: reader === 'csharp' ? h : hex }),
+                format: ok({ text }), reencode: ok({ hex }),
             };
             results['documents:' + id] = { toJson: ok({ json: JSON.stringify([text]) }), roundtrip: ok({ hex: '81' + h }) };
             results['json-to-cbor:' + id] = { toCbor: ok({ hex: '81' + h }) };

@@ -1,5 +1,4 @@
 import { rejected } from '../outcomes.mjs';
-import { validWire } from '../observations.mjs';
 import { oracle, reductions } from './readings.mjs';
 
 export const readers = ['csharp', 'typescript', 'python'];
@@ -48,8 +47,7 @@ export function compare(suites, recordings) {
         check(i, key, 'format', 'text', text);
         check(i, key, 'parse', 'hex', textHex);
         check(i, key, 'parse:0', 'hex', textHex);
-        check(i, key, 'reencode', 'hex', [...new Set([hex, textHex])],
-              r => r?.status === 'ok' && validWire({ hex, textHex }, r.hex));
+        check(i, key, 'reencode', 'hex', hex);
         check(i, 'documents:' + id, 'toJson', 'json', suites.documents[i].json);
         check(i, 'documents:' + id, 'roundtrip', 'hex', '81' + textHex);
         check(i, 'json-to-cbor:' + id, 'toCbor', 'hex', '81' + textHex);
