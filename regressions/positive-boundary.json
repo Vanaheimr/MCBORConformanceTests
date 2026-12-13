@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "input": {
+    "coefficient": "9007199254740993",
+    "scale": 2,
+    "unit": 2,
+    "prefix": 3,
+    "uncertainty": 1,
+    "factor": "2.00",
+    "normal": true,
+    "uncertaintyScale": 0
+  },
+  "expected": {
+    "hex": "D9ACDC84C482211B00200000000000010203A3010102C4822118C80401",
+    "text": "(90071992547409.93 ±1) kWh, k=2.00, dist=normal",
+    "inputText": "(90071992547409.93 ±1) kWh, k=2.00, dist=normal",
+    "textHex": "D9ACDC84C482211B00200000000000010203A3010102C4822118C80401"
+  }
+}

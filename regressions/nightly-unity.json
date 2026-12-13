@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "input": {
+    "coefficient": "23000",
+    "scale": 2,
+    "unit": 5,
+    "prefix": 0,
+    "uncertainty": 12,
+    "factor": "1",
+    "normal": false,
+    "uncertaintyScale": 2
+  },
+  "expected": {
+    "hex": "D9ACDC84C482211959D80500A201C482210C0201",
+    "text": "(230.00 ±0.12) V",
+    "inputText": "(230.00 ±0.12) V, k=1",
+    "textHex": "D9ACDC84C482211959D80500C482210C"
+  }
+}

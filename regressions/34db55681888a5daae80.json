@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "input": {
+    "coefficient": "0",
+    "scale": 0,
+    "unit": 4,
+    "prefix": 0,
+    "uncertainty": 0,
+    "factor": "1",
+    "normal": false,
+    "uncertaintyScale": 0
+  },
+  "expected": {
+    "hex": "D9ACDC84000400A201000201",
+    "text": "(0 ±0) A",
+    "inputText": "(0 ±0) A, k=1",
+    "textHex": "D9ACDC8400040000"
+  }
+}

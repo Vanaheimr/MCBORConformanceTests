@@ -279,6 +279,71 @@ A `rejected` check gives the failing operation in `phase` and a diagnostic.
 An `error` indicates an unexpected failure. The driver validates the version,
 input order and completeness before using a recording.
 
+### Three-way differential tests
+
+`npm test` runs the [regression corpus](regressions/) and 128 generated
+readings after the conformance suite. CI uses seed 44252. Nightly runs
+2,048 generated readings with the GitHub run number as the seed, identical
+on Windows and Debian. Re-running a workflow keeps its seed.
+
+```sh
+npm run differential -- --seed 44252 --cases 128
+npm run differential -- --cases 0
+npm run differential -- --replay regressions/explicit-unity.json
+```
+
+The [generator](compare/differential/readings.mjs) builds exact signed
+integers around CBOR width boundaries and the JavaScript safe integer limit.
+It varies decimal scale, A/V/Wh, milli and kilo prefixes, uncertainty magnitude
+and scale, coverage factor and distribution. The generator computes reference
+bytes and text independently using BigInt. The scope is the shared measurement
+and JSON subset. COSE and X.509 have their own conformance profiles.
+
+Each reading produces ten comparisons across C#, TypeScript and Python.
+They cover decoding, formatting, parsing canonical and supplied text, binary
+re-encoding, JSON array output, JSON round trips, JSON input, truncated CBOR
+and invalid uncertainty statements. Each reader must satisfy the reference
+even if all three agree. The two permitted binary representations of explicit
+unity are checked separately from the canonical text. The differential counts
+are separate from the normative vector counts.
+
+Use an unsigned 32-bit seed and 0–10,000 generated readings. CLI arguments
+override `MCBOR_SEED` and `MCBOR_CASES`. Add `--offline` to use restored
+dependencies. The [driver](compare/differential/run.mjs) checks the schema,
+case coverage and input hashes of each runner recording.
+
+#### Reproducing a failure
+
+The driver exits nonzero and writes the seed, commits, versions, failing
+inputs and observations to `results/differential/run/report.json`. GitHub
+Actions uploads this directory with the test results. For up to three
+distinct failures the driver tries successively simpler inputs. Each accepted
+step must reproduce the same operation, failing readers and outcome types
+in isolation. It stops after 24 steps or when no proposed reduction works.
+Batch-only failures retain their original seed and inputs. A runner that
+cannot execute or produces an invalid recording fails the run directly.
+
+Use the printed replay command for a minimized example. Review the reference
+values before adding it to the corpus. Replace FILE with the saved JSON path.
+
+```sh
+npm run differential -- --replay FILE
+npm run differential -- --promote FILE
+npm run differential -- --cases 0
+```
+
+Promotion writes a new local fixture under `regressions/` and refuses
+duplicates. Commit the reviewed fixture with the fix. Each fixture freezes
+the input and expected outputs, so changes to the generator cannot silently
+change the expected result. A single replay writes its own report under
+`results/differential/replay/`.
+
+The [explicit 1.00 case](regressions/explicit-unity.json) reproduces the
+old TypeScript text discrepancy at commit `28a33a8`. The shrinker reduced it
+to [zero amperes with explicit unity](regressions/34db55681888a5daae80.json)
+in four steps. Both remain in the corpus because a decimal and an integer
+exercise different CBOR encodings.
+
 ### Benchmarks
 
 Run `npm run benchmark` for the common mCBOR and JSON workload. The

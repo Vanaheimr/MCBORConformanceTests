@@ -110,6 +110,9 @@ jobs:
 
       - name: Run the conformance suite
         timeout-minutes: 30
+        env:
+          MCBOR_CASES: '2048'
+          MCBOR_SEED: ${{ github.run_number }}
         run: npm test
 
       # The verdict table and any normative failures on the Actions front
@@ -124,6 +127,9 @@ jobs:
             awk '/^## Cross-implementation divergences/{exit} {print}' results/report.md >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'The suite did not get as far as writing a report.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f results/differential/run/summary.md ]; then
+            cat results/differential/run/summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
       # !cancelled() rather than success(): a red night is when these files

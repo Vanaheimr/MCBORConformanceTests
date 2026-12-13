@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "input": {
+    "coefficient": "5",
+    "scale": 0,
+    "unit": 5,
+    "prefix": 0,
+    "uncertainty": 1,
+    "factor": "1.00",
+    "normal": false,
+    "uncertaintyScale": 0
+  },
+  "expected": {
+    "hex": "D9ACDC84050500A2010102C482211864",
+    "text": "(5 ±1) V",
+    "inputText": "(5 ±1) V, k=1.00",
+    "textHex": "D9ACDC8405050001"
+  }
+}

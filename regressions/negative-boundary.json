@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "input": {
+    "coefficient": "-18446744073709551616",
+    "scale": 3,
+    "unit": 4,
+    "prefix": -3,
+    "uncertainty": null,
+    "factor": "",
+    "normal": false,
+    "uncertaintyScale": 0
+  },
+  "expected": {
+    "hex": "D9ACDC83C482223BFFFFFFFFFFFFFFFF0422",
+    "text": "-18446744073709551.616 mA",
+    "inputText": "-18446744073709551.616 mA",
+    "textHex": "D9ACDC83C482223BFFFFFFFFFFFFFFFF0422"
+  }
+}

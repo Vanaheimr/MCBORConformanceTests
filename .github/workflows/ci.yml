@@ -134,6 +134,9 @@ jobs:
           else
             echo 'The suite did not get as far as writing a report.' >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -f results/differential/run/summary.md ]; then
+            cat results/differential/run/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # The report is what a red run is about: which implementation failed
       # which vector, what both sides actually produced, and the raw
