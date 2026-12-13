@@ -162,7 +162,7 @@ export const manifest = object('protocolVersion profile repositories runtime inp
 export const report = object('metadata verdicts divergences arbiterDisagreements', {
     metadata: manifest,
     verdicts: list(object('caseId check impl klass outcome pass detail', {
-        caseId: name, check: name, impl, klass, outcome: { enum: ['pass', 'fail', 'info'] }, pass: bool, detail: string,
+        caseId: name, suite: name, check: name, impl, klass, outcome: { enum: ['pass', 'fail', 'info'] }, pass: bool, detail: string,
     }), 1),
     divergences: list(object('key check csharp typescript', {
         key: name, check: name, csharp: string, typescript: string, python: string, tsAscii: string,

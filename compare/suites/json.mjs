@@ -1,7 +1,7 @@
 import { agreement, checkOf, describe } from '../observations.mjs';
 import { rejected } from '../outcomes.mjs';
 
-export function json({ vectors, exchanges, impls, judge }) {
+export function json({ vectors, exchanges, impls, judgeFor }) {
     // --- suite: json-tags, the rows of the table nothing had checked ---
 
     /**
@@ -22,6 +22,7 @@ export function json({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['json-tags']) {
 
         const key    = `json-tags:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = testCase.class ?? 'normative';
         const reject = testCase.expect === 'reject';
 
@@ -63,6 +64,7 @@ export function json({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['json-escapes']) {
 
         const key   = `json-escapes:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         if (testCase.direction === 'read') {
@@ -149,6 +151,7 @@ export function json({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['default-readings']) {
 
         const key   = `default-readings:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         for (const [impl, results] of impls) {
@@ -167,6 +170,7 @@ export function json({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['documents']) {
 
         const key       = `documents:${testCase.id}`;
+        const judge = judgeFor(key);
         const jsonClass = testCase.jsonClass ?? (testCase.json !== undefined ? 'normative' : 'survey');
 
         for (const [impl, results] of impls) {
@@ -238,6 +242,7 @@ export function json({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['json-to-cbor']) {
 
         const key   = `json-to-cbor:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? (testCase.cborHex !== undefined ? 'normative' : 'survey');
 
         if (testCase.cborHex !== undefined)

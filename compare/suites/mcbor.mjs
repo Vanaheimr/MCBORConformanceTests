@@ -2,8 +2,9 @@ import { agreement, checkOf, describe, validWire } from '../observations.mjs';
 import { measurementCases } from '../cross-feed.mjs';
 import { rejected } from '../outcomes.mjs';
 
-export function mcbor({ vectors, exchanges, impls, judge }) {
+export function mcbor({ vectors, exchanges, impls, judgeFor }) {
     for (const [key, testCase] of measurementCases(vectors)) {
+        const judge = judgeFor(key);
         const canonicalHex = testCase.canonicalHex ?? testCase.hex;
         const textHex      = testCase.textHex ?? canonicalHex;
         const hexClass     = testCase.canonicalHexClass ?? 'normative';
@@ -89,6 +90,7 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['values-invalid']) {
 
         const key    = `values-invalid:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = (testCase.expect ?? 'reject') === 'survey' ? 'survey' : 'normative';
         const check  = testCase.hex !== undefined ? 'decode' : 'parse';
 
@@ -120,6 +122,7 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['default-encoding']) {
 
         const key   = `default-encoding:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         for (const [impl, results] of impls) {
@@ -151,6 +154,7 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
     for (const testCase of vectors['cbor-robustness']) {
 
         const key    = `cbor-robustness:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = testCase.class ?? 'normative';
         const reject = testCase.expect === 'reject';
 

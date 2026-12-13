@@ -3,7 +3,7 @@ import { rejected, verdictOf } from './outcomes.mjs';
 import { ENCRYPT_PUBLISHED } from './suites/cose.mjs';
 import { metadataLines } from './metadata.mjs';
 
-export function renderReport({ profiles, vectors, csharp, ts, python, arbiter }, { verdicts, divergences, arbiterDisagreements, metadata }) {
+export function renderReport({ profiles, vectors, csharp, ts, python, arbiter }, { verdicts, divergences, arbiterDisagreements, metadata }, coverage) {
     const failures = verdicts.filter(v => v.outcome === 'fail');
     const surveys  = verdicts.filter(v => v.outcome === 'info');
 
@@ -47,6 +47,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
             lines.push(`| ${v.caseId} | ${v.check} | ${v.impl} | ${v.detail.replace(/\|/g, '\\|')} |`);
         lines.push('');
     }
+
+    if (coverage) lines.push(coverage);
 
     if (divergences.length > 0) {
         lines.push('## Cross-implementation divergences');

@@ -10,9 +10,14 @@ export function evaluate(inputs) {
     /** @type {{caseId: string, check: string, impl: string, klass: 'normative'|'survey', outcome: 'pass'|'fail'|'info', detail: string}[]} */
     const verdicts = [];
 
-    function judge(caseId, check, impl, klass, pass, detail) {
-        verdicts.push(makeVerdict(caseId, check, impl, klass, pass, detail));
+    function judge(caseId, check, impl, klass, pass, detail, suite) {
+        const verdict = makeVerdict(caseId, check, impl, klass, pass, detail);
+        if (suite) verdict.suite = suite;
+        verdicts.push(verdict);
     }
+
+    // The same case id can occur in multiple suites with different inputs.
+    const judgeFor = key => (...args) => judge(...args, key.split(':')[0]);
 
     const impls = [['csharp', csharp], ['typescript', ts]];
     const readers = inputs.python ? [...impls, ['python', inputs.python]] : impls;
@@ -37,7 +42,7 @@ export function evaluate(inputs) {
     const suites = { mcbor, json, cose, x509 };
     for (const name of profiles)
         suites[name]({ ...inputs, impls: name === 'mcbor' || name === 'json' ? readers : impls,
-                      exchanges, judge, arbiterDisagreements });
+                      exchanges, judge, judgeFor, arbiterDisagreements });
 
     // --- cross-implementation agreement on every shared check ---
 

@@ -10,6 +10,7 @@ import { validate, validateRecording, validateSuite } from './validation.mjs';
 import * as schemas from './schemas.mjs';
 import { evaluate } from './judge.mjs';
 import { renderReport } from './report.mjs';
+import { buildCoverage, coverageInputs, renderCoverage } from './coverage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const config = options(process.argv.slice(2));
@@ -21,7 +22,7 @@ if (config.help) {
 
 const dir = resultsDirectory(root, profile);
 const { files, inputs, corpus, vectors } = loadVectors(root, profiles);
-const inputHashes = hashes(root, inputs);
+const inputHashes = hashes(root, [...inputs, ...coverageInputs(root)]);
 const manifestFile = join(dir, 'manifest.json');
 if (!skipRun) mkdirSync(dir, { recursive: true });
 const metadata = skipRun ? load(manifestFile) : captureMetadata(root, profile, inputHashes);
@@ -96,7 +97,12 @@ else metadata.recordings = recordingHashes;
 const context = { profiles, vectors, csharp, ts, python, extraExchanges, csharpCross, tsCross, arbiter };
 const report = { metadata, ...evaluate(context) };
 validate(schemas.report, report, 'verdicts');
-const { markdown, perImpl, failures } = renderReport(context, report);
+const coverage = buildCoverage(root, vectors, report);
+const matrix = renderCoverage(coverage);
+const { markdown, perImpl, failures } = renderReport(context, report, matrix.summary);
+writeFileSync(join(dir, 'coverage.md'), matrix.markdown);
+writeFileSync(join(dir, 'coverage.json'), JSON.stringify(coverage, null, 2));
+console.log('Specification coverage:', coverage.totals);
 if (!skipRun) writeFileSync(manifestFile, JSON.stringify(metadata, null, 2));
 writeFileSync(join(dir, 'report.md'), markdown);
 writeFileSync(join(dir, 'verdicts.json'), JSON.stringify(report, null, 2));

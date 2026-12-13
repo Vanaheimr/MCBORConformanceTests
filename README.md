@@ -261,6 +261,47 @@ Use the same `-c core.autocrlf=input` option on later Git checkout and
 submodule update commands. A text editor converting LF to CRLF will also
 invalidate the corresponding hash.
 
+### Specification coverage
+
+Every conformance run writes a section matrix to `report.md` and the
+GitHub Actions summary. For the full run, open `results/coverage.md` to
+trace a row to its vector cases. The section links point to the exact
+Whitepapers revision used by that run. `results/coverage.json` includes
+each contributing suite, case ID, check, implementation and outcome.
+Single profiles write the same files in their profile directory.
+
+The [mapping](compare/sections.mjs) covers numbered sections of the
+[tag specification](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)
+and [text and JSON mapping](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/MetrologicalCBOR/metrological-text.md).
+For example, text §2.5 checks formatting and parsing of the coverage factor
+and its JSON rendering. Tag §3.4 checks the binary uncertainty instead.
+Suite names disambiguate repeated case IDs such as `root-reading`.
+
+| Result | Interpretation |
+|---|---|
+| pass / FAIL | Number of passing or failing normative checks for this reader |
+| obs. | Survey observations, excluded from normative passes |
+| gap | A selected mapping lacks evidence for this reader |
+| outside | The selected profile did not exercise the mapped suites |
+| unmapped | A numbered section has no mapping yet |
+| context | Background or reference material listed in the vector index |
+
+A section passes when each reader has normative evidence, all selected
+rules have evidence and no mapped check failed. A check can support several
+sections. Do not sum the rows or interpret them as percentages of clauses
+implemented. For instance, tests for registered unit IDs do not prove
+coverage of every private registry. Shared agreement verdicts, generated
+trials and the COSE and X.509 profiles have separate results. The vector
+index lists unlinked mCBOR and JSON cases, including generic CBOR robustness.
+
+When adding a rule, choose a suite, check labels and optional explicit
+case IDs. A trailing `*` on a label matches its prefix. Renamed or removed
+sections and missing explicit IDs in selected suites invalidate the mapping.
+New sections appear as unmapped. Replay verifies the hashes of both documents
+and the mapping along with the vectors. Run `npm test` once to refresh older
+recordings, then use `npm run report` to rebuild the matrix without running
+the implementations again.
+
 ### Runner protocol v1
 
 The driver invokes each adapter with

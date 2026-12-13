@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { groups } from './profiles.mjs';
+import { sections } from './sections.mjs';
+
+const documents = { tag: 'README.md', text: 'metrological-text.md' };
+const readers = ['csharp', 'typescript', 'python'];
+const suites = [...groups.mcbor, ...groups.json];
+
+export function coverageInputs(root) {
+    return [
+        ...Object.values(documents).map(file => join(root, 'libs', 'specification', 'MetrologicalCBOR', file)),
+        join(root, 'compare', 'sections.mjs'),
+    ];
+}
+
+export function headings(markdown) {
+    const found = new Map();
+    let fence;
+    for (const [index, line] of markdown.split(/\r?\n/).entries()) {
+        const marker = /^ {0,3}(\x60{3,}|~{3,})/.exec(line)?.[1];
+        if (marker && !fence) fence = marker;
+        else if (fence && marker?.startsWith(fence)) fence = undefined;
+        else if (!fence) {
+            const match = /^#{2,6}\s+(\d+[a-z]?(?:\.\d+)*)(?:\.)?\s+(.+)$/.exec(line);
+            if (!match) continue;
+            const [, number, title] = match;
+            if (found.has(number)) throw new Error('Duplicate section ' + number);
+            found.set(number, { number, title: title.replaceAll('\x60', ''), line: index + 1 });
+        }
+    }
+    if (!found.size) throw new Error('No numbered specification sections');
+    return found;
+}
+
+function matches(rule, verdict) {
+    return verdict.suite === rule.suite &&
+        (rule.ids === '*' || rule.ids.includes(verdict.caseId)) &&
+        rule.checks.some(c => c.endsWith('*') ? verdict.check.startsWith(c.slice(0, -1)) : verdict.check === c);
+}
+
+function cell(evidence, impl, fallback, rules) {
+    const outcomes = { pass: 0, fail: 0, info: 0 };
+    const own = evidence.filter(v => v.impl === impl);
+    for (const v of own) outcomes[v.outcome]++;
+    const missing = [];
+    for (const rule of rules) {
+        const matchesRule = own.filter(v => matches(rule, v));
+        if (rule.ids === '*') {
+            if (!matchesRule.length) missing.push(rule.suite + ':*');
+        } else {
+            for (const id of rule.ids)
+                if (!matchesRule.some(v => v.caseId === id)) missing.push(rule.suite + ':' + id);
+        }
+    }
+    const status = outcomes.fail ? 'fail' : missing.length ? 'gap' :
+        outcomes.pass ? 'pass' : outcomes.info ? 'survey' : fallback;
+    return { status, ...outcomes, missing };
+}
+
+export function matrix({ vectors, verdicts, metadata, sources, mapping = sections }) {
+    const rows = [];
+    const selected = suites.filter(s => Object.hasOwn(vectors, s));
+    const remaining = new Set(selected.flatMap(s => vectors[s].map(c => s + ':' + c.id)));
+    const direct = verdicts.filter(v => readers.includes(v.impl) && selected.includes(v.suite));
+    const revision = metadata.repositories.specification?.commit;
+    for (const [document, file] of Object.entries(documents)) {
+        const index = headings(sources[document]);
+        for (const number of Object.keys(mapping[document])) {
+            if (!index.has(number)) throw new Error('Missing specification section ' + document + ' ' + number);
+        }
+        for (const heading of index.values()) {
+            const ref = document + ' ' + heading.number;
+            const entry = mapping[document][heading.number];
+            const rules = Array.isArray(entry) ? entry : [];
+            const row = { document, file, ...heading };
+            row.url = 'https://github.com/OpenChargingTechnology/Whitepapers/blob/' +
+                (revision ?? 'master') + '/MetrologicalCBOR/' + file + '#L' + heading.line;
+            if (typeof entry === 'string') {
+                rows.push({ ...row, status: 'context', note: entry });
+                continue;
+            }
+            for (const rule of rules) {
+                if (!suites.includes(rule.suite)) throw new Error(ref + ': unknown suite ' + rule.suite);
+                if (selected.includes(rule.suite) && rule.ids !== '*')
+                    for (const id of rule.ids)
+                        if (!vectors[rule.suite].some(item => item.id === id))
+                            throw new Error(ref + ': unknown vector ' + rule.suite + ':' + id);
+            }
+            const active = rules.filter(rule => selected.includes(rule.suite));
+            const fallback = !entry ? 'unmapped' : !rules.length || active.length ? 'gap' : 'outside';
+            const evidence = direct.filter(v => rules.some(rule => matches(rule, v))).map(
+                ({ suite, caseId, check, impl, outcome }) => ({ suite, caseId, check, impl, outcome }));
+            for (const v of evidence) remaining.delete(v.suite + ':' + v.caseId);
+            const cells = Object.fromEntries(readers.map(name => [name, cell(evidence, name, fallback, active)]));
+            const states = readers.map(name => cells[name].status);
+            const status = ['fail', 'gap', 'survey'].find(value => states.includes(value)) ?? states[0];
+            rows.push({ ...row, status, cells, evidence });
+        }
+    }
+    const active = rows.filter(r => ['pass', 'fail', 'survey', 'gap'].includes(r.status));
+    const count = status => rows.filter(r => r.status === status).length;
+    return {
+        profile: metadata.profile, specification: metadata.repositories.specification,
+        totals: { sections: rows.length, active: active.length, pass: count('pass'), fail: count('fail'),
+                  survey: count('survey'), gap: count('gap'), unmapped: count('unmapped'),
+                  outside: count('outside'), context: count('context') },
+        unlinkedVectors: [...remaining].sort(), rows,
+    };
+}
+
+export function buildCoverage(root, vectors, report) {
+    const paths = coverageInputs(root);
+    const sources = Object.fromEntries(Object.keys(documents).map((name, i) =>
+        [name, readFileSync(paths[i], 'utf8')]));
+    return matrix({ ...report, vectors, sources });
+}
+
+function label(cell) {
+    if (!cell.pass && !cell.fail && !cell.info) return cell.status;
+    return [cell.pass && cell.pass + ' pass', cell.fail && '**' + cell.fail + ' FAIL**', cell.missing.length && 'gap',
+            cell.info && cell.info + ' obs.'].filter(Boolean).join(', ');
+}
+
+export function renderCoverage({ rows, totals: t, unlinkedVectors, profile }) {
+    const lines = [
+        '## Specification coverage', '',
+        'Profile **' + profile + '**. ' + (t.active
+            ? t.pass + ' of ' + t.active + ' active sections have passing normative checks in all three readers and no mapped failures.'
+            : 'No mapped measurement or JSON suites selected.'),
+        'Failures ' + t.fail + ' · gaps ' + t.gap + ' · survey only ' + t.survey + ' · unmapped ' + t.unmapped +
+        ' · outside this profile ' + t.outside + ' · context ' + t.context + '.', '',
+        'Counts refer to individual reader checks. A check can support multiple sections. Observations do not establish conformance.',
+        'A passing section may still contain untested requirements, for example private unit IDs or decoder resource limits.',
+        'Only the tag and text/JSON specifications are mapped. COSE, X.509 and generated trials are separate.', '',
+        '| Document | Section | C# | TypeScript | Python |',
+        '|---|---|---|---|---|',
+    ];
+    for (const row of rows) {
+        if (!row.cells) continue;
+        const link = '[' + row.number + ' ' + row.title.replaceAll('|', '\\|') + '](' + row.url + ')';
+        lines.push('| ' + row.document + ' | ' + link + ' | ' + readers.map(n => label(row.cells[n])).join(' | ') + ' |');
+    }
+    lines.push('', 'See coverage.json for individual checks and coverage.md for the vector index.', '');
+    const summary = lines.join('\n');
+    lines.push('## Vector index', '');
+    for (const row of rows) {
+        lines.push('### ' + row.document + ' ' + row.number + ' ' + row.title, '');
+        const ids = new Set(row.evidence?.map(v => v.suite + ':' + v.caseId));
+        lines.push(ids.size ? [...ids].sort().map(id => '\x60' + id + '\x60').join(', ') : row.note ?? row.status, '');
+    }
+    lines.push('## Unlinked vector cases', '', unlinkedVectors.join(', ') || 'None', '');
+    return { summary, markdown: lines.join('\n') };
+}
