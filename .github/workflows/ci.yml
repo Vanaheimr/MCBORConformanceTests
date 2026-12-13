@@ -80,7 +80,7 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: matrix.python
         with:
           python-version: ${{ matrix.python }}

@@ -81,7 +81,7 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: runner.os == 'Windows'
         with:
           python-version: '3.13'
@@ -126,7 +126,7 @@ jobs:
 
       - name: Restore recent results for this platform
         if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: results/trends/history.json
           key: mcbor-history-v1-${{ matrix.leg }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -142,7 +142,7 @@ jobs:
 
       - name: Retain the latest thirty runs
         if: ${{ !cancelled() && steps.trends.outcome == 'success' && github.ref == 'refs/heads/master' }}
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: results/trends/history.json
           key: mcbor-history-v1-${{ matrix.leg }}-${{ github.run_id }}-${{ github.run_attempt }}
