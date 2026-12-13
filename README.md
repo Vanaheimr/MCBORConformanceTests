@@ -10,9 +10,9 @@ implementation
 ([MetrologicalCBOR.TS](https://github.com/Vanaheimr/MetrologicalCBOR.TS)) are
 run against the same language-neutral vectors, against **each other**, and
 against the specification
-([OpenChargingTechnology/Whitepapers → MetrologicalCBOR](https://github.com/OpenChargingTechnology/Whitepapers)).
+([OpenChargingTechnology/Whitepapers → MetrologicalCBOR](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)).
 
-The [independent Python implementation](libs/MetrologicalCBOR.PY/) joins both for
+The [independent Python implementation](https://github.com/Vanaheimr/MetrologicalCBOR.PY) joins both for
 the measurement and JSON suites. It implements the CBOR subset, unit
 registry, text grammar and JSON conversion using only the Python standard
 library. Each of the three readers consumes each of the other writers'
@@ -142,7 +142,7 @@ two can see.
 | `libs/Styx` | the C# implementation (git submodule) |
 | `libs/MetrologicalCBOR.TS` | the TypeScript implementation (git submodule) |
 | `libs/MetrologicalCBOR.PY` | the Python implementation, protocol adapter and unit tests (git submodule) |
-| `libs/COSE.TS` | [Vanaheimr COSE](libs/COSE.TS/README.md) (git submodule) — the TypeScript COSE implementation, the second party the cross-signing tests need |
+| `libs/COSE.TS` | [COSE.TS](https://github.com/Vanaheimr/COSE.TS) (git submodule) — the TypeScript COSE implementation, the second party the cross-signing tests need |
 | `vectors/` | the suites that are not what a metrological value *is*, and so do not belong in the specification's annex: COSE cross-signing, authentication, encryption, `crit` and certificate chains — COSE is how a value is signed — plus `cbor-robustness` (the layer beneath the one the specification describes) `default-encoding` (what each library writes with its own default options, which is the one path every other suite bypasses) `json-escapes` (string escapes, which no JSON-carrying vector had ever contained) and `json-tags` (one case per row of the conversion table that nothing had reached) |
 | `tools/CertificateCorpus/` | generates `vectors/cose-x509-corpus.json` — 26 certificates, deterministically, so it can be regenerated and diffed rather than believed. Also the keys: `privateKeys` for the ones that sign messages, each with the COSE algorithm it signs with, and `issuerKeys` for the two authority keys a third encoder mints under |
 | `tools/EcdhCases/` | generates `vectors/cose-ecdh.json` from the noble primitives alone, independently of both implementations under test, and refuses to write anything unless it first reproduces a published working-group example byte for byte |
@@ -333,9 +333,8 @@ hand, so a bump there would move a lock file no gate reads.
 The tag specification lives in `libs/specification/MetrologicalCBOR/README.md`.
 The text-format and CBOR/JSON-conversion specification (`metrological-text.md`)
 was written on the Styx side and was missing from the specification
-repository; this project moved it there, so that both implementations and this
-suite cite one normative source. The vectors followed it, as the normative
-annex both implementations now execute in their own suites.
+repository. This project moved it there together with the test vectors.
+All three implementations now share the same normative source and test annex.
 
 Every conversion question this suite surfaced has since been decided — see
 [FINDINGS.md](FINDINGS.md) §4 for what was decided and why. COSE is
@@ -345,4 +344,4 @@ live here instead ([FINDINGS.md](FINDINGS.md) §6 and §7).
 
 ## License
 
-[Apache License 2.0](LICENSE), matching both reference implementations.
+[Apache License 2.0](LICENSE), matching all three mCBOR implementations.
