@@ -74,6 +74,7 @@ for (const runner of ['csharp', 'typescript', 'python']) {
         writeFileSync(input, JSON.stringify({
             suite: 'values-invalid',
             cases: [
+                ...['7FFF', '8000', 'FFFF'].map(id => ({ id, hex: 'D9ACDC820519' + id })),
                 { id: 'bad-hex', hex: 'GG' },
                 { id: 'bad-value', hex: '00' },
                 { id: 'bad-text', text: 'not a reading' },
@@ -95,6 +96,7 @@ for (const runner of ['csharp', 'typescript', 'python']) {
         assert.match(runtime, /^v?\d+\.\d+\.\d+/);
         assert.deepEqual(inputSha256, [fileHash(input), fileHash(generated)]);
         const at = id => results[`values-invalid:${id}`];
+        for (const id of ['7FFF', '8000', 'FFFF']) assert.ok(rejected(at(id).decode, 'decode'));
         assert.equal(at('bad-hex').runner.status, 'error');
         assert.ok(!rejected(at('bad-hex').decode, 'decode'));
         assert.ok(rejected(at('bad-value').decode, 'decode'));
@@ -118,4 +120,15 @@ test('independent Python unit tests', () => {
 test('TypeScript and Python agree on generated readings beyond the annex', () => {
     execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/interop.ts',
                                    '../python/runner.py'], { cwd: 'runners/typescript', stdio: 'inherit' });
+});
+
+test('private registry endpoints round trip identically in isolated processes', () => {
+    const commands = [
+        ['dotnet', ['runners/csharp/ConformanceRunner/bin/Release/net11.0/ConformanceRunner.dll', '--private-units']],
+        [process.execPath, ['--import', 'tsx', 'private-units.ts'], 'runners/typescript'],
+        [pythonCommand, ['-B', 'runners/python/private_units.py']],
+    ];
+    for (const [command, args, cwd] of commands)
+        assert.deepEqual(execFileSync(command, args, { cwd, encoding: 'utf8' }).trim().split(/\s+/),
+                         ['D9ACDC8205198000', 'D9ACDC820519FFFF']);
 });

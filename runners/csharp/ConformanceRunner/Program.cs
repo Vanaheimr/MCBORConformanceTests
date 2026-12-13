@@ -19,6 +19,24 @@ using Org.BouncyCastle.X509;
 
 using org.GraphDefined.Vanaheimr.Illias;
 
+// Keep process-wide private registrations out of default-registry recordings.
+if (args is ["--private-units"])
+{
+    foreach (var (id, symbol) in new (UInt16, String)[] { (32768, "pulse"), (65535, "tick") })
+    {
+        if (UnitOfMeasure.TryParse(id, out _) ||
+            !UnitOfMeasure.TryRegister(symbol, symbol, id, out _) ||
+            UnitOfMeasure.TryRegister(symbol, symbol, id, out _))
+            return 1;
+        var wire = $"D9ACDC820519{id:X4}";
+        if (!MetrologicalValue.TryParse(CBORValue.Parse(Convert.FromHexString(wire)), out var reading, out _) ||
+            EncodeCanonical(reading) != wire || reading.ToString() != $"5 {symbol}")
+            return 1;
+        Console.WriteLine(wire);
+    }
+    return 0;
+}
+
 const int protocolVersion = 1;
 if (args.FirstOrDefault() == "--protocol")
 {

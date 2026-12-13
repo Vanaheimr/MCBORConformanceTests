@@ -9,6 +9,7 @@ import { crossVectorsFrom } from './cross-feed.mjs';
 import { validate, validateRecording, validateSuite } from './validation.mjs';
 import * as schemas from './schemas.mjs';
 import { evaluate } from './judge.mjs';
+import { evaluateGates } from './gates.mjs';
 import { renderReport } from './report.mjs';
 import { buildCoverage, coverageInputs, renderCoverage } from './coverage.mjs';
 
@@ -22,7 +23,8 @@ if (config.help) {
 
 const dir = resultsDirectory(root, profile);
 const { files, inputs, corpus, vectors } = loadVectors(root, profiles);
-const inputHashes = hashes(root, [...inputs, ...coverageInputs(root)]);
+const baseline = join(root, 'compare', 'expected-divergences.json');
+const inputHashes = hashes(root, [...inputs, ...coverageInputs(root), baseline]);
 const manifestFile = join(dir, 'manifest.json');
 if (!skipRun) mkdirSync(dir, { recursive: true });
 const metadata = skipRun ? load(manifestFile) : captureMetadata(root, profile, inputHashes);
@@ -99,6 +101,9 @@ const report = { metadata, ...evaluate(context) };
 validate(schemas.report, report, 'verdicts');
 const coverage = buildCoverage(root, vectors, report);
 const matrix = renderCoverage(coverage);
+const { errors, warnings } = evaluateGates(report.divergences, coverage, load(baseline));
+for (const issue of [...errors, ...warnings]) console.log(issue);
+matrix.summary += [...errors, ...warnings].map(issue => '- ' + issue + '\n').join('');
 const { markdown, perImpl, failures } = renderReport(context, report, matrix.summary);
 writeFileSync(join(dir, 'coverage.md'), matrix.markdown);
 writeFileSync(join(dir, 'coverage.json'), JSON.stringify(coverage, null, 2));
@@ -112,4 +117,4 @@ for (const [impl, counts] of Object.entries(perImpl))
 console.log('cross-implementation divergences: ' + report.divergences.length);
 if (arbiter) console.log('messages verified against what a third reader refuses: ' + report.arbiterDisagreements.length);
 console.log('report: ' + join(dir, 'report.md'));
-process.exitCode = failures.length > 0 ? 1 : 0;
+process.exitCode = failures.length || errors.length ? 1 : 0;

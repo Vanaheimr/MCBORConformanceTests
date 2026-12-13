@@ -4360,3 +4360,13 @@ small order binds nobody. The row records that, and requires nothing.
 
 No change was made on the Styx side, because Bouncy Castle has no lenient
 mode to switch to.
+
+## 32. Explicit coverage factors in three implementations
+
+The three readers now preserve the presence and decimal scale of key 2
+in a typed CBOR round trip (tag §3.4). Previously Styx dropped explicit
+unity in four cases. Canonical text and its JSON string omit numerical
+unity (text §2.5), so a round trip through text can lose this distinction.
+The decoder retains an absent key even if a distribution requires a map.
+See [coverage factors](vectors/coverage-factors.json) and the regression
+[corpus](regressions/). Shared checks now agree without exceptions.

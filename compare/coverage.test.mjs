@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { headings, matrix, renderCoverage, buildCoverage } from './coverage.mjs';
+import { evaluateGates } from './gates.mjs';
 import { evaluate } from './judge.mjs';
 import { groups, loadVectors } from './profiles.mjs';
 
@@ -60,4 +61,18 @@ test('real judgement keeps colliding IDs separate and maps the canonical unity c
     assert.equal(row.cells.python.status, 'fail');
     assert.ok(row.evidence.some(v => v.caseId === 'factor-one-scale2' && v.check === 'parse'));
     assert.ok(!row.evidence.some(v => v.suite === 'default-encoding'));
+});
+
+test('gate rejects lost evidence, unknown sections and new or changed observations', () => {
+    const d = { key: 'values:a', check: 'decode', csharp: 'ok', python: 'rejected' };
+    const accepted = [{ observation: d, reason: 'different defaults', reference: '§3' }];
+    const full = { profile: 'all', rows: [] };
+    assert.equal(evaluateGates([d], full, []).errors.length, 1);
+    assert.deepEqual(evaluateGates([d], full, accepted).errors, []);
+    assert.equal(evaluateGates([{ ...d, python: 'missing' }], full, accepted).errors.length, 1);
+    assert.equal(evaluateGates([], full, accepted).warnings.length, 1);
+    assert.throws(() => evaluateGates([], full, [...accepted, ...accepted]));
+    assert.equal(evaluateGates([], run([]), []).errors.length, 4);
+    const partial = { profile: 'json', rows: [{ status: 'outside' }] };
+    assert.deepEqual(evaluateGates([], partial, accepted), { errors: [], warnings: [] });
 });

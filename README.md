@@ -301,6 +301,20 @@ and the mapping along with the vectors. Run `npm test` once to refresh older
 recordings, then use `npm run report` to rebuild the matrix without running
 the implementations again.
 
+### Regression policy
+
+The [divergence baseline](compare/expected-divergences.json) starts empty.
+Each exception needs the full recorded observation, a reason and a reference.
+New or changed observations fail the run. A resolved exception triggers a
+review warning on a full run. An exception never cancels a normative failure.
+Missing evidence, survey-only coverage and unmapped sections also fail.
+A partial profile may leave unrelated sections outside its scope.
+
+Resource probes cover truncated lengths, arrays and maps, UTF-8 and nesting.
+Separate processes check the default registry, register private IDs 32768
+and 65535, reject duplicate registrations and compare their exact wire bytes.
+Registration never changes the default-reader recordings.
+
 ### Runner protocol v1
 
 The driver invokes each adapter with

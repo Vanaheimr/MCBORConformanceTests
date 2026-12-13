@@ -56,6 +56,17 @@
       ]
     },
     {
+      "id": "factor-absent-normal",
+      "hex": "D9ACDC84050500A201010401",
+      "text": "(5 ±1) V, dist=normal"
+    },
+    {
+      "id": "factor-one-scale3",
+      "hex": "D9ACDC84050500A2010102C482221903E8",
+      "text": "(5 ±1) V",
+      "textHex": "D9ACDC8405050001"
+    },
+    {
       "id": "factor-two",
       "hex": "D9ACDC84050500A201010202",
       "text": "(5 ±1) V, k=2"
