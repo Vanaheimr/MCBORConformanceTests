@@ -36,6 +36,9 @@ test('protocol version and input order must match before a recording can be judg
     const recording = { protocolVersion: 1, inputSha256, results: {}, implementation: 'fixture', version: '1', runner: 'csharp' };
     const check = value => validateRecording('csharp', {}, value, inputSha256);
     check(recording);
+    check({ ...recording, runtime: '11.0.0' });
+    for (const runtime of ['', 11, null])
+        assert.throws(() => check({ ...recording, runtime }), /runtime/);
     for (const protocolVersion of [undefined, '1', 2])
         assert.throws(() => check({ ...recording, protocolVersion }), /protocolVersion/);
     assert.throws(() => check({ ...recording, inputSha256: [...inputSha256].reverse() }), /hash mismatch/);
@@ -107,4 +110,39 @@ test('runner benchmarks rotate starts, retain samples and reject incorrect outpu
     verifySample(result('00'), result('00'));
     assert.throws(() => verifySample(result('01'), result('00')), /differs/);
     assert.throws(() => verifySample({ results: { x: { runner: { status: 'error' } } } }, result('00')), /differs/);
+});
+
+test('explicit unity normalizes only on the text path and remains visible in binary comparisons', () => {
+    const vectors = Object.fromEntries(groups.mcbor.map(name => [name, []]));
+    const item = { id: 'one', hex: 'D9ACDC84050500A2010102C482211864', textHex: 'D9ACDC8405050001', text: '(5 ±1) V' };
+    vectors['coverage-factors'].push(item);
+    const ok = data => ({ status: 'ok', ...data });
+    const key = 'coverage-factors:one';
+    const result = hex => ({ implementation: 'fixture', version: '0.1.0', runtime: '3.14.5', results: {
+        [key]: { decode: ok(), reencode: ok({ hex }), format: ok({ text: item.text }), parse: ok({ hex: item.textHex }) },
+    } });
+    const cross = { results: { 'parse-texts:xtext-one': { parse: ok({ hex: item.textHex }) } } };
+    const context = {
+        profiles: ['mcbor'], vectors, csharp: result(item.textHex), ts: result(item.hex), python: result(item.hex),
+        csharpCross: cross, tsCross: cross,
+    };
+    const report = evaluate(context);
+    const { failures, markdown } = renderReport(context, { ...report, metadata });
+    assert.deepEqual(failures, []);
+    assert.match(markdown, /fixture 0\.1\.0 \(Python 3\.14\.5\)/);
+    assert.deepEqual(report.divergences.map(d => d.check), ['reencode']);
+    assert.equal(crossVectorsFrom(vectors, context.python)[0].cases[0].text, item.text);
+    verifySample(context.python, context.csharp, [item]);
+    assert.throws(() => verifySample(result('00'), context.csharp, [item]), /differs/);
+    const failed = () => evaluate(context).verdicts.filter(v => v.outcome === 'fail').map(v => v.check);
+    context.python.results[key].format.text += ', k=1.00';
+    assert.deepEqual(failed(), ['format', 'canonical text']);
+    context.python = result('00');
+    assert.deepEqual(failed(), ['reencode']);
+    context.python = result(item.hex);
+    context.python.results[key].parse.hex = item.hex;
+    assert.deepEqual(failed(), ['parse', 'canonical text to bytes']);
+    for (const runner of [context.python, context.ts, context.csharp])
+        runner.results[key].format.text = 'wrong';
+    assert.equal(failed().filter(name => name === 'format').length, 3);
 });

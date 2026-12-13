@@ -37,13 +37,13 @@ for (let round = -1; round < rounds; round++) {
         const elapsed = performance.now() - start;
         const actual = validateRecording(name, vectors, load(path), expected);
         reference ??= actual;
-        verifySample(actual, reference);
-        versions[name] = actual.version;
+        verifySample(actual, reference, vectors['coverage-factors']);
+        versions[name] = { version: actual.version, runtime: actual.runtime };
         if (round >= 0) samples[name].push(elapsed);
     }
 }
 metadata.recordings = hashes(dir, outputs);
-const rows = names.map(name => ({ name, version: versions[name], ...statistics(samples[name], cases) }));
+const rows = names.map(name => ({ name, ...versions[name], ...statistics(samples[name], cases) }));
 console.table(rows.map(({ name, medianMs, p95Ms, casesPerSecond }) => ({ name, medianMs, p95Ms, casesPerSecond })));
 const path = join(dir, 'results.json');
 writeFileSync(path, JSON.stringify({ metadata, cpu: cpus()[0]?.model, cases, rows }, null, 2));

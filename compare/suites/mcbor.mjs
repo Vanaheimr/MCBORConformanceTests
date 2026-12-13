@@ -1,13 +1,11 @@
-import { agreement, checkOf, describe } from '../observations.mjs';
+import { agreement, checkOf, describe, validWire } from '../observations.mjs';
+import { measurementCases } from '../cross-feed.mjs';
 import { rejected } from '../outcomes.mjs';
 
 export function mcbor({ vectors, exchanges, impls, judge }) {
-    // --- suite: values ---
-
-    for (const testCase of vectors['values']) {
-
-        const key          = `values:${testCase.id}`;
+    for (const [key, testCase] of measurementCases(vectors)) {
         const canonicalHex = testCase.canonicalHex ?? testCase.hex;
+        const textHex      = testCase.textHex ?? canonicalHex;
         const hexClass     = testCase.canonicalHexClass ?? 'normative';
         const textClass    = testCase.textClass ?? 'normative';
 
@@ -17,11 +15,13 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
             judge(testCase.id, 'decode', impl, 'normative',
                   decode?.status === 'ok', describe(decode));
 
+            // Explicit unity can survive binary decoding or be normalized.
+            // Neither permits a change to any other part of the reading.
             const reencode = checkOf(results, key, 'reencode');
             if (decode?.status === 'ok')
                 judge(testCase.id, 'reencode', impl, hexClass,
-                      reencode?.status === 'ok' && reencode.hex === canonicalHex,
-                      `expected ${canonicalHex}, got ${describe(reencode)}`);
+                      reencode?.status === 'ok' && validWire(testCase, reencode.hex),
+                      'expected ' + [...new Set([canonicalHex, textHex])].join(' or ') + ', got ' + describe(reencode));
 
             const format = checkOf(results, key, 'format');
             if (decode?.status === 'ok' && testCase.text !== undefined)
@@ -34,13 +34,13 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
             if (testCase.text !== undefined) {
                 const parse = checkOf(results, key, 'parse');
                 judge(testCase.id, 'parse', impl, textClass,
-                      parse?.status === 'ok' && parse.hex === canonicalHex,
-                      `parsing the canonical text: expected ${canonicalHex}, got ${describe(parse)}`);
+                      parse?.status === 'ok' && parse.hex === textHex,
+                      `parsing the canonical text: expected ${textHex}, got ${describe(parse)}`);
             }
 
             (testCase.parseTexts ?? []).forEach((entry, index) => {
                 const parse    = checkOf(results, key, `parse:${index}`);
-                const expected = entry.hex ?? canonicalHex;
+                const expected = entry.hex ?? textHex;
                 const klass    = entry.expect === 'survey' ? 'survey' : 'normative';
                 const pass     = entry.expect === 'reject'
                                      ? rejected(parse, 'parse')
@@ -53,6 +53,11 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
 
         }
 
+        agreement(impls, judge, testCase.id, 'canonical text', textClass, key, 'format', 'text');
+        agreement(impls, judge, testCase.id, 'canonical text to bytes', textClass, key, 'parse', 'hex');
+        if (testCase.textHex === undefined)
+            agreement(impls, judge, testCase.id, 're-encoded bytes', hexClass, key, 'reencode', 'hex');
+
         // cross-feed: my canonical text, parsed by the other implementation
         for (const [impl, own, otherName, otherCross] of exchanges) {
 
@@ -63,8 +68,8 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
             const parsed = checkOf(otherCross, `parse-texts:xtext-${testCase.id}`, 'parse');
             const klass  = hexClass === 'normative' && textClass === 'normative' ? 'normative' : 'survey';
             judge(testCase.id, `cross-text ${impl}→${otherName}`, otherName, klass,
-                  parsed?.status === 'ok' && parsed.hex === canonicalHex,
-                  `${otherName} parsing ${JSON.stringify(format.text)} (written by ${impl}): expected ${canonicalHex}, got ${describe(parsed)}`);
+                  parsed?.status === 'ok' && parsed.hex === textHex,
+                  `${otherName} parsing ${JSON.stringify(format.text)} (written by ${impl}): expected ${textHex}, got ${describe(parsed)}`);
 
         }
 
@@ -74,8 +79,8 @@ export function mcbor({ vectors, exchanges, impls, judge }) {
             const parsed = checkOf(result, 'parse-texts:xtext-ascii-' + testCase.id, 'parse');
             const klass = hexClass === 'normative' && textClass === 'normative' ? 'normative' : 'survey';
             judge(testCase.id, 'cross-text-ascii ' + source + '→' + target, target, klass,
-                  parsed?.status === 'ok' && parsed.hex === canonicalHex,
-                  'ASCII ' + ascii.text + ': expected ' + canonicalHex + ', got ' + describe(parsed));
+                  parsed?.status === 'ok' && parsed.hex === textHex,
+                  'ASCII ' + ascii.text + ': expected ' + textHex + ', got ' + describe(parsed));
         }
     }
 

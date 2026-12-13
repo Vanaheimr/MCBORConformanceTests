@@ -5,7 +5,7 @@ import * as schemas from './schemas.mjs';
 import { validate, validateSuite } from './validation.mjs';
 
 export const groups = {
-    mcbor: ['values', 'values-invalid', 'default-encoding', 'cbor-robustness'],
+    mcbor: ['values', 'coverage-factors', 'values-invalid', 'default-encoding', 'cbor-robustness'],
     json: ['documents', 'json-to-cbor', 'default-readings', 'json-tags', 'json-escapes'],
     cose: ['cose-sign', 'cose-crit', 'cose-mac0', 'cose-encrypt', 'cose-ecdh', 'cose-sign1-messages'],
     x509: ['cose-x509', 'cose-x509-messages'],

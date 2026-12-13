@@ -112,6 +112,7 @@ var document = new JsonObject {
     ["inputSha256"]     = inputHashes,
     ["runner"]         = "arbiter",
     ["implementation"] = "System.Formats.Asn1, AsnEncodingRules.DER",
+    ["runtime"]        = Environment.Version.ToString(),
     ["version"]        = typeof(AsnReader).Assembly.GetName().Version?.ToString() ?? "unknown",
     ["results"]        = results
 };

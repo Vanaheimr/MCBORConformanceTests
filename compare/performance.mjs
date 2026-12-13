@@ -1,3 +1,4 @@
+import { validWire } from './observations.mjs';
 import { sameObservation } from './outcomes.mjs';
 
 // Rotate the first process each round to distribute cold-cache effects.
@@ -17,9 +18,16 @@ export function statistics(samplesMs, cases) {
 
 // Shape and completeness have already been checked against the vector suites.
 // Compare semantic outputs, ignoring implementation-specific error wording.
-export function verifySample(actual, reference) {
+export function verifySample(actual, reference, factors = []) {
     for (const [key, checks] of Object.entries(actual.results)) {
         for (const [name, result] of Object.entries(checks)) {
+            if (name === 'reencode' && key.startsWith('coverage-factors:')) {
+                const vector = factors.find(v => key === 'coverage-factors:' + v.id);
+                const other = reference.results[key]?.reencode;
+                if (vector && result.status === 'ok' && other?.status === 'ok' &&
+                    validWire(vector, result.hex) && validWire(vector, other.hex)) continue;
+                throw new Error('Benchmark output differs: ' + actual.runner + ' ' + key + '/' + name);
+            }
             if (result.status === 'error' ||
                 (name !== 'formatAscii' && !sameObservation(result, reference.results[key]?.[name])))
                 throw new Error('Benchmark output differs: ' + actual.runner + ' ' + key + '/' + name);

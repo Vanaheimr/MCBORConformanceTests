@@ -16,11 +16,15 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
     const lines = [];
     lines.push('# Metrological CBOR conformance report');
     lines.push('');
-    lines.push(`- C# implementation: Vanaheimr Styx (assembly ${csharp.version})`);
-    lines.push(`- TypeScript implementation: MetrologicalCBOR.TS ${ts.version}`);
-    if (python) lines.push('- Python implementation: ' + python.implementation + ' ' + python.version + ' (measurement and JSON suites)');
-    if (arbiter)
-        lines.push(`- Third reader for certificate DER, under test for nothing: ${arbiter.implementation} ${arbiter.version} (tools/DerArbiter)`);
+    const implementation = (label, recording, runtime) => {
+        if (!recording) return;
+        const suffix = recording.runtime ? ' (' + runtime + ' ' + recording.runtime + ')' : '';
+        lines.push('- ' + label + ': ' + recording.implementation + ' ' + recording.version + suffix);
+    };
+    implementation('C# implementation', csharp, '.NET');
+    implementation('TypeScript implementation', ts, 'Node');
+    implementation('Python implementation', python, 'Python');
+    implementation('Third reader for certificate DER', arbiter, '.NET');
     lines.push('- Vector suites: ' + Object.entries(vectors).map(([name, cases]) => name + ' (' + cases.length + ')').join(', '));
     lines.push(...metadataLines(metadata));
     lines.push('');
@@ -48,6 +52,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('## Cross-implementation divergences');
         lines.push('');
         lines.push('Checks where the implementations, run with their defaults, behave differently.');
+        if (divergences.some(d => d.key.startsWith('coverage-factors:') && d.check === 'reencode'))
+            lines.push('For explicit k=1, typed CBOR can preserve the original factor or omit it. Section 2.5 requires omission in canonical text. The normative checks validate both paths separately.');
         lines.push('');
         lines.push('| Case | Check | C# | TypeScript | Python |');
         lines.push('|---|---|---|---|---|');

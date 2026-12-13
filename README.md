@@ -202,7 +202,7 @@ When adding a suite, define its schema, expected checks, profile and
 | Profile | Scope | Output directory |
 |---|---|---|
 | `all` (default) | All four groups | `results/` |
-| `mcbor` | Values, invalid values, default encoding and generic CBOR | `results/mcbor/` |
+| `mcbor` | Values, coverage factors, invalid values, default encoding and generic CBOR | `results/mcbor/` |
 | `json` | Documents, JSON conversion, default readings, tags and escapes | `results/json/` |
 | `cose` | Signing, critical headers, authentication, encryption and key agreement | `results/cose/` |
 | `x509` | Certificate chains, message validation and the independent DER reader | `results/x509/` |
@@ -212,6 +212,31 @@ npm run conformance -- --profile json
 npm run report -- --profile json
 npm test -- --profile mcbor
 ```
+
+### Implementation coverage
+
+| Profile | Styx (C#) | TypeScript | Python | DER reader |
+|---|---|---|---|---|
+| `mcbor` | All cases | All cases and ASCII output | All cases | — |
+| `json` | All cases | All cases | All cases | — |
+| `cose` | All cases | COSE.TS | — | — |
+| `x509` | All cases | COSE.TS | — | Certificate framing only |
+
+The first two profiles exchange text and JSON in all six directions.
+Shared verdicts compare the three writers directly as well as checking
+each one against the vectors. A shared mistake still fails the vector.
+
+[Coverage factors](vectors/coverage-factors.json) exercise the implicit
+default, explicit 1, 1.0 and 1.00, a distribution, 2 and 2.00.
+Under [Section 2.5](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/MetrologicalCBOR/metrological-text.md#25-uncertainty),
+`(5 ±1) V, k=1.00` becomes `(5 ±1) V`. The JSON string and ASCII
+output follow the same rule. A factor of 2.00 retains its scale.
+For these inputs `hex` is the original CBOR and `textHex` is the expected
+encoding after parsing text. Styx omits explicit unity on re-encoding.
+Python and TypeScript preserve it in typed CBOR. The report lists these
+binary differences. Keep the original bytes for signature verification.
+
+### Running an individual profile
 
 Use `conformance` for just the selected suites and `test` to include
 the driver and adapter regression tests. The mCBOR and JSON profiles
@@ -247,6 +272,7 @@ For compatibility, omitting the version selects v1.
 The [recording schema](compare/schemas.mjs) requires `protocolVersion: 1`,
 an ordered `inputSha256` array of lowercase hex digests of the exact vector
 file bytes, the runner id, implementation name, version and a `results` object.
+Current runners report the library or assembly in `version` and the interpreter or runtime in `runtime`. Older v1 recordings may omit the runtime.
 Every key has the form `suite:id` and maps check names to observations.
 An `ok` check carries its output or boolean verification decision.
 A `rejected` check gives the failing operation in `phase` and a diagnostic.

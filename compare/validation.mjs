@@ -44,6 +44,7 @@ function requiredChecks(suite, c, impl, checks) {
     if (impl === 'arbiter') return ['der'];
     const certificate = c.recipients?.[0]?.certificate;
     switch (suite) {
+        case 'coverage-factors':
         case 'values':
             return ['decode', 'reencode', 'format',
                     ...(impl === 'typescript' ? ['formatAscii'] : []),

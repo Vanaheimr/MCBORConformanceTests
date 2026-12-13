@@ -1,0 +1,69 @@
+{
+  "suite": "coverage-factors",
+  "description": "Section 2.5 omits numerical k=1 in text. textHex is the encoding after text normalization. The original hex retains any explicitly encoded factor.",
+  "cases": [
+    {
+      "id": "factor-implicit",
+      "hex": "D9ACDC8405050001",
+      "text": "(5 ±1) V"
+    },
+    {
+      "id": "factor-one",
+      "hex": "D9ACDC84050500A201010201",
+      "text": "(5 ±1) V",
+      "textHex": "D9ACDC8405050001",
+      "parseTexts": [
+        {
+          "text": "(5 ±1) V, k=1",
+          "expect": "accept"
+        }
+      ]
+    },
+    {
+      "id": "factor-one-scale1",
+      "hex": "D9ACDC84050500A2010102C482200A",
+      "text": "(5 ±1) V",
+      "textHex": "D9ACDC8405050001",
+      "parseTexts": [
+        {
+          "text": "(5 ±1) V, k=1.0",
+          "expect": "accept"
+        }
+      ]
+    },
+    {
+      "id": "factor-one-scale2",
+      "hex": "D9ACDC84050500A2010102C482211864",
+      "text": "(5 ±1) V",
+      "textHex": "D9ACDC8405050001",
+      "parseTexts": [
+        {
+          "text": "(5 ±1) V, k=1.00",
+          "expect": "accept"
+        }
+      ]
+    },
+    {
+      "id": "factor-one-normal",
+      "hex": "D9ACDC84050500A3010102C4822118640401",
+      "text": "(5 ±1) V, dist=normal",
+      "textHex": "D9ACDC84050500A201010401",
+      "parseTexts": [
+        {
+          "text": "(5 ±1) V, k=1.00, dist=normal",
+          "expect": "accept"
+        }
+      ]
+    },
+    {
+      "id": "factor-two",
+      "hex": "D9ACDC84050500A201010202",
+      "text": "(5 ±1) V, k=2"
+    },
+    {
+      "id": "factor-two-scaled",
+      "hex": "D9ACDC84050500A2010102C4822118C8",
+      "text": "(5 ±1) V, k=2.00"
+    }
+  ]
+}

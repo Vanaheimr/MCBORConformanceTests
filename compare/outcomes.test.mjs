@@ -89,8 +89,10 @@ for (const runner of ['csharp', 'typescript', 'python']) {
             execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/record.ts', output, input, generated],
                          { cwd: 'runners/typescript' });
 
-        const { results, protocolVersion, inputSha256 } = JSON.parse(readFileSync(output, 'utf8'));
+        const { results, protocolVersion, inputSha256, version, runtime } = JSON.parse(readFileSync(output, 'utf8'));
         assert.equal(protocolVersion, 1);
+        assert.match(version, /^\d+\.\d+\.\d+/);
+        assert.match(runtime, /^v?\d+\.\d+\.\d+/);
         assert.deepEqual(inputSha256, [fileHash(input), fileHash(generated)]);
         const at = id => results[`values-invalid:${id}`];
         assert.equal(at('bad-hex').runner.status, 'error');

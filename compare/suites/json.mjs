@@ -204,6 +204,11 @@ export function json({ vectors, exchanges, impls, judge }) {
 
         }
 
+        if (testCase.json !== undefined)
+            agreement(impls, judge, testCase.id, 'document JSON', jsonClass, key, 'toJson', 'json');
+        if (testCase.roundtripHex !== undefined || testCase.roundtrip === true)
+            agreement(impls, judge, testCase.id, 'document round trip', 'normative', key, 'roundtrip', 'hex');
+
         // cross-feed: my JSON, converted back by the other implementation
         if (testCase.expectToJsonError === true)
             continue;
@@ -215,8 +220,8 @@ export function json({ vectors, exchanges, impls, judge }) {
                 continue;
 
             const back  = checkOf(otherCross, `json-to-cbor:xdoc-${testCase.id}`, 'toCbor');
-            const klass = testCase.roundtrip === true ? 'normative' : 'survey';
-            const expected = testCase.roundtrip === true ? testCase.cborHex : undefined;
+            const expected = testCase.roundtripHex ?? (testCase.roundtrip === true ? testCase.cborHex : undefined);
+            const klass = expected !== undefined ? 'normative' : 'survey';
             judge(testCase.id, `cross-json ${impl}→${otherName}`, otherName, klass,
                   expected !== undefined
                       ? back?.status === 'ok' && back.hex === expected
@@ -235,6 +240,8 @@ export function json({ vectors, exchanges, impls, judge }) {
         const key   = `json-to-cbor:${testCase.id}`;
         const klass = testCase.class ?? (testCase.cborHex !== undefined ? 'normative' : 'survey');
 
+        if (testCase.cborHex !== undefined)
+            agreement(impls, judge, testCase.id, 'JSON to bytes', klass, key, 'toCbor', 'hex');
         for (const [impl, results] of impls) {
             const toCbor = checkOf(results, key, 'toCbor');
             if (testCase.cborHex !== undefined && klass === 'normative')

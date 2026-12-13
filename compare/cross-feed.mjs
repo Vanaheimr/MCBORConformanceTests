@@ -1,3 +1,9 @@
+export function* measurementCases(vectors) {
+    for (const suite of ['values', 'coverage-factors'])
+        for (const item of vectors[suite] ?? [])
+            yield [suite + ':' + item.id, item];
+}
+
 export function crossVectorsFrom(vectors, sourceResults) {
 
     const jsonCases = [];
@@ -22,9 +28,9 @@ export function crossVectorsFrom(vectors, sourceResults) {
             jsonCases.push({ id: `xesc-${testCase.id}`, json: recorded.toJson.json });
     }
 
-    for (const testCase of vectors['values'] ?? []) {
+    for (const [key, testCase] of measurementCases(vectors)) {
 
-        const recorded = sourceResults.results[`values:${testCase.id}`];
+        const recorded = sourceResults.results[key];
 
         if (recorded?.format?.status === 'ok')
             textCases.push({ id: `xtext-${testCase.id}`, text: recorded.format.text });

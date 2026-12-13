@@ -57,6 +57,10 @@ const signed = (cross = false) => ({
     oneOf: [{ required: ['keyD'] }, { required: ['keyRsa'] }],
 });
 const suites = {
+    'coverage-factors': vector('hex text', {
+        hex, text: string, textHex: hex,
+        parseTexts: list(object('text expect', { text: string, expect: { const: 'accept' } })),
+    }),
     values: vector('hex text', {
         hex, text: string, canonicalHex: hex, canonicalHexClass: klass, textClass: klass,
         parseTexts: list(object('text expect', { text: string, expect: { enum: ['accept', 'reject', 'survey'] }, hex })),
@@ -143,7 +147,7 @@ export const protocolVersion = 1;
 const sha256 = { type: 'string', pattern: '^[a-f0-9]{64}$' };
 export const recording = object('protocolVersion inputSha256 runner implementation version results', {
     protocolVersion: { const: protocolVersion }, inputSha256: list(sha256, 1),
-    runner: { enum: ['csharp', 'typescript', 'python', 'arbiter'] }, implementation: name, version: name, results: map(map(check)),
+    runner: { enum: ['csharp', 'typescript', 'python', 'arbiter'] }, implementation: name, version: name, runtime: name, results: map(map(check)),
 });
 const impl = { enum: ['csharp', 'typescript', 'python', 'arbiter', 'csharp↔typescript', 'csharp↔typescript↔python'] };
 export const manifest = object('protocolVersion profile repositories runtime inputs recordings', {

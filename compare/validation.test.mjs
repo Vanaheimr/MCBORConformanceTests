@@ -61,8 +61,8 @@ test('unresolved certificate references and malformed cross-feeds fail before ex
     assert.throws(() => validateSuite(feed.suite, feed, {}, true), /text/);
 });
 
-test('both implementations must independently supply all shared checks and cases', () => {
-    for (const impl of ['csharp', 'typescript']) {
+test('all three implementations must independently supply all shared checks and cases', () => {
+    for (const impl of ['csharp', 'typescript', 'python']) {
         const required = impl === 'typescript' ? { ...checks, formatAscii: formatted } : checks;
         const run = results => validateRecording(impl, inputs, recording(impl, results), [digest]);
         run({ 'values:five': required });

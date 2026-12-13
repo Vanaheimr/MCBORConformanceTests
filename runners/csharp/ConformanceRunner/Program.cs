@@ -88,6 +88,7 @@ foreach (var vectorFile in vectorFiles)
         {
             switch (suite)
             {
+                case "coverage-factors":
                 case "values":         RunValues       (testCase, checks); break;
                 case "values-invalid": RunValuesInvalid(testCase, checks); break;
                 case "cbor-robustness": RunCBORRobustness(testCase, checks); break;
@@ -147,6 +148,7 @@ var document = new JsonObject {
     ["inputSha256"]     = inputHashes,
     ["runner"]         = "csharp",
     ["implementation"] = "Vanaheimr Styx",
+    ["runtime"]        = Environment.Version.ToString(),
     ["version"]        = typeof(CBORValue).Assembly.GetName().Version?.ToString() ?? "unknown",
     ["results"]        = results
 };
