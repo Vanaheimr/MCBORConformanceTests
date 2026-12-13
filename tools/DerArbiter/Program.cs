@@ -39,6 +39,17 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 
+const int protocolVersion = 1;
+if (args.FirstOrDefault() == "--protocol")
+{
+    if (args.ElementAtOrDefault(1) != protocolVersion.ToString())
+    {
+        Console.Error.WriteLine("Unsupported runner protocol");
+        return 2;
+    }
+    args = args[2..];
+}
+
 if (args.Length < 2)
 {
     Console.Error.WriteLine("usage: DerArbiter <output.json> <vectors.json> [<vectors.json> ...]");
@@ -47,11 +58,14 @@ if (args.Length < 2)
 
 var outputFile = args[0];
 var results    = new JsonObject();
+var inputHashes = new JsonArray();
 
 foreach (var vectorFile in args[1..])
 {
 
-    var suite = JsonNode.Parse(File.ReadAllText(vectorFile))!.AsObject();
+    var input = File.ReadAllBytes(vectorFile);
+    inputHashes.Add(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(input)));
+    var suite = JsonNode.Parse(input)!.AsObject();
     var name  = suite["suite"]!.GetValue<String>();
 
     foreach (var entry in suite["cases"]!.AsArray())
@@ -87,13 +101,15 @@ foreach (var vectorFile in args[1..])
             checks["der"] = new JsonObject { ["status"] = "error", ["error"] = e.Message };
         }
 
-        results[$"{name}:{id}"] = checks;
+        results.Add($"{name}:{id}", checks);
 
     }
 
 }
 
 var document = new JsonObject {
+    ["protocolVersion"] = protocolVersion,
+    ["inputSha256"]     = inputHashes,
     ["runner"]         = "arbiter",
     ["implementation"] = "System.Formats.Asn1, AsnEncodingRules.DER",
     ["version"]        = typeof(AsnReader).Assembly.GetName().Version?.ToString() ?? "unknown",

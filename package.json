@@ -3,12 +3,18 @@
     "private":     true,
     "type":        "module",
     "license":     "Apache-2.0",
-    "description": "Cross-implementation conformance tests for Metrological CBOR (tag 44252): C# (Vanaheimr Styx) vs TypeScript (MetrologicalCBOR.TS) vs the specification.",
+    "description": "Cross-implementation conformance tests for Metrological CBOR (tag 44252) in C#, TypeScript and Python.",
     "scripts": {
-        "test":   "node compare/run.mjs",
+        "test":   "node --test compare/validation.test.mjs compare/profiles.test.mjs && node compare/run.mjs",
+        "posttest": "node --test compare/outcomes.test.mjs",
+        "conformance": "node compare/run.mjs",
+        "benchmark": "node compare/benchmark.mjs",
         "report": "node compare/run.mjs --skip-run"
     },
     "engines": {
         "node": ">=20"
+    },
+    "devDependencies": {
+        "ajv": "^8.20.0"
     }
 }

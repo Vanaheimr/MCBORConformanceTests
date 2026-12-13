@@ -1,4 +1,4 @@
 #!/usr/bin/env sh
 # Runs the full Metrological CBOR conformance suite:
-# both runners, cross-feeds, judgement, and results/report.md.
+# selected runners, cross-feeds, judgement, and report.
 cd "$(dirname "$0")" && exec node compare/run.mjs "$@"

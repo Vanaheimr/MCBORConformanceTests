@@ -45,7 +45,7 @@ jobs:
       # REST fallback silently cannot fetch the submodules this is all about.
       - name: Install prerequisites (Debian container)
         if: runner.os == 'Linux'
-        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3
 
       - uses: actions/checkout@v7
         with:
@@ -74,12 +74,20 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
+      - uses: actions/setup-python@v6
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.13'
+
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
 
       - name: Install the TypeScript runner's toolchain
         working-directory: runners/typescript
+        run: npm ci
+
+      - name: Install the JSON Schema validator
         run: npm ci
 
       # The COSE package and its own golden vectors. It is a submodule like the
@@ -96,7 +104,7 @@ jobs:
 
       - name: Run the conformance suite
         timeout-minutes: 30
-        run: node compare/run.mjs
+        run: npm test
 
       # The verdict table and any normative failures on the Actions front
       # page — the right amount to read every morning. A run that died before

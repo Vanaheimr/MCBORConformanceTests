@@ -19,6 +19,17 @@ using Org.BouncyCastle.X509;
 
 using org.GraphDefined.Vanaheimr.Illias;
 
+const int protocolVersion = 1;
+if (args.FirstOrDefault() == "--protocol")
+{
+    if (args.ElementAtOrDefault(1) != protocolVersion.ToString())
+    {
+        Console.Error.WriteLine("Unsupported runner protocol");
+        return 2;
+    }
+    args = args[2..];
+}
+
 if (args.Length < 2)
 {
     Console.Error.WriteLine("Usage: ConformanceRunner <output.json> <vectorFileOrDir> [more...]");
@@ -37,6 +48,7 @@ foreach (var argument in args.Skip(1))
 }
 
 var results = new JsonObject();
+var inputHashes = new JsonArray();
 
 // The certificate corpus, minted by Bouncy Castle and read back by both
 // implementations. It is loaded from beside the vector file rather than
@@ -47,11 +59,13 @@ JsonObject? corpus = null;
 foreach (var vectorFile in vectorFiles)
 {
 
-    var root = JsonNode.Parse(File.ReadAllText(vectorFile, Encoding.UTF8))!.AsObject();
+    var bytes = File.ReadAllBytes(vectorFile);
+    var root = JsonNode.Parse(bytes)!.AsObject();
 
     if (root["suite"] is null || root["cases"] is null)
         continue;
 
+    inputHashes.Add(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
     var suite = root["suite"]!.GetValue<String>();
 
     if (suite.StartsWith("cose-x509"))
@@ -122,13 +136,15 @@ foreach (var vectorFile in vectorFiles)
             checks["runner"] = Error($"Unhandled runner exception: {e.Message}");
         }
 
-        results[$"{suite}:{id}"] = checks;
+        results.Add($"{suite}:{id}", checks);
 
     }
 
 }
 
 var document = new JsonObject {
+    ["protocolVersion"] = protocolVersion,
+    ["inputSha256"]     = inputHashes,
     ["runner"]         = "csharp",
     ["implementation"] = "Vanaheimr Styx",
     ["version"]        = typeof(CBORValue).Assembly.GetName().Version?.ToString() ?? "unknown",
@@ -155,11 +171,10 @@ static void RunValues(JsonObject TestCase, JsonObject Checks)
 
     var hex = TestCase["hex"]!.GetValue<String>();
 
-    Checks["decode"] = TryDecodeValue(hex, out var value, out var decodeError)
-                           ? Ok()
-                           : Error(decodeError!);
+    var accepted = TryDecodeValue(hex, out var value, out var decodeError);
+    Checks["decode"] = accepted ? Ok() : Rejected("decode", decodeError!);
 
-    if (decodeError is null)
+    if (accepted)
     {
         Checks["reencode"] = Capture(() => OkHex(EncodeCanonical(value)));
         Checks["format"]   = Capture(() => OkText(value.ToString()));
@@ -187,12 +202,9 @@ static void RunValuesInvalid(JsonObject TestCase, JsonObject Checks)
     if (TestCase["hex"] is not null)
     {
         var hex = TestCase["hex"]!.GetValue<String>();
-        Checks["decode"] = TryDecodeValue(hex, out var value, out var decodeError)
-                               ? new JsonObject {
-                                     ["status"] = "ok",
-                                     ["hex"]    = Capture(() => OkHex(EncodeCanonical(value)))["hex"]?.DeepClone()
-                                 }
-                               : Error(decodeError!);
+        Checks["decode"] = TryDecodeValue(hex, out _, out var decodeError)
+                               ? Ok()
+                               : Rejected("decode", decodeError!);
     }
 
     if (TestCase["text"] is not null)
@@ -228,7 +240,7 @@ static void RunCBORRobustness(JsonObject TestCase, JsonObject Checks)
 
         return CBORValue.TryParse(bytes, out var cbor, out var errorResponse)
                    ? OkHex(Convert.ToHexString(cbor.ToByteArray(CBORWriterOptions.Canonical)))
-                   : Error(errorResponse!);
+                   : Rejected("decode", errorResponse!);
 
     });
 
@@ -297,15 +309,19 @@ static void RunDocuments(JsonObject TestCase, JsonObject Checks)
 {
 
     var cborHex = TestCase["cborHex"]!.GetValue<String>();
-    String? json = null;
-
-    Checks["toJson"] = Capture(() => {
-        json = CBORJSON.ToJSONText(Convert.FromHexString(cborHex));
-        return new JsonObject { ["status"] = "ok", ["json"] = json };
-    });
-
-    if (json is not null)
-        Checks["roundtrip"] = JsonToCborHex(json);
+    var bytes = Convert.FromHexString(cborHex);
+    String json;
+    try
+    {
+        json = CBORJSON.ToJSONText(bytes);
+    }
+    catch (CBORException e)
+    {
+        Checks["toJson"] = Rejected("toJson", e.Message);
+        return;
+    }
+    Checks["toJson"] = new JsonObject { ["status"] = "ok", ["json"] = json };
+    Checks["roundtrip"] = JsonToCborHex(json);
 
 }
 
@@ -327,20 +343,7 @@ static void RunJSONEscapes(JsonObject TestCase, JsonObject Checks)
         Checks["toCbor"] = JsonToCborHex(TestCase["json"]!.GetValue<String>());
 
     if (TestCase["cborHex"] is not null)
-    {
-
-        var cborHex = TestCase["cborHex"]!.GetValue<String>();
-        String? json = null;
-
-        Checks["toJson"] = Capture(() => {
-            json = CBORJSON.ToJSONText(Convert.FromHexString(cborHex));
-            return new JsonObject { ["status"] = "ok", ["json"] = json };
-        });
-
-        if (json is not null)
-            Checks["roundtrip"] = JsonToCborHex(json);
-
-    }
+        RunDocuments(TestCase, Checks);
 
 }
 
@@ -605,15 +608,16 @@ static void RunCOSESign1Message(JsonObject TestCase, JsonObject Checks)
         // or one of small order - is a refusal to verify under it, recorded as
         // the verdict it is, so that it compares with a library that builds
         // the key and refuses the signature instead.
+        var publicKeyBytes = Convert.FromHexString(TestCase["publicKey"]!.GetValue<String>());
         AsymmetricKeyParameter publicKey;
 
         try
         {
             publicKey = new COSEKey(COSEKeyType.OKP,
                                     curve,
-                                    Convert.FromHexString(TestCase["publicKey"]!.GetValue<String>())).ToPublicKey();
+                                    publicKeyBytes).ToPublicKey();
         }
-        catch (Exception e)
+        catch (Exception e) when (e is ArgumentException or COSEException)
         {
             return Verified(false, $"The public key is refused: {e.Message}");
         }
@@ -667,11 +671,10 @@ static void RunCOSECrit(JsonObject TestCase, JsonObject Checks)
 
         return OkHex(Convert.ToHexString(message.ToByteArray()));
 
-    });
+    }, "sign");
 
-    Checks["verify"] = message is null
-                           ? Error("the message could not be built")
-                           : Capture(() => Verified(message.Verify(primary.Key, out var error), error));
+    if (message is not null)
+        Checks["verify"] = Capture(() => Verified(message.Verify(primary.Key, out var error), error));
 
 }
 
@@ -1240,7 +1243,7 @@ static void RunCoseDecrypt(JsonObject TestCase, JsonObject Checks)
 
     var certificate = CertificateOfEntry(TestCase["recipients"]?.AsArray().FirstOrDefault());
 
-    Checks["open"] = Capture(() => OpenCoseMessage(TestCase, certificate));
+    Checks["open"] = Capture(() => OpenCoseMessage(TestCase, certificate), "open");
 
     if (certificate is not null)
         Checks["openWithoutCertificate"] = Capture(() => OpenCoseMessage(TestCase, null));
@@ -1629,42 +1632,7 @@ static JsonObject Verified(Boolean Ok, String? Reason)
 /// belongs.
 /// </summary>
 static Boolean TryDecodeValue(String Hex, out MetrologicalValue Value, out String? ErrorResponse)
-{
-
-    Value = default;
-
-    Byte[] bytes;
-    try
-    {
-        bytes = Convert.FromHexString(Hex);
-    }
-    catch (Exception e)
-    {
-        ErrorResponse = $"Invalid hex in vector: {e.Message}";
-        return false;
-    }
-
-    try
-    {
-
-        if (!MetrologicalValue.TryParse(bytes, out Value, out var valueError))
-        {
-            ErrorResponse = valueError;
-            return false;
-        }
-
-        ErrorResponse = null;
-        return true;
-
-    }
-    catch (Exception e)
-    {
-        ErrorResponse = e.Message;
-        return false;
-    }
-
-}
-
+    => MetrologicalValue.TryParse(Convert.FromHexString(Hex), out Value, out ErrorResponse);
 
 static String EncodeCanonical(MetrologicalValue Value)
 
@@ -1675,21 +1643,10 @@ static String EncodeCanonical(MetrologicalValue Value)
 
 static JsonObject ParseTextToHex(String Text)
 {
+    if (!MetrologicalValue.TryParse(Text, out var value, out var errorResponse))
+        return Rejected("parse", errorResponse);
 
-    try
-    {
-
-        if (!MetrologicalValue.TryParse(Text, out var value, out var errorResponse))
-            return Error(errorResponse);
-
-        return OkHex(EncodeCanonical(value));
-
-    }
-    catch (Exception e)
-    {
-        return Error(e.Message);
-    }
-
+    return Capture(() => OkHex(EncodeCanonical(value)));
 }
 
 
@@ -1705,21 +1662,40 @@ static JsonObject ParseTextToHex(String Text)
 /// </summary>
 static JsonObject JsonToCborHex(String JsonText)
 {
-
+    CBORValue value;
     try
     {
-        return OkHex(
-            Convert.ToHexString(
-                CBORJSON.ToCBOR(JsonText, new CBORJSONOptions { Readings = CBORJSONReadings.Auto }).
-                         ToByteArray(CBORWriterOptions.Canonical)
-            )
-        );
+        value = CBORJSON.ToCBOR(JsonText, new CBORJSONOptions { Readings = CBORJSONReadings.Auto });
     }
-    catch (Exception e)
+    // Utf8JsonReader.GetString also rejects incomplete UTF-16 surrogate pairs.
+    catch (Exception e) when (e is CBORException or JsonException ||
+                              e is InvalidOperationException && HasInvalidJsonString(JsonText))
     {
-        return Error(e.Message);
+        return Rejected("toCbor", e.Message);
     }
+    return Capture(() => OkHex(Convert.ToHexString(value.ToByteArray(CBORWriterOptions.Canonical))));
+}
 
+// Confirm the string failure independently. InvalidOperationException alone
+// could just as well mean an internal bug in the converter.
+static Boolean HasInvalidJsonString(String JsonText)
+{
+    var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(JsonText));
+    while (reader.Read())
+    {
+        if (reader.TokenType is JsonTokenType.String or JsonTokenType.PropertyName)
+        {
+            try
+            {
+                reader.GetString();
+            }
+            catch (InvalidOperationException)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 
@@ -1737,11 +1713,18 @@ static JsonObject OkText(String Text)
 static JsonObject Error(String Message)
     => new () { ["status"] = "error", ["message"] = Message };
 
-static JsonObject Capture(Func<JsonObject> Action)
+static JsonObject Rejected(String Phase, String Message)
+    => new () { ["status"] = "rejected", ["phase"] = Phase, ["message"] = Message };
+
+static JsonObject Capture(Func<JsonObject> Action, String? Phase = null)
 {
     try
     {
         return Action();
+    }
+    catch (COSEException e) when (Phase is not null)
+    {
+        return Rejected(Phase, e.Message);
     }
     catch (Exception e)
     {

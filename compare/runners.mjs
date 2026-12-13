@@ -1,0 +1,37 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { protocolVersion } from './schemas.mjs';
+
+export const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
+
+export function execute(root, impl, output, files, { profiles, offline, benchmark = false }) {
+    const args = ['--protocol', String(protocolVersion), output, ...files];
+    const stdio = benchmark ? ['ignore', 'ignore', 'inherit'] : 'inherit';
+    if (!benchmark) console.log(impl + ': ' + files.length + ' suites -> ' + output);
+    if (impl === 'python') {
+        execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', ...args], { cwd: root, stdio });
+        return;
+    }
+    if (impl !== 'typescript') {
+        const project = impl === 'arbiter' ? 'tools/DerArbiter' : 'runners/csharp/ConformanceRunner';
+        if (benchmark && impl === 'csharp') {
+            execFileSync('dotnet', [join(project, 'bin/Release/net11.0/ConformanceRunner.dll'), ...args], { cwd: root, stdio });
+            return;
+        }
+        execFileSync('dotnet', ['run', '--project', project, '-c', 'Release',
+                     ...(offline ? ['--no-restore'] : []), '--', ...args], { cwd: root, stdio: 'inherit' });
+        return;
+    }
+    const runner = join(root, 'runners', 'typescript');
+    const crypto = profiles.includes('cose') || profiles.includes('x509');
+    function ensure(cwd, dependency) {
+        if (existsSync(join(cwd, 'node_modules', dependency))) return;
+        if (offline) throw new Error('Missing offline dependency ' + dependency + ' in ' + cwd);
+        execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+    }
+    ensure(runner, 'tsx');
+    if (crypto) ensure(join(root, 'libs', 'COSE.TS'), '@noble/curves');
+    const entry = crypto ? 'runner.ts' : join(root, 'libs', 'MetrologicalCBOR.TS', 'scripts', 'record.ts');
+    execFileSync(process.execPath, ['--import', 'tsx', entry, ...args], { cwd: runner, stdio });
+}

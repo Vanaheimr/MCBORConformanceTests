@@ -2,12 +2,14 @@ version: 2
 
 updates:
 
-  # The TypeScript runner's `tsx`, and nothing else — not for want of other
-  # npm projects, but because this is the only one CI installs. The root
-  # `package.json` declares no dependencies at all, the four libraries under
-  # `libs/` are submodules that carry their own Dependabot, and the two
-  # generators under `tools/` are left out for the reason at the bottom of
-  # this file.
+  # The comparison driver's JSON Schema validator.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    versioning-strategy: increase-if-necessary
+
+  # The TypeScript runner's tsx.
   #
   # CI installs with `npm ci` (ci.yml, nightly.yml), so the lock file is what
   # is actually run and a lock file left behind its own range is invisible

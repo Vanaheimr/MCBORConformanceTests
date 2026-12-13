@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { makeVerdict, sameObservation } from './outcomes.mjs';
+import { report } from './schemas.mjs';
+import { validate, validateRecording, validateSuite } from './validation.mjs';
+
+const digest = '0'.repeat(64);
+const metadata = {
+    protocolVersion: 1, profile: 'mcbor', repositories: {}, inputs: {}, recordings: {},
+    runtime: { node: 'test', dotnet: 'test', platform: 'test', arch: 'test' },
+};
+const vector = { id: 'five', hex: 'D9ACDC820504', text: '5 A', parseTexts: [{ text: '+5 A', expect: 'accept' }] };
+const inputs = { values: [vector] };
+const encoded = { status: 'ok', hex: vector.hex };
+const formatted = { status: 'ok', text: vector.text };
+const checks = { decode: { status: 'ok' }, reencode: encoded, format: formatted, parse: encoded, 'parse:0': encoded };
+function recording(runner, results) {
+    return { protocolVersion: 1, inputSha256: [digest], runner, implementation: 'fixture', version: '1', results };
+}
+
+test('normative checks require explicit success and surveys remain informational', () => {
+    const verdict = (klass, pass) => makeVerdict('five', 'parse', 'csharp', klass, pass, 'fixture');
+    assert.equal(verdict('normative', true).outcome, 'pass');
+    for (const result of [false, undefined, 'true', 1]) {
+        assert.equal(verdict('normative', result).outcome, 'fail');
+        assert.equal(verdict('survey', result).outcome, 'info');
+    }
+    assert.throws(() => verdict('survye', false), /class/);
+    const data = { metadata, verdicts: [verdict('survey', false)], divergences: [], arbiterDisagreements: [] };
+    validate(report, data, 'report');
+    data.verdicts[0].outcome = 'ignored';
+    assert.throws(() => validate(report, data, 'report'), /outcome/);
+});
+
+test('comparison detects byte, spelling, JSON, phase and verification differences', () => {
+    for (const field of ['hex', 'text', 'json', 'phase', 'status', 'verified'])
+        assert.ok(!sameObservation({ [field]: 'a' }, { [field]: 'b' }));
+    assert.ok(!sameObservation(undefined, undefined));
+    assert.ok(sameObservation({ status: 'rejected', message: 'a' }, { status: 'rejected', message: 'b' }));
+});
+
+test('vectors enforce suite, unique ids, syntax, enum fields and exactly one invalid input', () => {
+    const run = (...cases) => validateSuite('values', { suite: 'values', cases });
+    run(vector);
+    assert.throws(() => run(vector, vector), /Duplicate/);
+    for (const change of [{ hex: '001' }, { hex: 'zz' }, { canonicalHexClas: 'survey' },
+                          { textClass: 'normativ' }, { parseTexts: [{ text: 'x', expect: 'ignore' }] }])
+        assert.throws(() => run({ ...vector, ...change }), /values/);
+    assert.throws(() => validateSuite('values', { suite: 'documents', cases: [vector] }), /suite/);
+    assert.throws(() => validateSuite('values-invalid', {
+        suite: 'values-invalid', cases: [{ id: 'x', reason: 'ambiguous', hex: '01', text: '1' }],
+    }), /oneOf/);
+});
+
+test('unresolved certificate references and malformed cross-feeds fail before execution', () => {
+    const suite = 'cose-x509-messages';
+    const item = { id: 'x', class: 'normative', message: '01', expected: 'reject',
+                   trustAnchors: ['missing'], certificates: 1, der: true };
+    assert.throws(() => validateSuite(suite, { suite, cases: [item] }, { certificates: {} }), /unknown certificate/);
+    const feed = { suite: 'parse-texts', cases: [{ id: 'x', text: 1 }] };
+    assert.throws(() => validateSuite(feed.suite, feed, {}, true), /text/);
+});
+
+test('both implementations must independently supply all shared checks and cases', () => {
+    for (const impl of ['csharp', 'typescript']) {
+        const required = impl === 'typescript' ? { ...checks, formatAscii: formatted } : checks;
+        const run = results => validateRecording(impl, inputs, recording(impl, results), [digest]);
+        run({ 'values:five': required });
+        assert.throws(() => run({}), /missing case/);
+        assert.throws(() => run({ 'values:five': required, stale: {} }), /unexpected case/);
+        for (const name of Object.keys(required)) {
+            const partial = { ...required };
+            delete partial[name];
+            assert.throws(() => run({ 'values:five': partial }), /missing check/);
+        }
+        assert.throws(() => run({ 'values:five': { ...required, reencode: { status: 'ok' } } }), /reencode.hex/);
+        assert.throws(() => run({ 'values:five': { ...required, parse: { status: 'rejected', message: 'bad' } } }), /phase/);
+        assert.throws(() => run({ 'values:five': { ...required, parse: {
+            status: 'rejected', phase: 'decode', message: 'bad',
+        } } }), /wrong rejection phase/);
+    }
+});
+
+test('survey, cross-feed and DER records cannot disappear silently', () => {
+    const empty = recording('typescript', {});
+    assert.throws(() => validateRecording('typescript', { 'values-invalid': [{ id: 'x', expect: 'survey', text: '' }] }, empty, [digest]), /missing case/);
+    assert.throws(() => validateRecording('typescript', { 'parse-texts': [{ id: 'x' }] }, empty, [digest]), /missing case/);
+    assert.throws(() => validateRecording('arbiter', { 'cose-x509-messages': [{ id: 'x' }] },
+        recording('arbiter', { 'cose-x509-messages:x': { der: { status: 'ok', verified: true } } }), [digest]), /certificates/);
+});

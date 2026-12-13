@@ -1,34 +1,8 @@
-/*
- * Metrological CBOR conformance runner for the TypeScript reference
- * implementation (MetrologicalCBOR.TS, imported from source). Reads the
- * shared vector files, executes every check with the implementation's DEFAULT
- * settings, and writes the observed behaviour as JSON. All judging happens in
- * the comparison driver — this program only records what the implementation
- * does.
- *
- * JSON conversion goes through the library's exact text path
- * (mcborToJsonText / jsonTextToMcbor), which reads and writes the digits as
- * written — the tree path through JSON.parse cannot, and is not under test.
- *
- * Usage: tsx runner.ts <output.json> <vectorFileOrDir> [more...]
- */
-
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join }                                      from 'node:path';
-
-import {
-    decodeMetrologicalValue,
-    encodeMetrologicalValue,
-    formatMetrologicalValue,
-    parseMetrologicalValue,
-    mcborToJsonText,
-    jsonTextToMcbor,
-    decodeHex,
-    encodeToHex,
-    bytesToHex,
-    hexToBytes,
-    type MetrologicalValue,
-} from '../../libs/MetrologicalCBOR.TS/src/index.ts';
+// COSE extension of the library's standalone mCBOR and JSON runner.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { bytesToHex, hexToBytes } from '../../libs/MetrologicalCBOR.TS/src/index.ts';
+import { run, error, type Check, type VectorCase as ReadingCase } from '../../libs/MetrologicalCBOR.TS/scripts/conformance.ts';
 
 import {
     algorithmById,
@@ -36,6 +10,7 @@ import {
     cbor,
     CoseCertificateChain,
     CoseCertificateHash,
+    CoseError,
     CoseHeaders,
     CoseEncrypt,
     CoseEncrypt0,
@@ -57,61 +32,21 @@ import {
 import type { CborEntry, CoseSignature, PartyInfo, Verification } from '../../libs/COSE.TS/src/index.ts';
 
 
-type Check = Record<string, unknown>;
-
-const ok      = (): Check                    => ({ status: 'ok' });
 const okHex   = (hex: string): Check         => ({ status: 'ok', hex });
 const okText  = (text: string): Check        => ({ status: 'ok', text });
-const okJson  = (json: string): Check        => ({ status: 'ok', json });
 
-function error(cause: unknown): Check {
-    if (cause instanceof Error) {
-        const code = (cause as { code?: unknown }).code;
-        return { status: 'error', message: typeof code === 'string' ? `${code}: ${cause.message}` : cause.message };
-    }
-    return { status: 'error', message: String(cause) };
-}
-
-function capture(action: () => Check): Check {
+function capture(action: () => Check, phase?: 'sign' | 'open'): Check {
     try {
         return action();
     }
     catch (cause) {
+        if (phase && cause instanceof CoseError)
+            return { status: 'rejected', phase, message: cause.message };
         return error(cause);
     }
 }
 
-
-// ------------------------------------------------------------- primitives --
-
-function encodeCanonical(value: MetrologicalValue): string {
-    return bytesToHex(encodeMetrologicalValue(value));
-}
-
-function parseTextToHex(text: string): Check {
-    return capture(() => okHex(encodeCanonical(parseMetrologicalValue(text))));
-}
-
-function jsonToCborHex(jsonText: string): Check {
-    // `readings: 'auto'` explicitly, because that is what is being compared:
-    // metrological-text.md Section 3 says a string that reads as a reading
-    // converts back to one, and this library guesses nothing unless asked.
-    // Leaving the default here would compare C#'s conversion against this
-    // library declining to perform one.
-    return capture(() => okHex(bytesToHex(jsonTextToMcbor(jsonText, { readings: 'auto' }))));
-}
-
-
-// ------------------------------------------------------------------ suites --
-
-interface VectorCase {
-    id:           string;
-    hex?:         string;
-    text?:        string;
-    parseTexts?:  { text: string }[];
-    cborHex?:     string;
-    json?:        string;
-
+interface VectorCase extends ReadingCase {
     // cose-sign / cose-verify
     shape?:            string;
     algorithm?:        string;
@@ -236,149 +171,6 @@ function corpusKeyOf(name: string): CoseKey {
                : keyOf(entry.curve, entry.keyD!, entry.algorithm);
 
 }
-
-function runValues(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    let value: MetrologicalValue | undefined;
-
-    checks['decode'] = capture(() => {
-        value = decodeMetrologicalValue(hexToBytes(testCase.hex!));
-        return ok();
-    });
-
-    if (value !== undefined) {
-        const decoded = value;
-        checks['reencode']    = capture(() => okHex(encodeCanonical(decoded)));
-        checks['format']      = capture(() => okText(formatMetrologicalValue(decoded)));
-        checks['formatAscii'] = capture(() => okText(formatMetrologicalValue(decoded, { ascii: true })));
-    }
-
-    if (testCase.text !== undefined)
-        checks['parse'] = parseTextToHex(testCase.text);
-
-    testCase.parseTexts?.forEach((entry, index) => {
-        checks[`parse:${index}`] = parseTextToHex(entry.text);
-    });
-
-}
-
-function runValuesInvalid(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    if (testCase.hex !== undefined)
-        checks['decode'] = capture(() => {
-            const value = decodeMetrologicalValue(hexToBytes(testCase.hex!));
-            return okHex(encodeCanonical(value));
-        });
-
-    if (testCase.text !== undefined)
-        checks['parse'] = parseTextToHex(testCase.text);
-
-}
-
-/**
- * Hand raw CBOR to the generic reader and record what happened.
- *
- * Everything else in this file goes through a metrological entry point, which
- * means the layer beneath - the CBOR reader itself - is only ever exercised on
- * bytes that were already going to be a reading. These cases exercise it
- * directly: a text string that is not UTF-8 and a document nested past any
- * sensible bound are refused by the reader, not by anything above it.
- *
- * The re-encoded bytes are recorded for the accepted cases as well, so that
- * "both accepted it" is not mistaken for "both read the same thing".
- */
-function runCborRobustness(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    checks['decode'] = capture(() => okHex(encodeToHex(decodeHex(testCase.hex!))));
-
-}
-
-/**
- * Encode a value with this library's DEFAULT writer options.
- *
- * There is nothing to choose here: `encodeMetrologicalValue` writes through
- * `encode`, whose default is `mapKeys: 'sorted'`, and no option makes it write
- * otherwise. That is the whole reason this suite exists — the other side *does*
- * have a choice, its default is the non-deterministic one, and every other
- * comparison in this project hands it `Canonical` explicitly. This records what
- * a caller who asked for nothing in particular gets, on both sides.
- */
-function runDefaultEncoding(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    checks['defaultEncoding'] = capture(() =>
-        okHex(bytesToHex(encodeMetrologicalValue(parseMetrologicalValue(testCase.text!)))));
-
-}
-
-/**
- * Convert a JSON document with this library's DEFAULT options.
- *
- * Deliberately *not* the `readings: 'auto'` that `jsonToCborHex` passes, and
- * that is the entire point of the suite. Every other JSON comparison in this
- * project asks for the conversion `metrological-text.md` Section 3.2
- * describes, so a suite that overrides the default can never see a divergence
- * in it — which is not hypothetical: the two implementations disagreed about
- * this exact default for a day and nothing here noticed.
- */
-function runDefaultReadings(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    checks['defaultReadings'] = capture(() => okHex(bytesToHex(jsonTextToMcbor(testCase.json!))));
-
-}
-
-function runDocuments(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    let json: string | undefined;
-
-    checks['toJson'] = capture(() => {
-        json = mcborToJsonText(hexToBytes(testCase.cborHex!));
-        return okJson(json);
-    });
-
-    if (json !== undefined)
-        checks['roundtrip'] = jsonToCborHex(json);
-
-}
-
-/**
- * String escapes, in whichever direction the case names.
- *
- * The reading direction is the one that matters: this implementation carries
- * its own JSON reader, and therefore its own unescaper, which no vector in this
- * project had ever reached - not one of the JSON-carrying cases contained a
- * backslash. The writing direction records what each side produces without
- * insisting they agree, because JSON permits several spellings of one string;
- * what has to hold is that each reads its own output back.
- */
-function runJsonEscapes(testCase: VectorCase, checks: Record<string, Check>): void {
-
-    if (testCase.json !== undefined)
-        checks['toCbor'] = jsonToCborHex(testCase.json);
-
-    if (testCase.cborHex !== undefined) {
-
-        let json: string | undefined;
-
-        checks['toJson'] = capture(() => {
-            json = mcborToJsonText(hexToBytes(testCase.cborHex!));
-            return okJson(json);
-        });
-
-        if (json !== undefined)
-            checks['roundtrip'] = jsonToCborHex(json);
-
-    }
-
-}
-
-function runJsonToCbor(testCase: VectorCase, checks: Record<string, Check>): void {
-    checks['toCbor'] = jsonToCborHex(testCase.json!);
-}
-
-function runParseTexts(testCase: VectorCase, checks: Record<string, Check>): void {
-    checks['parse'] = parseTextToHex(testCase.text!);
-}
-
 
 // -------------------------------------------------------------------- COSE --
 
@@ -519,11 +311,10 @@ function runCoseCrit(testCase: VectorCase, checks: Record<string, Check>): void 
 
         return okHex(bytesToHex(message.toBytes()));
 
-    });
+    }, 'sign');
 
-    checks['verify'] = message === undefined
-                           ? { status: 'error', message: 'the message could not be built' }
-                           : capture(() => verification(message!.verify(key)));
+    if (message !== undefined)
+        checks['verify'] = capture(() => verification(message!.verify(key)));
 
 }
 
@@ -1152,7 +943,7 @@ function runCoseDecrypt(testCase: VectorCase, checks: Record<string, Check>): vo
 
     const certificate = certificateOfEntry(testCase.recipients?.[0]);
 
-    checks['open'] = capture(() => openCoseMessage(testCase, certificate));
+    checks['open'] = capture(() => openCoseMessage(testCase, certificate), 'open');
 
     if (certificate !== null)
         checks['openWithoutCertificate'] = capture(() => openCoseMessage(testCase, null));
@@ -1278,95 +1069,32 @@ function runCoseVerify(testCase: VectorCase, checks: Record<string, Check>): voi
 }
 
 
-// -------------------------------------------------------------------- main --
-
-const [outputFile, ...inputs] = process.argv.slice(2);
-
-if (outputFile === undefined || inputs.length === 0) {
-    console.error('Usage: tsx runner.ts <output.json> <vectorFileOrDir> [more...]');
-    process.exit(2);
-}
-
-const vectorFiles: string[] = [];
-
-for (const input of inputs) {
-    if (statSync(input).isDirectory())
-        vectorFiles.push(...readdirSync(input).filter(name => name.endsWith('.json')).sort().map(name => join(input, name)));
-    else
-        vectorFiles.push(input);
-}
-
-const results: Record<string, Record<string, Check>> = {};
-
-for (const vectorFile of vectorFiles) {
-
-    const root = JSON.parse(readFileSync(vectorFile, 'utf8')) as { suite?: string; cases?: VectorCase[] };
-
-    if (root.suite === undefined || root.cases === undefined)
-        continue;
-
-    if (root.suite.startsWith('cose-x509')) {
-        corpus = JSON.parse(readFileSync(join(dirname(vectorFile), 'cose-x509-corpus.json'), 'utf8')) as Corpus;
+let corpusDirectory: string | undefined;
+run(process.argv.slice(2), (suite, testCase: VectorCase, checks, directory) => {
+    if (suite.startsWith('cose-x509') && corpusDirectory !== directory) {
+        corpus = JSON.parse(readFileSync(join(directory, 'cose-x509-corpus.json'), 'utf8')) as Corpus;
+        corpusDirectory = directory;
     }
-
-    for (const testCase of root.cases) {
-
-        const checks: Record<string, Check> = {};
-
-        try {
-            switch (root.suite) {
-                case 'values':         runValues       (testCase, checks); break;
-                case 'values-invalid': runValuesInvalid(testCase, checks); break;
-                case 'cbor-robustness': runCborRobustness(testCase, checks); break;
-                case 'default-encoding': runDefaultEncoding(testCase, checks); break;
-                case 'default-readings': runDefaultReadings(testCase, checks); break;
-                case 'documents':      runDocuments    (testCase, checks); break;
-                case 'json-to-cbor':   runJsonToCbor   (testCase, checks); break;
-                case 'json-escapes':   runJsonEscapes  (testCase, checks); break;
-                // One-way tag conversions: the same two checks a document
-                // needs, judged against the text the specification prescribes.
-                case 'json-tags':      runDocuments    (testCase, checks); break;
-                case 'parse-texts':    runParseTexts   (testCase, checks); break;
-                case 'cose-sign':      runCoseSign     (testCase, checks); break;
-                case 'cose-crit':      runCoseCrit     (testCase, checks); break;
-                case 'cose-sign1-messages': runCoseSign1Message(testCase, checks); break;
-                case 'cose-verify':    runCoseVerify   (testCase, checks); break;
-                case 'cose-encrypt':   runCoseEncrypt  (testCase, checks); break;
-                // ECDH-ES runs through the same machinery; a case that has to
-                // be refused carries the message and is only ever opened.
-                case 'cose-ecdh':
-                    if (testCase.expected === 'reject') runCoseDecrypt(testCase, checks);
-                    else                                runCoseEncrypt(testCase, checks);
-                    break;
-                case 'cose-decrypt':   runCoseDecrypt  (testCase, checks); break;
-                case 'cose-mac0':      runCoseMac0     (testCase, checks); break;
-                case 'cose-mac0-verify': runCoseMac0Verify(testCase, checks); break;
-                case 'cose-x509':      runCoseX509     (testCase, checks); break;
-                case 'cose-x509-validate': runCoseX509Validate(testCase, checks); break;
-                // Messages a third party assembled, because neither side will
-                // write them: the same reading path as the cross-feed above.
-                case 'cose-x509-messages': runCoseX509Validate(testCase, checks); break;
-            }
-        }
-        catch (cause) {
-            checks['runner'] = error(cause);
-        }
-
-        results[`${root.suite}:${testCase.id}`] = checks;
-
+    switch (suite) {
+        case 'cose-sign':      runCoseSign     (testCase, checks); break;
+        case 'cose-crit':      runCoseCrit     (testCase, checks); break;
+        case 'cose-sign1-messages': runCoseSign1Message(testCase, checks); break;
+        case 'cose-verify':    runCoseVerify   (testCase, checks); break;
+        case 'cose-encrypt':   runCoseEncrypt  (testCase, checks); break;
+        // ECDH-ES runs through the same machinery; a case that has to
+        // be refused carries the message and is only ever opened.
+        case 'cose-ecdh':
+            if (testCase.expected === 'reject') runCoseDecrypt(testCase, checks);
+            else                                runCoseEncrypt(testCase, checks);
+            break;
+        case 'cose-decrypt':   runCoseDecrypt  (testCase, checks); break;
+        case 'cose-mac0':      runCoseMac0     (testCase, checks); break;
+        case 'cose-mac0-verify': runCoseMac0Verify(testCase, checks); break;
+        case 'cose-x509':      runCoseX509     (testCase, checks); break;
+        case 'cose-x509-validate': runCoseX509Validate(testCase, checks); break;
+        // Messages a third party assembled, because neither side will
+        // write them: the same reading path as the cross-feed above.
+        case 'cose-x509-messages': runCoseX509Validate(testCase, checks); break;
+        default: throw new Error('Unsupported suite ' + suite);
     }
-
-}
-
-const packageJson = JSON.parse(
-    readFileSync(new URL('../../libs/MetrologicalCBOR.TS/package.json', import.meta.url), 'utf8')
-) as { version?: string };
-
-writeFileSync(outputFile, JSON.stringify({
-    runner:         'typescript',
-    implementation: 'MetrologicalCBOR.TS',
-    version:        packageJson.version ?? 'unknown',
-    results,
-}, null, 2), 'utf8');
-
-console.log(`typescript runner: ${Object.keys(results).length} cases -> ${outputFile}`);
+});

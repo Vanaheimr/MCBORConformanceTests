@@ -12,6 +12,12 @@ run against the same language-neutral vectors, against **each other**, and
 against the specification
 ([OpenChargingTechnology/Whitepapers → MetrologicalCBOR](https://github.com/OpenChargingTechnology/Whitepapers)).
 
+The [independent Python implementation](runners/python/) joins both for
+the measurement and JSON suites. It implements the CBOR subset, unit
+registry, text grammar and JSON conversion using only the Python standard
+library. Each of the three readers consumes each of the other writers'
+measurement text and JSON. COSE and X.509 remain C# and TypeScript suites.
+
 The tag is registered: IANA assigned **44252** on 2026-08-19, with that
 specification as its
 ["Description of semantics"](https://www.iana.org/assignments/cbor-tags/cbor-tags.xhtml).
@@ -143,35 +149,118 @@ two can see.
 | `tools/DerArbiter/` | a third reader, not a third encoder: for every message of `vectors/cose-x509-messages.json` it says how many certificates it carries and whether each is a single DER encoding, using `System.Formats.Asn1` and referencing nothing else. Normative about the vectors, and about neither implementation ([FINDINGS.md](FINDINGS.md) §27) |
 | `runners/csharp/` | console runner referencing `Styx.csproj` (net11.0) |
 | `runners/typescript/` | `tsx` runner importing the TS implementation from source |
-| `compare/run.mjs` | the driver: runs both, cross-feeds, judges, reports |
+| `runners/python/` | independent Python protocol-v1 adapter for the mCBOR and JSON profiles |
+| `compare/run.mjs` | coordinates [profiles](compare/profiles.mjs), [runners](compare/runners.mjs), [cross-feeds](compare/cross-feed.mjs), [judgement](compare/judge.mjs) and [reporting](compare/report.mjs) |
 | `results/` | generated: raw recordings, `report.md`, `verdicts.json` |
 | `FINDINGS.md` | the current findings and the open specification decisions |
 
 ## Running
 
-Prerequisites: .NET SDK 11, Node.js ≥ 20, and one-time network access for
-NuGet restore and `npm install` (the TypeScript runner needs `tsx`).
+Prerequisites: .NET SDK 11, Node.js ≥ 20, Python ≥ 3.10 (`python` on Windows,
+`python3` elsewhere) and one-time network access for
+NuGet restore and npm dependencies. Install the schema validator at the
+repository root before using any driver entry point.
 
 ```
+npm ci
 npm test
 ```
 
-(equivalently `./run-conformance.sh` or `node compare/run.mjs`). The driver
+This runs the conformance driver and the regression tests for all runners
+and their verdicts. For the driver alone use `./run-conformance.sh` or
+`node compare/run.mjs`. The driver
 
-1. runs the C# and the TypeScript runner over the specification's
+1. runs the selected adapters over the specification's
    [test-vectors annex](libs/specification/MetrologicalCBOR/test-vectors/) and
    over [`vectors/`](vectors/) — each records what its implementation does with
    **default settings**, without judging;
 2. **cross-feeds**: every JSON document and every canonical text produced by
-   one implementation is handed to the other to convert back, and every COSE
+   one implementation is handed to the others to convert back, and every COSE
    message signed by one is handed to the other to verify;
 3. judges everything against the vector expectations — `normative` mismatches
-   fail, `survey` observations are collected — and against the other
-   implementation;
+   fail, `survey` observations are collected — and compares the readers;
 4. writes `results/report.md` and exits non-zero on normative failures.
 
 `node compare/run.mjs --skip-run` re-judges existing recordings without
-re-running the implementations.
+re-running the implementations. Regenerate older recordings once with
+`npm test`. A refusal now records `status: "rejected"` and the operation
+that refused the input. A missing result cannot satisfy a negative check.
+Unexpected errors fail the run even in survey cases.
+
+The [Draft-07 schemas](compare/schemas.mjs) cover the vector suites,
+certificate corpus, generated cross-feeds, recordings and final verdicts.
+[Validation](compare/validation.mjs) checks each recording independently
+against the expected cases and operations. Missing survey observations
+also fail this check. Only TypeScript supplies the extra ASCII spelling.
+When adding a suite, define its schema, expected checks, profile and
+[judgement rules](compare/suites/) together.
+
+### Profiles and replay
+
+| Profile | Scope | Output directory |
+|---|---|---|
+| `all` (default) | All four groups | `results/` |
+| `mcbor` | Values, invalid values, default encoding and generic CBOR | `results/mcbor/` |
+| `json` | Documents, JSON conversion, default readings, tags and escapes | `results/json/` |
+| `cose` | Signing, critical headers, authentication, encryption and key agreement | `results/cose/` |
+| `x509` | Certificate chains, message validation and the independent DER reader | `results/x509/` |
+
+```sh
+npm run conformance -- --profile json
+npm run report -- --profile json
+npm test -- --profile mcbor
+```
+
+Use `conformance` for just the selected suites and `test` to include
+the driver and adapter regression tests. The mCBOR and JSON profiles
+run the library's development adapter without loading COSE.TS. Only
+`x509` and `all` need the certificate corpus and the DER reader.
+Use `--offline` on a prepared checkout to skip npm installation and .NET restore.
+
+Each run saves `manifest.json` beside its report. It records the profile,
+runner protocol, Git commits and local-change flags, Node and .NET SDK
+versions, OS, architecture and SHA-256 digests of the input files, generated
+cross-feeds and recordings. A dirty checkout requires the local changes to
+reproduce the run. The same metadata is embedded in `verdicts.json`.
+Replay uses the original run metadata and current judgement code. It rejects
+changed inputs, mismatched feeds and mixed recordings. Regenerate pre-v1
+results with a fresh run.
+
+### Runner protocol v1
+
+The driver invokes each adapter with
+`--protocol 1 <output.json> <vector.json> [more...]`.
+Inputs are UTF-8 vector suites. An X.509 suite reads the corpus beside the
+input file. A runner rejects unsupported versions with a nonzero exit.
+For compatibility, omitting the version selects v1.
+
+The [recording schema](compare/schemas.mjs) requires `protocolVersion: 1`,
+an ordered `inputSha256` array of lowercase hex digests of the exact vector
+file bytes, the runner id, implementation name, version and a `results` object.
+Every key has the form `suite:id` and maps check names to observations.
+An `ok` check carries its output or boolean verification decision.
+A `rejected` check gives the failing operation in `phase` and a diagnostic.
+An `error` indicates an unexpected failure. The driver validates the version,
+input order and completeness before using a recording.
+
+### Benchmarks
+
+Run `npm run benchmark` for the common mCBOR and JSON workload. The
+untimed setup builds the Release assembly, prepares dependencies and runs
+each adapter once. Nine timed rounds rotate the first runner. Each sample
+includes process startup, reading the vector files and writing the recording.
+Validation and comparison happen after timing. TypeScript uses tsx and
+the C# process runs the built DLL. These are end-to-end runner timings.
+
+See `results/benchmarks/full/results.json` for raw samples, median, nearest-rank
+p95, throughput and environment. Use `npm run benchmark -- --quick` for one
+smoke sample in a separate directory. For individual operations, large
+documents, memory and bundle measurements, run `npm run benchmark` inside
+`libs/MetrologicalCBOR.TS`. Timing differences depend on the machine and
+load. Regression tests check the results and statistics without imposing a
+wall-clock threshold.
+
+### COSE reference vectors
 
 The COSE package has golden vectors of its own — RFC 9052, RFC 9338, RFC 6979,
 RFC 8032 and the specification's worked signed record — worth running first,
@@ -213,7 +302,7 @@ are bumped. Both publish the verdict to the run's summary page and upload
 
 Dependabot opens the pull requests for new releases of what the suite runs
 on — weekly for the GitHub Actions, in one, and weekly for the TypeScript
-runner's `tsx`, the only npm dependency CI installs. Two things are
+runner's `tsx` and the driver's Ajv. Two things are
 deliberately not among them, both argued in `dependabot.yml`: the submodule
 pins, each advanced by hand with the gate results that justify it and already
 exercised every night against the four latest `master` states; and the

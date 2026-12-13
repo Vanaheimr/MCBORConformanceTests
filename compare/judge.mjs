@@ -1,0 +1,63 @@
+import { mcbor } from './suites/mcbor.mjs';
+import { json } from './suites/json.mjs';
+import { cose } from './suites/cose.mjs';
+import { x509 } from './suites/x509.mjs';
+import { makeVerdict, sameObservation } from './outcomes.mjs';
+import { describe } from './observations.mjs';
+
+export function evaluate(inputs) {
+    const { csharp, ts, csharpCross, tsCross, arbiter, profiles } = inputs;
+    /** @type {{caseId: string, check: string, impl: string, klass: 'normative'|'survey', outcome: 'pass'|'fail'|'info', detail: string}[]} */
+    const verdicts = [];
+
+    function judge(caseId, check, impl, klass, pass, detail) {
+        verdicts.push(makeVerdict(caseId, check, impl, klass, pass, detail));
+    }
+
+    const impls = [['csharp', csharp], ['typescript', ts]];
+    const readers = inputs.python ? [...impls, ['python', inputs.python]] : impls;
+    const exchanges = [
+        ['csharp', csharp, 'typescript', tsCross],
+        ['typescript', ts, 'csharp', csharpCross],
+        ...(inputs.extraExchanges ?? []),
+    ];
+
+    // Surveys may disagree about input. A broken runner is always a failure.
+    for (const [impl, recording] of [...readers, ...exchanges.map(([, , target, result]) => [target, result]), ['arbiter', arbiter]]) {
+        if (!recording) continue;
+        for (const [key, checks] of Object.entries(recording.results)) {
+            for (const [name, check] of Object.entries(checks)) {
+                if (check?.status === 'error')
+                    judge(key, name, impl, 'normative', false, describe(check));
+            }
+        }
+    }
+
+    const arbiterDisagreements = [];
+    const suites = { mcbor, json, cose, x509 };
+    for (const name of profiles)
+        suites[name]({ ...inputs, impls: name === 'mcbor' || name === 'json' ? readers : impls,
+                      exchanges, judge, arbiterDisagreements });
+
+    // --- cross-implementation agreement on every shared check ---
+
+    const divergences = [];
+
+    for (const key of Object.keys(csharp.results)) {
+        const relevant = key.startsWith('cose-') ? impls : readers;
+        const cases = relevant.map(([, result]) => result.results[key]);
+        const names = new Set(cases.flatMap(item => Object.keys(item ?? {})));
+        for (const check of names) {
+            if (check === 'formatAscii') continue;
+            const items = cases.map(item => item?.[check]);
+            if (items.every(item => sameObservation(item, items[0]))) continue;
+            divergences.push({
+                key, check,
+                csharp: describe(items[0]), typescript: describe(items[1]),
+                python: items.length > 2 ? describe(items[2]) : undefined,
+                tsAscii: check === 'format' ? describe(cases[1]?.formatAscii) : undefined,
+            });
+        }
+    }
+    return { verdicts, divergences, arbiterDisagreements };
+}
