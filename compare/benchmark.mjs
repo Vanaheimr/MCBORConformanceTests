@@ -8,7 +8,7 @@ import { loadVectors, load } from './profiles.mjs';
 import { captureMetadata, hashes, fileHash } from './metadata.mjs';
 import { execute } from './runners.mjs';
 import { validateRecording } from './validation.mjs';
-import { sampleOrder, statistics, verifySample } from './performance.mjs';
+import { memoryStatistics, sampleOrder, statistics, verifySample } from './performance.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: { quick: { type: 'boolean' } } });
@@ -22,6 +22,7 @@ const metadata = captureMetadata(root, 'mcbor+json', hashes(root, inputs));
 const cases = Object.values(vectors).flat().length;
 const names = ['csharp', 'typescript', 'python'];
 const samples = Object.fromEntries(names.map(name => [name, []]));
+const peaks = Object.fromEntries(names.map(name => [name, []]));
 const versions = {};
 const outputs = names.map(name => join(dir, name + '.json'));
 let reference;
@@ -32,19 +33,22 @@ const rounds = values.quick ? 1 : 9;
 for (let round = -1; round < rounds; round++) {
     for (const name of sampleOrder(names, Math.max(0, round))) {
         const path = outputs[names.indexOf(name)];
+        const peakFile = round >= 0 ? join(dir, name + '-' + round + '.peak') : undefined;
+        if (peakFile) writeFileSync(peakFile, '');
         const start = performance.now();
-        execute(root, name, path, paths, { profiles, benchmark: round >= 0 });
+        execute(root, name, path, paths, { profiles, benchmark: round >= 0, peakFile });
         const elapsed = performance.now() - start;
         const actual = validateRecording(name, vectors, load(path), expected);
         reference ??= actual;
         verifySample(actual, reference, vectors['coverage-factors']);
         versions[name] = { version: actual.version, runtime: actual.runtime };
+        if (peakFile) peaks[name].push(load(peakFile));
         if (round >= 0) samples[name].push(elapsed);
     }
 }
 metadata.recordings = hashes(dir, outputs);
-const rows = names.map(name => ({ name, ...versions[name], ...statistics(samples[name], cases) }));
-console.table(rows.map(({ name, medianMs, p95Ms, casesPerSecond }) => ({ name, medianMs, p95Ms, casesPerSecond })));
+const rows = names.map(name => ({ name, ...versions[name], ...statistics(samples[name], cases), ...memoryStatistics(peaks[name]) }));
+console.table(rows.map(({ name, medianMs, p95Ms, casesPerSecond, medianPeakBytes }) => ({ name, medianMs, p95Ms, casesPerSecond, medianPeakBytes })));
 const path = join(dir, 'results.json');
 writeFileSync(path, JSON.stringify({ metadata, cpu: cpus()[0]?.model, cases, rows }, null, 2));
 console.log(path);

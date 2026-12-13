@@ -47,12 +47,18 @@ function simulate(inputs, mutate) {
             results['json-to-cbor:' + id] = { toCbor: ok({ hex: '81' + h }) };
             results['values-invalid:' + id + '-short'] = { decode: { status: 'rejected', phase: 'decode' } };
             results['values-invalid:' + id + '-duplicate'] = { parse: { status: 'rejected', phase: 'parse' } };
+            const nested = suites.documents[2 * i + 1];
+            results['documents:' + nested.id] = { toJson: ok({ json: nested.json }), roundtrip: ok({ hex: nested.roundtripHex }) };
+            results['json-to-cbor:' + nested.id] = { toCbor: ok({ hex: nested.roundtripHex }) };
+            for (const [suite, phase] of [['json-escapes', 'toCbor'], ['cbor-robustness', 'decode']])
+                for (const c of suites[suite].slice(3 * i, 3 * i + 3))
+                    results[suite + ':' + c.id] = { [phase]: { status: 'rejected', phase } };
             mutate(reader, results, id, inputs[i]);
         });
         recordings[reader] = { results };
     }
     const report = compare(suites, recordings);
-    assert.equal(report.checks, inputs.length * 10);
+    assert.equal(report.checks, inputs.length * 19);
     return report.failures;
 }
 
@@ -66,7 +72,7 @@ test('a shared mistake, wrong rejection phase and adapter crash all fail distinc
     assert.deepEqual(errors.map(e => e.signature), [
         'values/format/csharp:ok/typescript:ok/python:ok',
         'json-to-cbor/toCbor/csharp:runner-error',
-        'values-invalid/decode/python:rejected',
+        'values-invalid-short/decode/python:rejected',
     ]);
 });
 
@@ -85,4 +91,19 @@ test('shrink the old k=1.00 bug, retain the responsible reader and replay the sa
     assert.ok(!run(reductions(reduced.input)).some(f => f.signature === signature));
     assert.equal(shrink(input, signature, run, 1).exhausted, true);
     assert.equal(shrink(input, signature, () => []).isolated, false);
+});
+
+test('nested and malformed cases reproduce independently of their batch position', () => {
+    const input = { ...base, scale: 3 };
+    const generated = vectorsFor([input]);
+    assert.deepEqual(JSON.parse(generated.documents[1].json).v.v.v.v, [true, null, oracle(input).text]);
+    for (const row of generated['json-escapes']) assert.throws(() => JSON.parse(row.json));
+    const broken = (reader, rows, id) => {
+        rows['documents:' + id + '-nested'].roundtrip.hex = '00';
+        rows['json-escapes:' + id + '-comma'].toCbor.status = 'ok';
+        rows['cbor-robustness:' + id + '-short'].decode.phase = 'encode';
+    };
+    const isolated = simulate([input], broken);
+    assert.equal(isolated.length, 3);
+    assert.deepEqual(simulate([base, input], broken).slice(3).map(f => f.signature), isolated.map(f => f.signature));
 });

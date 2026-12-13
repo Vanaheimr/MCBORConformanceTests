@@ -31,11 +31,7 @@ jobs:
     # recorded here — the verdict a clone of this repository reproduces.
     # nightly.yml runs the same suite against the latest upstream masters.
     #
-    # The same two-leg matrix as the Styx and Hermod gates: windows-latest,
-    # where the suite was developed, and Debian 13 — where this code runs in
-    # production. GitHub offers no Debian runner image, so the Linux leg runs
-    # in a bare debian:13 container on an Ubuntu runner, the same container
-    # both sibling gates use.
+    # Windows and Debian run Node 24. Ubuntu adds Node 22 and Python 3.12.
     #
     # fail-fast is off on purpose: "red on exactly one platform" is the most
     # valuable signal this matrix produces, so one leg must not cancel the
@@ -46,6 +42,11 @@ jobs:
         include:
           - os: windows-latest
             leg: windows-latest
+            python: '3.13'
+          - os: ubuntu-latest
+            leg: ubuntu-node22-python312
+            node: '22'
+            python: '3.12'
           - os: ubuntu-latest
             container: debian:13
             leg: debian-13-container
@@ -68,7 +69,7 @@ jobs:
       # crypto, ca-certificates for NuGet and npm over HTTPS. Package names
       # verified on Debian 13 (trixie).
       - name: Install prerequisites (Debian container)
-        if: runner.os == 'Linux'
+        if: matrix.container
         run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3
 
       - uses: actions/checkout@v7
@@ -80,13 +81,13 @@ jobs:
           dotnet-version: '11.0.x'
 
       - uses: actions/setup-python@v6
-        if: runner.os == 'Windows'
+        if: matrix.python
         with:
-          python-version: '3.13'
+          python-version: ${{ matrix.python }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node || '24' }}
 
       # The TypeScript runner needs tsx (the library itself has no runtime
       # dependencies and is imported from source). Installed explicitly from

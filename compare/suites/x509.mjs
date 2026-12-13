@@ -1,7 +1,7 @@
 import { checkOf, describe } from '../observations.mjs';
 import { agreeOnVerdict, verdictOf } from '../outcomes.mjs';
 
-export function x509({ vectors, csharp, ts, csharpCross, tsCross, impls, judge, arbiter, arbiterDisagreements }) {
+export function x509({ vectors, csharp, ts, csharpCross, tsCross, impls, judgeFor, arbiter, arbiterDisagreements }) {
     // --- suite: cose-x509, the certificate chains ---
 
     /**
@@ -21,6 +21,7 @@ export function x509({ vectors, csharp, ts, csharpCross, tsCross, impls, judge, 
     for (const testCase of vectors['cose-x509']) {
 
         const key    = `cose-x509:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = testCase.class ?? 'normative';
         const accept = testCase.expected === 'accept';
 
@@ -114,6 +115,7 @@ export function x509({ vectors, csharp, ts, csharpCross, tsCross, impls, judge, 
     for (const testCase of vectors['cose-x509-messages']) {
 
         const key    = `cose-x509-messages:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = testCase.class ?? 'normative';
         const accept = testCase.expected === 'accept';
 
@@ -208,6 +210,7 @@ export function x509({ vectors, csharp, ts, csharpCross, tsCross, impls, judge, 
     for (const testCase of vectors['cose-x509-messages']) {
 
         const key      = `cose-x509-messages:${testCase.id}`;
+        const judge = judgeFor(key);
         const recorded = checkOf(arbiter, key, 'der');
 
         judge(testCase.id, `a third reader counts the certificates (${testCase.certificates})`,

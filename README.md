@@ -289,8 +289,11 @@ A section passes when each reader has normative evidence, all selected
 rules have evidence and no mapped check failed. A check can support several
 sections. Do not sum the rows or interpret them as percentages of clauses
 implemented. For instance, tests for registered unit IDs do not prove
-coverage of every private registry. Shared agreement verdicts, generated
-trials and the COSE and X.509 profiles have separate results. The vector
+coverage of every private registry. The matrix also maps eight selected RFC topics for COSE
+and X.509. It requires evidence per case from C# and TypeScript and, for
+certificate message framing, the independent DER reader. A dash indicates
+an inapplicable reader. These rows cover the tested topics only. Shared
+agreement verdicts and generated trials have separate results. The vector
 index lists unlinked mCBOR and JSON cases, including generic CBOR robustness.
 
 When adding a rule, choose a suite, check labels and optional explicit
@@ -353,10 +356,14 @@ and scale, coverage factor and distribution. The generator computes reference
 bytes and text independently using BigInt. The scope is the shared measurement
 and JSON subset. COSE and X.509 have their own conformance profiles.
 
-Each reading produces ten comparisons across C#, TypeScript and Python.
+Each reading produces nineteen comparisons across C#, TypeScript and Python.
 They cover decoding, formatting, parsing canonical and supplied text, binary
 re-encoding, JSON array output, JSON round trips, JSON input, truncated CBOR
-and invalid uncertainty statements. Each reader must satisfy the reference
+and invalid uncertainty statements. Additional probes wrap a reading in an
+array with true and null under one to four nested maps. They compare JSON
+output, round trips and input with independently constructed bytes. Three
+malformed CBOR variants and three malformed JSON variants must each fail
+in the expected operation. Each reader must satisfy the reference
 even if all three agree. The original binary representation of explicit
 unity is checked separately from the canonical text. The differential counts
 are separate from the normative vector counts.
@@ -408,7 +415,10 @@ Validation and comparison happen after timing. TypeScript uses tsx and
 the C# process runs the built DLL. These are end-to-end runner timings.
 
 See `results/benchmarks/full/results.json` for raw samples, median, nearest-rank
-p95, throughput and environment. Use `npm run benchmark -- --quick` for one
+p95, throughput, environment and peak resident memory in bytes. Each runner
+reports its own process high-water mark including startup, runtime and loaded
+libraries. The report lists each sample, the median peak and the maximum.
+This measures the runner workload as a whole. Use `npm run benchmark -- --quick` for one
 smoke sample in a separate directory. For individual operations, large
 documents, memory and bundle measurements, run `npm run benchmark` inside
 `libs/MetrologicalCBOR.TS`. Timing differences depend on the machine and
@@ -446,24 +456,21 @@ that purpose, as they take the nonce and the content key.
 
 ## Continuous integration
 
-The same two-leg matrix as the Styx and Hermod gates — windows-latest and
-Debian 13 in a bare `debian:13` container. `ci.yml` gates every push against
-the **pinned** submodule states; `nightly.yml` advances all five submodules
-to their latest `master` and runs the same suite, so an upstream change that
-breaks conformance or cross-implementation interop surfaces the next morning
-— red there and green on CI means the fix belongs upstream before the pins
-are bumped. Both publish the verdict to the run's summary page and upload
-`results/` as an artifact, red runs most of all.
+CI exercises the five pinned submodules on Windows and Debian 13 with
+Node 24 and Python 3.13, plus Ubuntu with Node 22 and Python 3.12. All
+three jobs run on pushes to master and pull requests targeting master.
+Nightly tests the latest five master branches on Windows and Debian.
 
-Dependabot opens the pull requests for new releases of what the suite runs
-on — weekly for the GitHub Actions, in one, and weekly for the TypeScript
-runner's `tsx` and the driver's Ajv. Two things are
-deliberately not among them, both argued in `dependabot.yml`: the submodule
-pins, each advanced by hand with the gate results that justify it and already
-exercised every night against the upstream default branches; and the
-`@noble` primitives of the two generators under `tools/`, whose output is
-committed and read by every run while the generators themselves are run by
-hand, so a bump there would move a lock file no gate reads.
+Nightly runs nine benchmark rounds per reader. Each platform keeps up to
+30 observations in the Actions cache and uploads a copy of the history
+and its summary under `results/trends/`. The summary shows ten recent runs
+and differences from the previous observation. A missing cache starts
+a new series. Missing results appear as dashes. Performance deltas help
+investigation and have no pass threshold on shared runners.
+
+Dependabot checks git submodules daily and proposes pin changes through
+pull requests subject to the same CI. Review the pinned results before
+merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 ## Reading the results
 

@@ -14,7 +14,7 @@ export const ENCRYPT_PUBLISHED = [
     ['expectedMessage', 'message',    'the message the working group published'],
 ];
 
-export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }) {
+export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judgeFor }) {
     // --- suite: cose-sign, and the cross-signing that is the point of it ---
 
     /**
@@ -39,6 +39,7 @@ export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }
     for (const testCase of vectors['cose-sign']) {
 
         const key   = `cose-sign:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         for (const [check, what] of COSE_AGREEMENTS) {
@@ -100,6 +101,7 @@ export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }
     for (const testCase of vectors['cose-crit']) {
 
         const key    = `cose-crit:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = testCase.class ?? 'normative';
         const reject = testCase.expected === 'reject';
 
@@ -153,6 +155,7 @@ export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }
     for (const testCase of vectors['cose-mac0']) {
 
         const key   = `cose-mac0:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         for (const [check, what] of MAC0_AGREEMENTS) {
@@ -212,6 +215,7 @@ export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }
     for (const testCase of vectors['cose-encrypt']) {
 
         const key   = `cose-encrypt:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         // A case may say that the message it describes has to be refused by
@@ -313,6 +317,7 @@ export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }
     for (const testCase of vectors['cose-ecdh']) {
 
         const key   = `cose-ecdh:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass = testCase.class ?? 'normative';
 
         // A message built so that it opens for whoever skipped a check: each
@@ -428,6 +433,7 @@ export function cose({ vectors, csharp, ts, csharpCross, tsCross, impls, judge }
     for (const testCase of vectors['cose-sign1-messages']) {
 
         const key    = `cose-sign1-messages:${testCase.id}`;
+        const judge = judgeFor(key);
         const klass  = testCase.class ?? 'normative';
         const accept = testCase.expected === 'accept';
 

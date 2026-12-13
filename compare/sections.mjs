@@ -74,3 +74,15 @@ export const sections = {
         '4': 'References',
     },
 };
+
+// These are the RFC topics exercised by our vectors, not whole-RFC claims.
+export const cryptoTopics = {
+    'cose-sign': [9052, '4', 'Signing objects'],
+    'cose-sign1-messages': [9052, '4.2', 'Single signer messages'],
+    'cose-crit': [9052, '3.1', 'Critical headers'],
+    'cose-mac0': [9052, '6.2', 'Single recipient MAC'],
+    'cose-encrypt': [9052, '5', 'Encryption objects'],
+    'cose-ecdh': [9053, '6.3', 'Direct key agreement'],
+    'cose-x509': [5280, '6', 'Certificate path validation'],
+    'cose-x509-messages': [9360, '2', 'Certificate headers and DER framing'],
+};

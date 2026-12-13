@@ -109,11 +109,38 @@ jobs:
         run: npm test
 
       - name: Run the conformance suite
+        id: suite
         timeout-minutes: 30
         env:
           MCBOR_CASES: '2048'
           MCBOR_SEED: ${{ github.run_number }}
         run: npm test
+
+      - name: Measure runtime and peak working set
+        run: npm run benchmark
+
+      - name: Restore recent results for this platform
+        if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: results/trends/history.json
+          key: mcbor-history-v1-${{ matrix.leg }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mcbor-history-v1-${{ matrix.leg }}-
+
+      - name: Compare with previous observations
+        id: trends
+        if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        env:
+          SUITE_STATUS: ${{ steps.suite.outcome }}
+        run: node compare/trends.mjs
+
+      - name: Retain the latest thirty runs
+        if: ${{ !cancelled() && steps.trends.outcome == 'success' && github.ref == 'refs/heads/master' }}
+        uses: actions/cache/save@v5
+        with:
+          path: results/trends/history.json
+          key: mcbor-history-v1-${{ matrix.leg }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # The verdict table and any normative failures on the Actions front
       # page — the right amount to read every morning. A run that died before

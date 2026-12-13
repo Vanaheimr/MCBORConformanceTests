@@ -181,6 +181,11 @@ File.WriteAllText(
 );
 
 Console.WriteLine($"csharp runner: {results.Count} cases -> {outputFile}");
+if (Environment.GetEnvironmentVariable("MCBOR_PEAK_FILE") is String peakFile)
+{
+    using var current = System.Diagnostics.Process.GetCurrentProcess();
+    File.WriteAllText(peakFile, current.PeakWorkingSet64.ToString(System.Globalization.CultureInfo.InvariantCulture));
+}
 return 0;
 
 

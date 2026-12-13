@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { groups } from './profiles.mjs';
-import { sections } from './sections.mjs';
+import { cryptoTopics, sections } from './sections.mjs';
 
 const documents = { tag: 'README.md', text: 'metrological-text.md' };
 const readers = ['csharp', 'typescript', 'python'];
@@ -98,6 +98,19 @@ export function matrix({ vectors, verdicts, metadata, sources, mapping = section
             rows.push({ ...row, status, cells, evidence });
         }
     }
+    for (const suite of [...groups.cose, ...groups.x509]) {
+        if (!Object.hasOwn(vectors, suite)) continue;
+        const [rfc, number, title] = cryptoTopics[suite];
+        const peers = ['csharp', 'typescript'];
+        if (suite === 'cose-x509-messages') peers.push('arbiter');
+        const evidence = verdicts.filter(v => v.suite === suite && peers.includes(v.impl))
+            .map(({ suite, caseId, check, impl, outcome }) => ({ suite, caseId, check, impl, outcome }));
+        const rule = { suite, checks: ['*'], ids: vectors[suite].map(c => c.id) };
+        const cells = Object.fromEntries(peers.map(name => [name, cell(evidence, name, 'gap', [rule])]));
+        const status = ['fail', 'gap', 'survey'].find(s => peers.some(n => cells[n].status === s)) ?? 'pass';
+        rows.push({ document: 'RFC ' + rfc, number, title, status, cells, evidence,
+                    url: 'https://www.rfc-editor.org/rfc/rfc' + rfc + '.html#section-' + number });
+    }
     const active = rows.filter(r => ['pass', 'fail', 'survey', 'gap'].includes(r.status));
     const count = status => rows.filter(r => r.status === status).length;
     return {
@@ -126,20 +139,20 @@ export function renderCoverage({ rows, totals: t, unlinkedVectors, profile }) {
     const lines = [
         '## Specification coverage', '',
         'Profile **' + profile + '**. ' + (t.active
-            ? t.pass + ' of ' + t.active + ' active sections have passing normative checks in all three readers and no mapped failures.'
-            : 'No mapped measurement or JSON suites selected.'),
+            ? t.pass + ' of ' + t.active + ' active sections have passing normative checks in all applicable readers and no mapped failures.'
+            : 'No active sections.'),
         'Failures ' + t.fail + ' · gaps ' + t.gap + ' · survey only ' + t.survey + ' · unmapped ' + t.unmapped +
         ' · outside this profile ' + t.outside + ' · context ' + t.context + '.', '',
         'Counts refer to individual reader checks. A check can support multiple sections. Observations do not establish conformance.',
         'A passing section may still contain untested requirements, for example private unit IDs or decoder resource limits.',
-        'Only the tag and text/JSON specifications are mapped. COSE, X.509 and generated trials are separate.', '',
-        '| Document | Section | C# | TypeScript | Python |',
-        '|---|---|---|---|---|',
+        'RFC rows cover selected COSE and X.509 topics. DER checks cover framing only. Generated trials are separate.', '',
+        '| Document | Section | C# | TypeScript | Python | DER |',
+        '|---|---|---|---|---|---|',
     ];
     for (const row of rows) {
         if (!row.cells) continue;
         const link = '[' + row.number + ' ' + row.title.replaceAll('|', '\\|') + '](' + row.url + ')';
-        lines.push('| ' + row.document + ' | ' + link + ' | ' + readers.map(n => label(row.cells[n])).join(' | ') + ' |');
+        lines.push('| ' + row.document + ' | ' + link + ' | ' + [...readers, 'arbiter'].map(n => row.cells[n] ? label(row.cells[n]) : '—').join(' | ') + ' |');
     }
     lines.push('', 'See coverage.json for individual checks and coverage.md for the vector index.', '');
     const summary = lines.join('\n');

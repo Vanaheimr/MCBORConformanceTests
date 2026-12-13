@@ -76,3 +76,14 @@ test('gate rejects lost evidence, unknown sections and new or changed observatio
     const partial = { profile: 'json', rows: [{ status: 'outside' }] };
     assert.deepEqual(evaluateGates([], partial, accepted), { errors: [], warnings: [] });
 });
+
+test('certificate evidence requires both libraries and a separate DER verdict for every message', () => {
+    const suite = 'cose-x509-messages';
+    const rows = verdicts => matrix({ verdicts, vectors: { [suite]: [{ id: 'm' }] }, metadata, sources, mapping }).rows.at(-1);
+    const v = ['csharp', 'typescript', 'arbiter'].map(impl => ({ impl, suite, caseId: 'm', outcome: 'pass', check: 'ok' }));
+    assert.equal(rows(v).status, 'pass');
+    assert.equal(rows(v).cells.python, undefined);
+    assert.equal(rows(v.slice(0, 2)).status, 'gap');
+    assert.equal(rows([...v, { ...v[1], outcome: 'fail' }]).status, 'fail');
+    assert.equal(rows(v.map(x => ({ ...x, outcome: 'info' }))).status, 'survey');
+});

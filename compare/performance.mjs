@@ -34,3 +34,12 @@ export function verifySample(actual, reference, factors = []) {
         }
     }
 }
+
+export function memoryStatistics(samples) {
+    if (!samples.length || samples.some(n => !Number.isSafeInteger(n) || n <= 0))
+        throw new RangeError('Invalid peak working set');
+    const ordered = [...samples].sort((a, b) => a - b);
+    const mid = Math.floor(samples.length / 2);
+    return { peakSamplesBytes: samples, medianPeakBytes: (ordered[mid] + ordered[samples.length - 1 - mid]) / 2,
+             maxPeakBytes: ordered.at(-1) };
+}

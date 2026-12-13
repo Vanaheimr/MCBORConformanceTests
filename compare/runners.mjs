@@ -5,18 +5,19 @@ import { protocolVersion } from './schemas.mjs';
 
 export const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
 
-export function execute(root, impl, output, files, { profiles, offline, benchmark = false }) {
+export function execute(root, impl, output, files, { profiles, offline, benchmark = false, peakFile }) {
+    const env = peakFile ? { ...process.env, MCBOR_PEAK_FILE: peakFile } : process.env;
     const args = ['--protocol', String(protocolVersion), output, ...files];
     const stdio = benchmark ? ['ignore', 'ignore', 'inherit'] : 'inherit';
     if (!benchmark) console.log(impl + ': ' + files.length + ' suites -> ' + output);
     if (impl === 'python') {
-        execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', ...args], { cwd: root, stdio });
+        execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', ...args], { cwd: root, stdio, env });
         return;
     }
     if (impl !== 'typescript') {
         const project = impl === 'arbiter' ? 'tools/DerArbiter' : 'runners/csharp/ConformanceRunner';
         if (benchmark && impl === 'csharp') {
-            execFileSync('dotnet', [join(project, 'bin/Release/net11.0/ConformanceRunner.dll'), ...args], { cwd: root, stdio });
+            execFileSync('dotnet', [join(project, 'bin/Release/net11.0/ConformanceRunner.dll'), ...args], { cwd: root, stdio, env });
             return;
         }
         execFileSync('dotnet', ['run', '--project', project, '-c', 'Release',
@@ -33,5 +34,5 @@ export function execute(root, impl, output, files, { profiles, offline, benchmar
     ensure(runner, 'tsx');
     if (crypto) ensure(join(root, 'libs', 'COSE.TS'), '@noble/curves');
     const entry = crypto ? 'runner.ts' : join(root, 'libs', 'MetrologicalCBOR.TS', 'scripts', 'record.ts');
-    execFileSync(process.execPath, ['--import', 'tsx', entry, ...args], { cwd: runner, stdio });
+    execFileSync(process.execPath, ['--import', 'tsx', ...(peakFile ? ['--import', '../../compare/peak.mjs'] : []), entry, ...args], { cwd: runner, stdio, env });
 }
