@@ -12,7 +12,7 @@ run against the same language-neutral vectors, against **each other**, and
 against the specification
 ([OpenChargingTechnology/Whitepapers → MetrologicalCBOR](https://github.com/OpenChargingTechnology/Whitepapers)).
 
-The [independent Python implementation](runners/python/) joins both for
+The [independent Python implementation](libs/MetrologicalCBOR.PY/) joins both for
 the measurement and JSON suites. It implements the CBOR subset, unit
 registry, text grammar and JSON conversion using only the Python standard
 library. Each of the three readers consumes each of the other writers'
@@ -141,6 +141,7 @@ two can see.
 | `libs/specification` | the specification (git submodule) — including `MetrologicalCBOR/test-vectors/`, the normative vector annex this suite executes |
 | `libs/Styx` | the C# implementation (git submodule) |
 | `libs/MetrologicalCBOR.TS` | the TypeScript implementation (git submodule) |
+| `libs/MetrologicalCBOR.PY` | the Python implementation, protocol adapter and unit tests (git submodule) |
 | `libs/COSE.TS` | [Vanaheimr COSE](libs/COSE.TS/README.md) (git submodule) — the TypeScript COSE implementation, the second party the cross-signing tests need |
 | `vectors/` | the suites that are not what a metrological value *is*, and so do not belong in the specification's annex: COSE cross-signing, authentication, encryption, `crit` and certificate chains — COSE is how a value is signed — plus `cbor-robustness` (the layer beneath the one the specification describes) `default-encoding` (what each library writes with its own default options, which is the one path every other suite bypasses) `json-escapes` (string escapes, which no JSON-carrying vector had ever contained) and `json-tags` (one case per row of the conversion table that nothing had reached) |
 | `tools/CertificateCorpus/` | generates `vectors/cose-x509-corpus.json` — 26 certificates, deterministically, so it can be regenerated and diffed rather than believed. Also the keys: `privateKeys` for the ones that sign messages, each with the COSE algorithm it signs with, and `issuerKeys` for the two authority keys a third encoder mints under |
@@ -149,7 +150,7 @@ two can see.
 | `tools/DerArbiter/` | a third reader, not a third encoder: for every message of `vectors/cose-x509-messages.json` it says how many certificates it carries and whether each is a single DER encoding, using `System.Formats.Asn1` and referencing nothing else. Normative about the vectors, and about neither implementation ([FINDINGS.md](FINDINGS.md) §27) |
 | `runners/csharp/` | console runner referencing `Styx.csproj` (net11.0) |
 | `runners/typescript/` | `tsx` runner importing the TS implementation from source |
-| `runners/python/` | independent Python protocol-v1 adapter for the mCBOR and JSON profiles |
+| `runners/python/` | launcher for the pinned Python implementation |
 | `compare/run.mjs` | coordinates [profiles](compare/profiles.mjs), [runners](compare/runners.mjs), [cross-feeds](compare/cross-feed.mjs), [judgement](compare/judge.mjs) and [reporting](compare/report.mjs) |
 | `results/` | generated: raw recordings, `report.md`, `verdicts.json` |
 | `FINDINGS.md` | the current findings and the open specification decisions |
@@ -162,6 +163,7 @@ NuGet restore and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
 
 ```
+git submodule update --init --recursive
 npm ci
 npm test
 ```
@@ -301,7 +303,7 @@ that purpose, as they take the nonce and the content key.
 
 The same two-leg matrix as the Styx and Hermod gates — windows-latest and
 Debian 13 in a bare `debian:13` container. `ci.yml` gates every push against
-the **pinned** submodule states; `nightly.yml` advances all four submodules
+the **pinned** submodule states; `nightly.yml` advances all five submodules
 to their latest `master` and runs the same suite, so an upstream change that
 breaks conformance or cross-implementation interop surfaces the next morning
 — red there and green on CI means the fix belongs upstream before the pins
@@ -313,7 +315,7 @@ on — weekly for the GitHub Actions, in one, and weekly for the TypeScript
 runner's `tsx` and the driver's Ajv. Two things are
 deliberately not among them, both argued in `dependabot.yml`: the submodule
 pins, each advanced by hand with the gate results that justify it and already
-exercised every night against the four latest `master` states; and the
+exercised every night against the upstream default branches; and the
 `@noble` primitives of the two generators under `tools/`, whose output is
 committed and read by every run while the generators themselves are run by
 hand, so a bump there would move a lock file no gate reads.

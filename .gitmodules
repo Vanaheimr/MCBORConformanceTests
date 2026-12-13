@@ -1,12 +1,20 @@
 [submodule "libs/specification"]
 	path = libs/specification
 	url = https://github.com/OpenChargingTechnology/Whitepapers.git
+	branch = master
 [submodule "libs/Styx"]
 	path = libs/Styx
 	url = https://github.com/Vanaheimr/Styx
+	branch = master
 [submodule "libs/MetrologicalCBOR.TS"]
 	path = libs/MetrologicalCBOR.TS
 	url = https://github.com/Vanaheimr/MetrologicalCBOR.TS
+	branch = master
 [submodule "libs/COSE.TS"]
 	path = libs/COSE.TS
 	url = https://github.com/Vanaheimr/COSE.TS
+	branch = master
+[submodule "libs/MetrologicalCBOR.PY"]
+	path = libs/MetrologicalCBOR.PY
+	url = https://github.com/Vanaheimr/MetrologicalCBOR.PY.git
+	branch = master

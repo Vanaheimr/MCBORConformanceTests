@@ -109,7 +109,8 @@ for (const runner of ['csharp', 'typescript', 'python']) {
 }
 
 test('independent Python unit tests', () => {
-    execFileSync(pythonCommand, ['-B', '-m', 'unittest', 'discover', '-s', 'runners/python'], { stdio: 'inherit' });
+    execFileSync(pythonCommand, ['-B', '-m', 'unittest', 'discover', '-s', 'tests'],
+                 { cwd: 'libs/MetrologicalCBOR.PY', stdio: 'inherit' });
 });
 
 test('TypeScript and Python agree on generated readings beyond the annex', () => {

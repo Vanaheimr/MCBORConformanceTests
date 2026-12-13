@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   conformance:
-    # The state this repository actually pins: the four submodule commits
+    # The state this repository actually pins: the five submodule commits
     # recorded here — the verdict a clone of this repository reproduces.
     # nightly.yml runs the same suite against the latest upstream masters.
     #

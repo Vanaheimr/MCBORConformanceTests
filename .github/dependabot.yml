@@ -45,13 +45,13 @@ updates:
   # `libs/Styx`. There is nothing for Dependabot to update, and whatever Styx
   # itself depends on is Styx's to track.
   #
-  # **gitsubmodule.** The four pins under `libs/` are set by hand on purpose:
+  # **gitsubmodule.** The five pins under `libs/` are set by hand on purpose:
   # every "Advance the pin" commit carries the gate results it rests on —
   # the suite, both library gates, the conformance counts — and an automated
   # bump would carry none of that. The drift it would guard against is
-  # already guarded: `nightly.yml` advances all four submodules to their
+  # already guarded: `nightly.yml` advances all five submodules to their
   # current `master` and runs the whole suite every night, which is the same
-  # check without a pull request per upstream commit in four repositories.
+  # check without a pull request per upstream commit in five repositories.
   #
   # **`tools/EcdhCases` and `tools/X509Cases`.** Two npm projects with
   # committed lock files and `@noble` dependencies, and the one place in this
