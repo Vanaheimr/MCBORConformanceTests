@@ -103,7 +103,8 @@ const suites = {
     'cose-x509-messages': vector('class message trustAnchors expected certificates der', {
         message: hex, trustAnchors: list(id), expected, certificates: count, der: bool,
         thumbprintAlgorithm: string, computedBy: name, encoding: string, thumbprintOver: string,
-        headers: string, parameters: string, keyType: string, authority: string, anchorCertificates: list(hex),
+        headers: string, parameters: string, keyType: string, authority: string, constraint: string,
+        anchorCertificates: list(hex),
         countersignature: object('label signer expected class', {
             label: integer, signer: id, expected: { enum: ['verifies', 'refuses'] }, class: klass,
         }),

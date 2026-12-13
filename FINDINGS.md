@@ -40,6 +40,58 @@ The decoder retains an absent key even if a distribution requires a map.
 See [coverage factors](vectors/coverage-factors.json) and the regression
 [corpus](regressions/). Shared checks now agree without exceptions.
 
+## 33. Certificates that restrict the path (added 2026-12-13)
+
+COSE.TS 0.17.0 checks what a certificate on the path says about the path:
+the pathLenConstraint, name constraints, extendedKeyUsage, and critical
+extensions it does not recognise. Styx 0376ca90 adds the same checks
+and was written against the same tests. The eighth family of
+[tools/X509Cases](tools/X509Cases/generate.mjs) asks both about it in
+twelve `survey` rows of [cose-x509-messages](vectors/cose-x509-messages.json).
+Each row issues the corpus's RSA chain again with one extension added or
+changed, and has a control beside it that differs in that one extension.
+Before it writes anything, the generator checks that the corpus's root,
+authority and meter come out byte for byte when issued again with their
+extensions written out.
+
+| Row | Expected | Styx 0376ca90 and COSE.TS 0.17.0 | OpenSSL 3.5 |
+|---|---|---|---|
+| pathLenConstraint 0 on the authority, over the meter | accept | accept | accept |
+| pathLenConstraint 0 on the authority, over a second authority | reject | reject | reject |
+| No pathLenConstraint, over a second authority | accept | accept | accept |
+| pathLenConstraint 0 on the trust anchor | accept | **reject** | **reject** |
+| Name constraints exclude the meter's subject | reject | reject | reject |
+| Name constraints permit another name only | reject | reject | reject |
+| Name constraints permit the meter's subject | accept | accept | accept |
+| extendedKeyUsage id-kp-clientAuth on the meter | reject | reject | **accept** |
+| extendedKeyUsage anyExtendedKeyUsage on the meter | accept | accept | accept |
+| Unknown critical extension on the meter | reject | reject | reject |
+| The same extension, not critical | accept | accept | accept |
+| Unknown critical extension on the authority | reject | reject | reject |
+
+Both implementations refuse for the reason each row is about, with the
+same message. The DER arbiter counts and frames all twelve. Against the
+previous Styx pin, seven rows diverged: Styx accepted everything COSE.TS
+refused. OpenSSL is not part of the suite. It was asked once, as a third
+opinion, with `openssl verify -attime` and no `-purpose`.
+
+Open for the maintainer:
+
+- **The trust anchor's own constraints.** RFC 5280 does not process the
+  trust anchor. The path starts below it, and max_path_length starts at the
+  length of the path (§6.1.2). So as RFC 5280 reads, that row verifies.
+  Both implementations include the anchor in the path and apply its
+  pathLenConstraint and name constraints, and so does OpenSSL. RFC 5937
+  permits that. `expected` currently states RFC 5280's answer.
+- **An extendedKeyUsage when the caller asks for no purpose.** RFC 5280
+  §4.2.1.12 says a certificate with the extension "MUST only be used for one
+  of the purposes indicated". Both implementations refuse unless the caller
+  names a purpose. OpenSSL checks a purpose only when asked for one.
+- **The class of the other ten rows.** Under Styx 0376ca90 and COSE.TS
+  0.17.0 they are acceptance tests that both pass. The unknown critical
+  extension is a MUST in RFC 5280 §4.2, and the path length and name
+  constraint rows follow §6.1 directly.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

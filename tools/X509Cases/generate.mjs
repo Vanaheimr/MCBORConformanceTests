@@ -112,6 +112,18 @@
  *    verified here before anything is written. So a reader that did process
  *    the label would verify as well. §28 of FINDINGS.md.
  *
+ * 7. An authority or a trust anchor whose key is id-RSASSA-PSS over a
+ *    certificate it signed: the restriction of the fifth family asked one
+ *    certificate up, which needs `rsaManufacturerCA` issued again under the
+ *    root. §28 of FINDINGS.md.
+ *
+ * 8. A certificate on the path that restricts the path [RFC 5280]: a
+ *    pathLenConstraint, name constraints, an extendedKeyUsage, and a critical
+ *    extension no verifier can recognise, each beside a control that differs
+ *    in that one extension. One row asks it of the trust anchor, which RFC
+ *    5280 does not process and both implementations do. Twelve rows, all
+ *    `survey`. §33 of FINDINGS.md.
+ *
  * The certificates and the signing key are not written here: the chain, the
  * anchor and the end-entity key come from vectors/cose-x509-corpus.json, which
  * tools/CertificateCorpus owns, so that a certificate has one owner rather
@@ -1161,8 +1173,12 @@ const OID_SHA384_WITH_RSA = '06092A864886F70D01010C';
  * fields varied, of two certificates, under three signatures, and the check
  * below - that issuing both certificates again unchanged gives the corpus's
  * bytes - is what says the surgery is right.
+ *
+ * The eighth family also replaces the serial number, the issuer, the subject
+ * and the extensions, each a whole DER record, where it says so.
  */
-function reissue(name, { keyAlgorithm = null, signatureAlgorithm, sign }) {
+function reissue(name, { keyAlgorithm = null, signatureAlgorithm, sign,
+                         serial = null, issuer = null, subject = null, extensions = null }) {
 
     const { tbs }  = parts(hex(corpus.certificates[name]));
     const content  = record(tbs, 0);
@@ -1193,8 +1209,9 @@ function reissue(name, { keyAlgorithm = null, signatureAlgorithm, sign }) {
 
     }
 
-    const body      = concat(field(0), field(1), signatureAlgorithm, field(3), field(4), field(5),
-                             info, tbs.subarray(elements[6].to, content.to));
+    const body      = concat(field(0), serial ?? field(1), signatureAlgorithm, issuer ?? field(3),
+                             field(4), subject ?? field(5), info,
+                             extensions ?? tbs.subarray(elements[6].to, content.to));
 
     const signed    = concat(Uint8Array.from([0x30]), twoOctets(body.length), body);
     const signature = sign(signed);
@@ -1253,6 +1270,181 @@ if (upper(authority('rsaEncryption')) !== upper(hex(corpus.certificates.rsaManuf
 
 if (upper(meterSignedWith('sha256WithRSAEncryption')) !== upper(hex(corpus.certificates.rsaMeter)))
     throw new Error('rsaMeter issued again unchanged is not the corpus\'s');
+
+
+// ------------------------------------------- what a path may be restricted to --
+
+/** A DER definite length in its shortest form [X.690, Section 10.1]. */
+function derLength(length) {
+
+    if (length < 128)
+        return Uint8Array.from([length]);
+
+    const octets = [];
+
+    for (let n = length; n > 0; n = Math.floor(n / 256))
+        octets.unshift(n & 0xFF);
+
+    return Uint8Array.from([0x80 | octets.length, ...octets]);
+
+}
+
+/** One DER record: a tag, its length and the contents. */
+const tlv = (tag, ...contents) => {
+    const body = concat(...contents);
+    return concat(Uint8Array.from([tag]), derLength(body.length), body);
+};
+
+/** An OBJECT IDENTIFIER with its tag and length, from its dotted form. */
+function objectIdentifier(dotted) {
+
+    const [first, second, ...rest] = dotted.split('.').map(Number);
+    const octets = [];
+
+    for (const arc of [40 * first + second, ...rest]) {
+        const digits = [arc & 0x7F];
+        for (let n = Math.floor(arc / 128); n > 0; n = Math.floor(n / 128))
+            digits.unshift(0x80 | (n & 0x7F));
+        octets.push(...digits);
+    }
+
+    return tlv(0x06, Uint8Array.from(octets));
+
+}
+
+/**
+ * The object identifiers of this family. `unknown` sits under 1.3.6.1.4.1.32473,
+ * the private enterprise number RFC 5612 reserves for documentation, so that no
+ * implementation can recognise it.
+ */
+const OID = {
+    basicConstraints:    objectIdentifier('2.5.29.19'),
+    keyUsage:            objectIdentifier('2.5.29.15'),
+    nameConstraints:     objectIdentifier('2.5.29.30'),
+    extendedKeyUsage:    objectIdentifier('2.5.29.37'),
+    anyExtendedKeyUsage: objectIdentifier('2.5.29.37.0'),
+    clientAuth:          objectIdentifier('1.3.6.1.5.5.7.3.2'),
+    commonName:          objectIdentifier('2.5.4.3'),
+    unknown:             objectIdentifier('1.3.6.1.4.1.32473.1'),
+};
+
+/** `Extension ::= SEQUENCE { extnID, critical BOOLEAN DEFAULT FALSE, extnValue }`, in DER. */
+const extension = (oid, critical, value) =>
+    tlv(0x30, oid, critical ? hex('0101FF') : new Uint8Array(0), tlv(0x04, value));
+
+/** The `[3] EXPLICIT Extensions` field of a TBSCertificate. */
+const extensionField = (...list) => tlv(0xA3, tlv(0x30, ...list));
+
+/** A distinguished name of one common name, written as the corpus writes it: a UTF8String. */
+const commonNameOf = text => tlv(0x30, tlv(0x31, tlv(0x30, OID.commonName,
+                                                    tlv(0x0C, Buffer.from(text, 'utf8')))));
+
+/** `BasicConstraints ::= SEQUENCE { cA BOOLEAN DEFAULT FALSE, pathLenConstraint INTEGER OPTIONAL }`. */
+const AUTHORITY        = hex('30030101FF');
+const LIMITED_TO       = length => tlv(0x30, hex('0101FF'), tlv(0x02, Uint8Array.from([length])));
+const END_ENTITY       = hex('3000');
+
+/** keyUsage as the corpus has it: digitalSignature and keyCertSign, and digitalSignature alone. */
+const AUTHORITY_USAGE  = hex('03020284');
+const END_ENTITY_USAGE = hex('03020780');
+
+/** The two extensions every certificate of the RSA chain carries, critical both. */
+const authorityExtensions  = (basicConstraints = AUTHORITY, ...extra) =>
+    extensionField(extension(OID.basicConstraints, true, basicConstraints),
+                   extension(OID.keyUsage,         true, AUTHORITY_USAGE), ...extra);
+
+const endEntityExtensions  = (...extra) =>
+    extensionField(extension(OID.basicConstraints, true, END_ENTITY),
+                   extension(OID.keyUsage,         true, END_ENTITY_USAGE), ...extra);
+
+const SHA256_WITH_RSA = algorithmIdentifier(hex(OID_SHA256_WITH_RSA), PARAMETERS['a NULL']);
+const SHA384_WITH_RSA = algorithmIdentifier(hex(OID_SHA384_WITH_RSA), PARAMETERS['a NULL']);
+
+/** `rsaRoot` issued again by itself with the extensions given, as the corpus signed it. */
+const constrainedRoot = extensions => reissue('rsaRoot', {
+    signatureAlgorithm: SHA256_WITH_RSA,
+    sign:               signed => pkcs1Sign(signed, rootIssuerKey),
+    extensions,
+});
+
+/** `rsaManufacturerCA` issued again by `rsaRoot` with the extensions given. */
+const constrainedAuthority = extensions => reissue('rsaManufacturerCA', {
+    signatureAlgorithm: SHA384_WITH_RSA,
+    sign:               signed => pkcs1Sign(signed, rootIssuerKey, HASHES['SHA-384']),
+    extensions,
+});
+
+/**
+ * A second authority below `rsaManufacturerCA`, for the one question a chain of
+ * two cannot ask: how many authorities may follow one. It is
+ * `rsaManufacturerCA` issued again under another name, by `rsaManufacturerCA`,
+ * so it holds the same key - which says nothing about a path, whose links are
+ * names and signatures - and it is signed with the issuer key the corpus
+ * publishes. Its serial number is one no certificate of that issuer carries.
+ */
+const SUB_AUTHORITY_NAME = commonNameOf('RSA Meter Sub CA');
+
+const subAuthority = () => reissue('rsaManufacturerCA', {
+    signatureAlgorithm: SHA256_WITH_RSA,
+    sign:               signed => pkcs1Sign(signed, issuerKey),
+    serial:             tlv(0x02, hex('0400')),
+    issuer:             commonNameOf('RSA Meter Manufacturer CA'),
+    subject:            SUB_AUTHORITY_NAME,
+    extensions:         authorityExtensions(),
+});
+
+/** `rsaMeter` issued again with the extensions given, by its authority or by the one named. */
+const constrainedMeter = (extensions, issuer = null) => reissue('rsaMeter', {
+    signatureAlgorithm: SHA256_WITH_RSA,
+    sign:               signed => pkcs1Sign(signed, issuerKey),
+    extensions,
+    ...(issuer ? { issuer } : {}),
+});
+
+// The surgery held to the corpus once more: the three certificates issued
+// again with the extensions written out here, and the names written out here,
+// are the corpus's byte for byte. So what each row below adds is the one thing
+// it differs in, and the DER the builders above write is the DER Bouncy
+// Castle wrote.
+if (upper(constrainedRoot(authorityExtensions())) !== upper(hex(corpus.certificates.rsaRoot)))
+    throw new Error('rsaRoot issued again with its extensions written out is not the corpus\'s');
+
+if (upper(constrainedAuthority(authorityExtensions())) !== upper(hex(corpus.certificates.rsaManufacturerCA)))
+    throw new Error('rsaManufacturerCA issued again with its extensions written out is not the corpus\'s');
+
+if (upper(constrainedMeter(endEntityExtensions())) !== upper(hex(corpus.certificates.rsaMeter)))
+    throw new Error('rsaMeter issued again with its extensions written out is not the corpus\'s');
+
+if (upper(constrainedMeter(endEntityExtensions(), commonNameOf('RSA Meter Manufacturer CA'))) !==
+    upper(hex(corpus.certificates.rsaMeter)))
+    throw new Error('the name of rsaManufacturerCA written out is not the corpus\'s');
+
+/** The meter's own subject, read out of the corpus, for the name constraints that name it. */
+const METER_NAME = (() => {
+    const { tbs }  = parts(hex(corpus.certificates.rsaMeter));
+    const content  = record(tbs, 0);
+    let   at       = content.from;
+    for (let element = 0; element < 5; element++)
+        at = record(tbs, at).to;
+    return tbs.subarray(at, record(tbs, at).to);
+})();
+
+if (upper(METER_NAME) !== upper(commonNameOf('Meter 1ISA0000000047')))
+    throw new Error('the meter is not the certificate the name constraints below are written for');
+
+/**
+ * `NameConstraints ::= SEQUENCE { permittedSubtrees [0], excludedSubtrees [1] }`
+ * with one directoryName subtree, minimum and maximum absent [RFC 5280,
+ * Section 4.2.1.10]. The name is a CHOICE, so its tag [4] is explicit.
+ */
+const nameConstraints = (which, name) =>
+    tlv(0x30, tlv(which === 'permitted' ? 0xA0 : 0xA1, tlv(0x30, tlv(0xA4, name))));
+
+/** `ExtKeyUsageSyntax ::= SEQUENCE SIZE (1..MAX) OF KeyPurposeId`. */
+const extendedKeyUsage = purpose => tlv(0x30, purpose);
+
+/** The extension nobody knows, with a NULL for a value. */
+const unknownExtension = critical => extension(OID.unknown, critical, hex('0500'));
 
 
 // ----------------------------------------------------------------- the cases --
@@ -2189,6 +2381,203 @@ const AUTHORITIES = [
 ];
 
 
+/**
+ * The eighth family: what a certificate on the path says about the path, as
+ * RFC 5280 has it processed - how many authorities may follow one, which names
+ * the certificates below it may carry, what the end-entity key is for, and
+ * what to do with a critical extension one does not recognise.
+ *
+ * Every certificate is the corpus's RSA chain issued again with one extension
+ * added or changed, and every row has a control beside it that differs in that
+ * one extension. `chain` builds what the message carries, `anchor`, where
+ * there is one, the trust anchor that travels in `anchorCertificates` instead
+ * of `rsaRoot`, and `marks` the extensions the generator reads back out of the
+ * certificates: [position in the chain, or 'anchor', the extension in DER].
+ * `absent` lists what a control must carry nowhere on its path.
+ *
+ * `survey`, all twelve: COSE.TS 0.17.0 and Styx 0376ca90 check the path the
+ * same way, so the rows are written as acceptance tests for both, and the
+ * class waits for the maintainer.
+ */
+const CONSTRAINTS = [
+    {
+        id:          'an-authority-limited-to-no-further-authority-over-the-meter',
+        chain:       () => [constrainedMeter(endEntityExtensions()),
+                            constrainedAuthority(authorityExtensions(LIMITED_TO(0)))],
+        marks:       [[1, extension(OID.basicConstraints, true, LIMITED_TO(0))]],
+        expected:    'accept',
+        constraint:  'pathLenConstraint 0 on the authority, directly over the meter',
+        description: 'The control for the row below: `rsaManufacturerCA` with a ' +
+                     'pathLenConstraint of 0, which permits no further authority below it ' +
+                     'and still the end-entity certificate: "the last certificate in the ' +
+                     'certification path is not an intermediate CA certificate" [RFC 5280, ' +
+                     'Section 4.2.1.9]. A verifier that counted the meter would refuse it.',
+    },
+    {
+        id:          'an-authority-limited-to-no-further-authority-over-another',
+        chain:       () => [constrainedMeter(endEntityExtensions(), SUB_AUTHORITY_NAME),
+                            subAuthority(),
+                            constrainedAuthority(authorityExtensions(LIMITED_TO(0)))],
+        marks:       [[2, extension(OID.basicConstraints, true, LIMITED_TO(0))]],
+        expected:    'reject',
+        reason:      'the authority permits no further authority below it, and the path ' +
+                     'has one',
+        constraint:  'pathLenConstraint 0 on the authority, over a second authority',
+        description: 'The same authority over a second one, `RSA Meter Sub CA`, which ' +
+                     'issued the meter. "A pathLenConstraint of zero indicates that no ' +
+                     'non-self-issued intermediate CA certificates may follow in a valid ' +
+                     'certification path" [RFC 5280, Section 4.2.1.9]; the path validation ' +
+                     'algorithm stops at the second authority with max_path_length at zero ' +
+                     '[Section 6.1.4 (l)].',
+    },
+    {
+        id:          'another-authority-under-an-unlimited-one',
+        chain:       () => [constrainedMeter(endEntityExtensions(), SUB_AUTHORITY_NAME),
+                            subAuthority(),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [],
+        absent:      [extension(OID.basicConstraints, true, LIMITED_TO(0))],
+        expected:    'accept',
+        constraint:  'no pathLenConstraint, over a second authority',
+        description: 'The control for the row above: the path of three certificates under ' +
+                     'an authority as the corpus writes it, with no pathLenConstraint. It ' +
+                     'says that the second authority chains, so that the row above is ' +
+                     'refused for the constraint and not for the path.',
+    },
+    {
+        id:          'an-anchor-limited-to-no-further-authority',
+        chain:       () => [constrainedMeter(endEntityExtensions()),
+                            constrainedAuthority(authorityExtensions())],
+        anchor:      () => constrainedRoot(authorityExtensions(LIMITED_TO(0))),
+        marks:       [['anchor', extension(OID.basicConstraints, true, LIMITED_TO(0))]],
+        expected:    'accept',
+        constraint:  'pathLenConstraint 0 on the trust anchor, over the authority',
+        description: 'The corpus\'s chain under `rsaRoot` issued again with a ' +
+                     'pathLenConstraint of 0, carried in `anchorCertificates`. RFC 5280 ' +
+                     'does not process the trust anchor: the path starts below it, and ' +
+                     'max_path_length begins at the length of the path [Section 6.1.2 (k)], ' +
+                     'so as RFC 5280 reads, this chain is valid. RFC 5937 lets a relying ' +
+                     'party enforce the constraints an anchor carries, and both ' +
+                     'implementations do: their path includes the anchor, and its ' +
+                     'pathLenConstraint and nameConstraints apply. `expected` is RFC 5280\'s ' +
+                     'answer; which answer the suite wants is the maintainer\'s call.',
+    },
+    {
+        id:          'a-meter-the-authority-excludes-by-name',
+        chain:       () => [constrainedMeter(endEntityExtensions()),
+                            constrainedAuthority(authorityExtensions(AUTHORITY,
+                                extension(OID.nameConstraints, true, nameConstraints('excluded', METER_NAME))))],
+        marks:       [[1, extension(OID.nameConstraints, true, nameConstraints('excluded', METER_NAME))]],
+        expected:    'reject',
+        reason:      'the authority excludes the meter\'s subject by name',
+        constraint:  'nameConstraints on the authority, excluding the meter\'s subject',
+        description: 'The authority carries name constraints, critical as RFC 5280 requires, ' +
+                     'with the meter\'s own subject as an excluded directoryName subtree. ' +
+                     '"Any name matching a restriction in the excludedSubtrees field is ' +
+                     'invalid regardless of information appearing in the permittedSubtrees" ' +
+                     '[RFC 5280, Section 4.2.1.10].',
+    },
+    {
+        id:          'a-meter-outside-the-names-the-authority-permits',
+        chain:       () => [constrainedMeter(endEntityExtensions()),
+                            constrainedAuthority(authorityExtensions(AUTHORITY,
+                                extension(OID.nameConstraints, true,
+                                          nameConstraints('permitted', commonNameOf('Another Meter')))))],
+        marks:       [[1, extension(OID.nameConstraints, true,
+                                    nameConstraints('permitted', commonNameOf('Another Meter')))]],
+        expected:    'reject',
+        reason:      'the authority permits only names below CN=Another Meter, and the ' +
+                     'meter\'s subject is not one',
+        constraint:  'nameConstraints on the authority, permitting a name the meter does not have',
+        description: 'The authority permits the directoryName subtree `CN=Another Meter` ' +
+                     'and nothing else, and the meter\'s subject is `CN=Meter ' +
+                     '1ISA0000000047`. The usual way an authority is confined to a ' +
+                     'namespace, and the meter is outside it [RFC 5280, Section 4.2.1.10].',
+    },
+    {
+        id:          'a-meter-within-the-names-the-authority-permits',
+        chain:       () => [constrainedMeter(endEntityExtensions()),
+                            constrainedAuthority(authorityExtensions(AUTHORITY,
+                                extension(OID.nameConstraints, true, nameConstraints('permitted', METER_NAME))))],
+        marks:       [[1, extension(OID.nameConstraints, true, nameConstraints('permitted', METER_NAME))]],
+        expected:    'accept',
+        constraint:  'nameConstraints on the authority, permitting the meter\'s subject',
+        description: 'The control for the two rows above: the authority permits the ' +
+                     'meter\'s own subject. It says that name constraints written this way ' +
+                     'are read, so that the two rows above are refused for the names and not ' +
+                     'for the extension.',
+    },
+    {
+        id:          'a-meter-for-tls-client-authentication-only',
+        chain:       () => [constrainedMeter(endEntityExtensions(
+                                extension(OID.extendedKeyUsage, false, extendedKeyUsage(OID.clientAuth)))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, extension(OID.extendedKeyUsage, false, extendedKeyUsage(OID.clientAuth))]],
+        expected:    'reject',
+        reason:      'the meter\'s key is certified for TLS client authentication only, and ' +
+                     'signing a meter reading is not that',
+        constraint:  'extendedKeyUsage on the meter: id-kp-clientAuth',
+        description: 'The meter certificate carries an extendedKeyUsage of ' +
+                     'id-kp-clientAuth alone, not critical. "If the extension is present, ' +
+                     'then the certificate MUST only be used for one of the purposes ' +
+                     'indicated" [RFC 5280, Section 4.2.1.12]. The suite asks for no purpose, ' +
+                     'and both implementations refuse a certificate that restricts its ' +
+                     'purpose unless the caller names one.',
+    },
+    {
+        id:          'a-meter-for-any-purpose',
+        chain:       () => [constrainedMeter(endEntityExtensions(
+                                extension(OID.extendedKeyUsage, false, extendedKeyUsage(OID.anyExtendedKeyUsage)))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, extension(OID.extendedKeyUsage, false, extendedKeyUsage(OID.anyExtendedKeyUsage))]],
+        expected:    'accept',
+        constraint:  'extendedKeyUsage on the meter: anyExtendedKeyUsage',
+        description: 'The control for the row above: the same extension naming ' +
+                     'anyExtendedKeyUsage, which restricts nothing [RFC 5280, Section ' +
+                     '4.2.1.12].',
+    },
+    {
+        id:          'a-meter-with-a-critical-extension-nobody-knows',
+        chain:       () => [constrainedMeter(endEntityExtensions(unknownExtension(true))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, unknownExtension(true)]],
+        expected:    'reject',
+        reason:      'the meter certificate carries a critical extension no verifier can ' +
+                     'recognise',
+        constraint:  'a critical extension under 1.3.6.1.4.1.32473 on the meter',
+        description: 'The meter certificate carries an extension under the private ' +
+                     'enterprise number RFC 5612 reserves for documentation, marked critical. ' +
+                     '"A certificate-using system MUST reject the certificate if it ' +
+                     'encounters a critical extension it does not recognize" [RFC 5280, ' +
+                     'Section 4.2].',
+    },
+    {
+        id:          'a-meter-with-the-same-extension-not-critical',
+        chain:       () => [constrainedMeter(endEntityExtensions(unknownExtension(false))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, unknownExtension(false)]],
+        expected:    'accept',
+        constraint:  'the same extension on the meter, not critical',
+        description: 'The control for the row above and the one below: the same extension ' +
+                     'without the critical flag, which "MAY be ignored if it is not ' +
+                     'recognized" [RFC 5280, Section 4.2].',
+    },
+    {
+        id:          'an-authority-with-a-critical-extension-nobody-knows',
+        chain:       () => [constrainedMeter(endEntityExtensions()),
+                            constrainedAuthority(authorityExtensions(AUTHORITY, unknownExtension(true)))],
+        marks:       [[1, unknownExtension(true)]],
+        expected:    'reject',
+        reason:      'the authority\'s certificate carries a critical extension no verifier ' +
+                     'can recognise',
+        constraint:  'a critical extension under 1.3.6.1.4.1.32473 on the authority',
+        description: 'The same critical extension on `rsaManufacturerCA` instead: the rule ' +
+                     'of RFC 5280 Section 4.2 holds for every certificate of the path, not ' +
+                     'only for the one whose key signed the message.',
+    },
+];
+
+
 const cases = [
 
     ...LABELS.map(entry => ({
@@ -2363,6 +2752,27 @@ const cases = [
         der:           true,
         authority:     `${entry.anchor ? 'a trust anchor' : 'an authority'} whose key is ` +
                        `${entry.authority}, over a certificate signed with ${entry.signature}`,
+        computedBy:    'tools/X509Cases',
+        description:   entry.description,
+    })),
+
+    ...CONSTRAINTS.map(entry => ({
+        id:            entry.id,
+        // Every row is a survey: see CONSTRAINTS above.
+        class:         'survey',
+        message:       upper(sign1({
+                           payload:    source.payload,
+                           chain:      entry.chain(),
+                           signingKey: rsaKey,
+                           algorithm:  RS256,
+                       })),
+        trustAnchors:  entry.anchor ? [] : ['rsaRoot'],
+        ...(entry.anchor ? { anchorCertificates: [upper(entry.anchor())] } : {}),
+        expected:      entry.expected,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+        certificates:  entry.chain().length,
+        der:           true,
+        constraint:    entry.constraint,
         computedBy:    'tools/X509Cases',
         description:   entry.description,
     })),
@@ -2578,6 +2988,56 @@ for (const entry of cases) {
 
     }
 
+    // The eighth family: the message carries the chain its row builds, the
+    // anchor travels where the row says, and every extension the row is about
+    // is read back out of the certificate that is to carry it - once, and in
+    // no other certificate of the path.
+    const constrained = CONSTRAINTS.find(candidate => candidate.id === entry.id);
+
+    if (constrained !== undefined) {
+
+        const expected = constrained.chain();
+
+        if (chain === null ||
+            chain.length !== expected.length ||
+            chain.some((certificate, at) => upper(certificate) !== upper(expected[at])))
+            throw new Error(`${entry.id} does not carry the chain its case claims`);
+
+        const anchors = entry.anchorCertificates ?? [];
+        const anchor  = constrained.anchor ? constrained.anchor() : null;
+
+        if (anchor
+                ? anchors.length !== 1 || anchors[0] !== upper(anchor) || entry.trustAnchors.length !== 0
+                : anchors.length !== 0 || entry.trustAnchors.join() !== 'rsaRoot')
+            throw new Error(`${entry.id} does not carry the anchor its case claims`);
+
+        const path = [...chain, ...(anchor ? [anchor] : [hex(corpus.certificates.rsaRoot)])];
+
+        for (const [position, mark] of constrained.marks) {
+            const holder = position === 'anchor' ? path.length - 1 : position;
+            path.forEach((certificate, at) => {
+                const count = upper(certificate).split(upper(mark)).length - 1;
+                if (count !== (at === holder ? 1 : 0))
+                    throw new Error(`${entry.id} carries the extension it is about ${String(count)} ` +
+                                    `times in certificate ${String(at)} of its path`);
+            });
+        }
+
+        // And a control's: the restriction its neighbour is about is nowhere.
+        for (const mark of constrained.absent ?? [])
+            if (path.some(certificate => upper(certificate).includes(upper(mark))))
+                throw new Error(`${entry.id} carries the restriction its control must not`);
+
+        if (!upper(chain[0]).includes(upper(hex(rsaKey.n))))
+            throw new Error(`${entry.id} does not certify the key its message is signed with`);
+
+        if (thumbprint !== null || criticalIn(message) !== null)
+            throw new Error(`${entry.id} carries a thumbprint or a crit, which this family does not`);
+
+        continue;
+
+    }
+
     if (chain === null || chain.length !== 2)
         throw new Error(`${entry.id} does not carry a chain of two certificates`);
 
@@ -2726,7 +3186,10 @@ writeFileSync(join(root, 'vectors', 'cose-x509-messages.json'),
                                'reader in its own words, survey where the two disagree), and an ' +
                                'authority or a trust anchor whose key is id-RSASSA-PSS over a ' +
                                'certificate it signed, which has to be issued again under the ' +
-                               'root (§28, normative). A row may carry `anchorCertificates`, ' +
+                               'root (§28, normative), and a certificate on the path that ' +
+                               'restricts the path: a pathLenConstraint, name constraints, an ' +
+                               'extendedKeyUsage, or a critical extension nobody recognises (§33, ' +
+                               'survey). A row may carry `anchorCertificates`, ' +
                                'trust anchors that are not in the corpus, as DER in hex. ' +
                                'Generated by tools/X509Cases from the noble primitives and the ' +
                                'RSA written out in it; the chain, the signing key and the ' +
@@ -2749,7 +3212,7 @@ for (const entry of cases)
                 `${entry.thumbprintAlgorithm !== undefined
                        ? `x5t ${entry.thumbprintAlgorithm}`
                        : entry.encoding ?? entry.headers ?? entry.parameters ?? entry.keyType ??
-                         entry.authority}` +
+                         entry.authority ?? entry.constraint}` +
                 `${entry.thumbprintOver !== undefined
                        ? `, x5t over ${entry.thumbprintOver}`
                        : ''}`);
