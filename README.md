@@ -226,6 +226,14 @@ Replay uses the original run metadata and current judgement code. It rejects
 changed inputs, mismatched feeds and mixed recordings. Regenerate pre-v1
 results with a fresh run.
 
+The hashes cover the exact bytes on disk, including line endings. CI sets
+`core.autocrlf=input` for Git in both jobs, including submodule checkout.
+For a new local checkout that can replay these artifacts on Windows, use
+`git -c core.autocrlf=input clone --recurse-submodules <repository-url>`.
+Use the same `-c core.autocrlf=input` option on later Git checkout and
+submodule update commands. A text editor converting LF to CRLF will also
+invalidate the corresponding hash.
+
 ### Runner protocol v1
 
 The driver invokes each adapter with

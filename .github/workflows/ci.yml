@@ -51,6 +51,12 @@ jobs:
             leg: debian-13-container
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
+    # Hash the same bytes on both platforms, including the specification
+    # submodule. Keep this setting local to the job and its Git children.
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: input
     steps:
 
       # The bare debian:13 container needs git BEFORE the checkout even runs:
