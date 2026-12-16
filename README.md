@@ -93,12 +93,12 @@ npm test -- --profile mcbor
 
 ### Implementation coverage
 
-| Profile | Styx (C#) | TypeScript | Python | Rust | DER reader |
+| Profile | .NET | TypeScript | Python | Rust | DER reader |
 |---|---|---|---|---|---|
-| `mcbor` | All cases | All cases and ASCII output | All cases | All cases | — |
-| `json` | All cases | All cases | All cases | All cases | — |
-| `cose` | All cases | COSE.TS | — | COSE.RS | — |
-| `x509` | All cases | COSE.TS | — | COSE.RS | Certificate framing only |
+| `mcbor` | MetrologicalCBOR.NET | All cases and ASCII output | All cases | All cases | — |
+| `json` | MetrologicalCBOR.NET | All cases | All cases | All cases | — |
+| `cose` | COSE.NET | COSE.TS | — | COSE.RS | — |
+| `x509` | COSE.NET | COSE.TS | — | COSE.RS | Certificate framing only |
 
 The first two profiles exchange text and JSON in all twelve directions.
 Shared verdicts compare the four writers directly as well as checking
@@ -405,7 +405,7 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 | Directory | Contents |
 |---|---|
-| [libs](.gitmodules) | Seven pinned repositories, including the specification, mCBOR libraries, `COSE.TS` and `COSE.RS` |
+| [libs](.gitmodules) | Eight pinned repositories: specification, `MetrologicalCBOR.{NET,TS,PY,RS}` and `COSE.{NET,TS,RS}` |
 | [vectors](vectors/) | Additional measurement, JSON, robustness, COSE and X.509 cases |
 | [regressions](regressions/) | Reproducible differential inputs and expected results |
 | [runners](runners/) | C#, TypeScript, Python and Rust adapters |

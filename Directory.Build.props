@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Ensure COSE.NET inside MCBORConformanceTests builds against the top-level
+         libs/MetrologicalCBOR.NET submodule so CI and Nightly stay in lockstep. -->
+    <MetrologicalCBORProject>$(MSBuildThisFileDirectory)libs\MetrologicalCBOR.NET\MetrologicalCBOR\MetrologicalCBOR.csproj</MetrologicalCBORProject>
+  </PropertyGroup>
+</Project>

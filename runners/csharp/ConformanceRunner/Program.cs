@@ -17,7 +17,8 @@ using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Math;
 using Org.BouncyCastle.X509;
 
-using org.GraphDefined.Vanaheimr.Illias;
+using org.GraphDefined.Vanaheimr.MetrologicalCBOR;
+using org.GraphDefined.Vanaheimr.COSE;
 
 // Keep process-wide private registrations out of default-registry recordings.
 if (args is ["--private-units"])
@@ -165,7 +166,7 @@ var document = new JsonObject {
     ["protocolVersion"] = protocolVersion,
     ["inputSha256"]     = inputHashes,
     ["runner"]         = "csharp",
-    ["implementation"] = "Vanaheimr Styx",
+    ["implementation"] = "Vanaheimr MetrologicalCBOR.NET + COSE.NET",
     ["runtime"]        = Environment.Version.ToString(),
     ["version"]        = typeof(CBORValue).Assembly.GetName().Version?.ToString() ?? "unknown",
     ["results"]        = results

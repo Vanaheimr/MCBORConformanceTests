@@ -9,7 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\libs\Styx\Styx\Styx.csproj" />
+    <ProjectReference Include="..\..\libs\MetrologicalCBOR.NET\MetrologicalCBOR\MetrologicalCBOR.csproj" />
+    <ProjectReference Include="..\..\libs\COSE.NET\COSE\COSE.csproj" />
   </ItemGroup>
 
 </Project>

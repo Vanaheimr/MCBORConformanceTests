@@ -123,6 +123,11 @@ jobs:
         working-directory: libs/COSE.RS
         run: cargo test --release
 
+      - name: Test the .NET Metrological CBOR and COSE implementations
+        run: |
+          dotnet test libs/MetrologicalCBOR.NET/MetrologicalCBORTests/MetrologicalCBORTests.csproj --configuration Release
+          dotnet test libs/COSE.NET/COSETests/COSETests.csproj --configuration Release
+
       - name: Run the conformance suite
         timeout-minutes: 30
         run: npm test

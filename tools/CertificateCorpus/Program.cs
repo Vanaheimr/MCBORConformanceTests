@@ -42,7 +42,8 @@ using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Security;
 using Org.BouncyCastle.X509;
 
-using org.GraphDefined.Vanaheimr.Illias;
+using org.GraphDefined.Vanaheimr.MetrologicalCBOR;
+using org.GraphDefined.Vanaheimr.COSE;
 
 
 // ------------------------------------------------------------------ setup ---
@@ -104,7 +105,17 @@ AsymmetricCipherKeyPair EllipticCurveKey(String CurveName, String D)
 
     var privateKey = new ECPrivateKeyParameters(new BigInteger(D, 16), domain);
 
-    return new AsymmetricCipherKeyPair(Crypto.CalculatePublicKey(privateKey), privateKey);
+    var publicKey  = new ECPublicKeyParameters(
+                         "ECDSA",
+                         privateKey.Parameters.Curve.DecodePoint(
+                             privateKey.Parameters.G.Multiply(
+                                 new BigInteger(privateKey.D.ToByteArray())
+                             ).GetEncoded()
+                         ),
+                         privateKey.Parameters
+                     );
+
+    return new AsymmetricCipherKeyPair(publicKey, privateKey);
 
 }
 
