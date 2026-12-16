@@ -376,8 +376,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('says which answer each implementation gave, because the difference is worth');
         lines.push('knowing even though neither is wrong.');
         lines.push('');
-        lines.push('| Case | Expected | C# | TS | Rust | Bytes agree |');
-        lines.push('|---|---|---|---|---|---|');
+        lines.push('| Case | Expected | C# | TS | Python | Rust | Bytes agree |');
+        lines.push('|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-crit']) {
 
@@ -385,6 +385,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
                                                 (v.check === 'refuses' || v.check === 'honours'));
             const cs     = own.find(v => v.impl === 'csharp');
             const tsv    = own.find(v => v.impl === 'typescript');
+            const pyv    = own.find(v => v.impl === 'python');
             const rsv    = own.find(v => v.impl === 'rust');
             const agreed = verdicts.find(v => v.caseId === testCase.id && v.check === 'agree on the message');
             const mark   = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
@@ -396,7 +397,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
             };
 
             lines.push(`| ${testCase.id} | ${testCase.expected} | ${mark(cs)}${how(csharp)} | ` +
-                       `${mark(tsv)}${how(ts)} | ${mark(rsv)}${how(rust)} | ${mark(agreed)} |`);
+                       `${mark(tsv)}${how(ts)} | ${mark(pyv)}${how(python)} | ${mark(rsv)}${how(rust)} | ${mark(agreed)} |`);
 
         }
 
@@ -418,8 +419,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('encodings that are not DER are in cose-x509-messages below, written by a third');
         lines.push('encoder (tools/X509Cases) rather than by this corpus.');
         lines.push('');
-        lines.push('| Case | Expected | Bytes agree | C# | TS | Rust | Cross-validate |');
-        lines.push('|---|---|---|---|---|---|---|');
+        lines.push('| Case | Expected | Bytes agree | C# | TS | Python | Rust | Cross-validate |');
+        lines.push('|---|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-x509']) {
 
@@ -431,7 +432,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
 
             lines.push(`| ${testCase.id} | ${testCase.expected} | ` +
                        `${agreed.filter(v => v.pass).length}/${agreed.length} | ` +
-                       `${mark(validate('csharp'))} | ${mark(validate('typescript'))} | ${mark(validate('rust'))} | ` +
+                       `${mark(validate('csharp'))} | ${mark(validate('typescript'))} | ${mark(validate('python'))} | ${mark(validate('rust'))} | ` +
                        `${cross.filter(v => v.pass).length}/${cross.length} |`);
 
         }
@@ -473,8 +474,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('emphasised below whichever class it belongs to; for a survey row that is the');
         lines.push('only place it shows, since it fails nothing.');
         lines.push('');
-        lines.push('| Case | Class | Expected | What it carries | Third reader | C# | TS | Rust | Verdicts |');
-        lines.push('|---|---|---|---|---|---|---|---|---|');
+        lines.push('| Case | Class | Expected | What it carries | Third reader | C# | TS | Python | Rust | Verdicts |');
+        lines.push('|---|---|---|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-x509-messages']) {
 
@@ -504,7 +505,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
                                  : mark(onDer.verified ? 'DER' : 'not DER', onDer.verified === testCase.der);
 
             lines.push(`| ${testCase.id} | ${testCase.class ?? 'normative'} | ${testCase.expected} | ` +
-                       `${carries} | ${third} | ${cell('csharp', csharp)} | ${cell('typescript', ts)} | ${cell('rust', rust)} | ` +
+                       `${carries} | ${third} | ${cell('csharp', csharp)} | ${cell('typescript', ts)} | ${cell('python', python)} | ${cell('rust', rust)} | ` +
                        `${agreed === undefined ? '—' : mark(agreed.pass ? 'agree' : 'differ', agreed.pass)} |`);
 
         }

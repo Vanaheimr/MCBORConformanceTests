@@ -81,10 +81,9 @@ test('gate rejects lost evidence, unknown sections and new or changed observatio
 test('certificate evidence requires all crypto libraries and a separate DER verdict for every message', () => {
     const suite = 'cose-x509-messages';
     const rows = verdicts => matrix({ verdicts, vectors: { [suite]: [{ id: 'm' }] }, metadata, sources, mapping }).rows.at(-1);
-    const v = ['csharp', 'typescript', 'rust', 'arbiter'].map(impl => ({ impl, suite, caseId: 'm', outcome: 'pass', check: 'ok' }));
+    const v = ['csharp', 'typescript', 'python', 'rust', 'arbiter'].map(impl => ({ impl, suite, caseId: 'm', outcome: 'pass', check: 'ok' }));
     assert.equal(rows(v).status, 'pass');
-    assert.equal(rows(v).cells.python, undefined);
-    assert.equal(rows(v.slice(0, 3)).status, 'gap');
+    assert.equal(rows(v.slice(0, 4)).status, 'gap');
     assert.equal(rows([...v, { ...v[1], outcome: 'fail' }]).status, 'fail');
     assert.equal(rows(v.map(x => ({ ...x, outcome: 'info' }))).status, 'survey');
 });

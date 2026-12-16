@@ -30,3 +30,7 @@
 	path = libs/COSE.NET
 	url = https://github.com/Vanaheimr/COSE.NET.git
 	branch = master
+[submodule "libs/COSE.PY"]
+	path = libs/COSE.PY
+	url = https://github.com/Vanaheimr/COSE.PY.git
+	branch = master

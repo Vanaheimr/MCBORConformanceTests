@@ -22,6 +22,7 @@ export function evaluate(inputs) {
     const impls = [['csharp', csharp], ['typescript', ts]];
     const cryptoImpls = [
         ...impls,
+        ...(inputs.python ? [['python', inputs.python]] : []),
         ...(inputs.rust ? [['rust', inputs.rust]] : []),
     ];
     const readers = [

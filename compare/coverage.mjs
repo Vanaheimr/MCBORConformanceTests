@@ -101,7 +101,7 @@ export function matrix({ vectors, verdicts, metadata, sources, mapping = section
     for (const suite of [...groups.cose, ...groups.x509]) {
         if (!Object.hasOwn(vectors, suite)) continue;
         const [rfc, number, title] = cryptoTopics[suite];
-        const peers = ['csharp', 'typescript', 'rust'];
+        const peers = ['csharp', 'typescript', 'python', 'rust'];
         if (suite === 'cose-x509-messages') peers.push('arbiter');
         const evidence = verdicts.filter(v => v.suite === suite && peers.includes(v.impl))
             .map(({ suite, caseId, check, impl, outcome }) => ({ suite, caseId, check, impl, outcome }));

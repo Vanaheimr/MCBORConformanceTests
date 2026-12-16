@@ -3,13 +3,14 @@
 [![CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml)
 
-The suite checks [Styx (C#)](https://github.com/Vanaheimr/Styx),
+The suite checks [MetrologicalCBOR.NET (C#)](https://github.com/Vanaheimr/MetrologicalCBOR.NET),
 [TypeScript](https://github.com/Vanaheimr/MetrologicalCBOR.TS),
 [Python](https://github.com/Vanaheimr/MetrologicalCBOR.PY) and
 [Rust](https://github.com/Vanaheimr/MetrologicalCBOR.RS) against the
 [same measurement specification](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)
-for CBOR tag 44252. It also tests how Styx,
-[COSE.TS](https://github.com/Vanaheimr/COSE.TS) and
+for CBOR tag 44252. It also tests how [COSE.NET](https://github.com/Vanaheimr/COSE.NET),
+[COSE.TS](https://github.com/Vanaheimr/COSE.TS),
+[COSE.PY](https://github.com/Vanaheimr/COSE.PY) and
 [COSE.RS](https://github.com/Vanaheimr/COSE.RS) sign, encrypt, authenticate and
 verify each other's messages and X.509 certificate chains.
 
@@ -97,10 +98,10 @@ npm test -- --profile mcbor
 |---|---|---|---|---|---|
 | `mcbor` | MetrologicalCBOR.NET | All cases and ASCII output | All cases | All cases | — |
 | `json` | MetrologicalCBOR.NET | All cases | All cases | All cases | — |
-| `cose` | COSE.NET | COSE.TS | — | COSE.RS | — |
-| `x509` | COSE.NET | COSE.TS | — | COSE.RS | Certificate framing only |
+| `cose` | COSE.NET | COSE.TS | COSE.PY | COSE.RS | — |
+| `x509` | COSE.NET | COSE.TS | COSE.PY | COSE.RS | Certificate framing only |
 
-The first two profiles exchange text and JSON in all twelve directions.
+All four profiles exchange outputs in all twelve directions across C#, TypeScript, Python and Rust.
 Shared verdicts compare the four writers directly as well as checking
 each one against the vectors. A shared mistake still fails the vector.
 
