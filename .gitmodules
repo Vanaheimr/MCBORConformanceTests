@@ -22,3 +22,7 @@
 	path = libs/MetrologicalCBOR.RS
 	url = https://github.com/Vanaheimr/MetrologicalCBOR.RS.git
 	branch = main
+[submodule "libs/COSE.RS"]
+	path = libs/COSE.RS
+	url = https://github.com/Vanaheimr/COSE.RS.git
+	branch = main

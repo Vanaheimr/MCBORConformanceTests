@@ -20,6 +20,10 @@ export function evaluate(inputs) {
     const judgeFor = key => (...args) => judge(...args, key.split(':')[0]);
 
     const impls = [['csharp', csharp], ['typescript', ts]];
+    const cryptoImpls = [
+        ...impls,
+        ...(inputs.rust ? [['rust', inputs.rust]] : []),
+    ];
     const readers = [
         ...impls,
         ...(inputs.python ? [['python', inputs.python]] : []),
@@ -45,7 +49,7 @@ export function evaluate(inputs) {
     const arbiterDisagreements = [];
     const suites = { mcbor, json, cose, x509 };
     for (const name of profiles)
-        suites[name]({ ...inputs, impls: name === 'mcbor' || name === 'json' ? readers : impls,
+        suites[name]({ ...inputs, impls: name === 'mcbor' || name === 'json' ? readers : cryptoImpls,
                       exchanges, judge, judgeFor, arbiterDisagreements });
 
     // --- cross-implementation agreement on every shared check ---
@@ -53,7 +57,7 @@ export function evaluate(inputs) {
     const divergences = [];
 
     for (const key of Object.keys(csharp.results)) {
-        const relevant = key.startsWith('cose-') ? impls : readers;
+        const relevant = key.startsWith('cose-') ? cryptoImpls : readers;
         const cases = relevant.map(([, result]) => result.results[key]);
         const names = new Set(cases.flatMap(item => Object.keys(item ?? {})));
         for (const check of names) {

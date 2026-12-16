@@ -150,7 +150,7 @@ export const recording = object('protocolVersion inputSha256 runner implementati
     protocolVersion: { const: protocolVersion }, inputSha256: list(sha256, 1),
     runner: { enum: ['csharp', 'typescript', 'python', 'rust', 'arbiter'] }, implementation: name, version: name, runtime: name, results: map(map(check)),
 });
-const impl = { enum: ['csharp', 'typescript', 'python', 'rust', 'arbiter', 'csharp↔typescript', 'csharp↔typescript↔python', 'csharp↔typescript↔python↔rust'] };
+const impl = { enum: ['csharp', 'typescript', 'python', 'rust', 'arbiter', 'csharp↔typescript', 'csharp↔typescript↔rust', 'csharp↔typescript↔python', 'csharp↔typescript↔python↔rust'] };
 export const manifest = object('protocolVersion profile repositories runtime inputs recordings', {
     protocolVersion: { const: protocolVersion }, profile: { enum: ['all', 'mcbor', 'json', 'cose', 'x509'] },
     repositories: map(object('commit dirty', {

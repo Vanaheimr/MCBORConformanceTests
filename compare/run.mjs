@@ -41,10 +41,10 @@ function run(impl, suites, paths, suffix = '') {
 
 const csharp = run('csharp', vectors, Object.values(files));
 const ts = run('typescript', vectors, Object.values(files));
+const rust = run('rust', vectors, Object.values(files));
 const readingNames = Object.keys(vectors).filter(name => !name.startsWith('cose-'));
 const readings = Object.fromEntries(readingNames.map(name => [name, vectors[name]]));
 const python = readingNames.length ? run('python', readings, readingNames.map(name => files[name])) : undefined;
-const rust = readingNames.length ? run('rust', readings, readingNames.map(name => files[name])) : undefined;
 const arbiterSuite = 'cose-x509-messages';
 let arbiter;
 if (profiles.includes('x509')) {
@@ -90,7 +90,8 @@ for (const source of allReaders) {
     for (const target of allReaders) {
         if (source === target) continue;
         if ((source === csharp && target === ts) || (source === ts && target === csharp)) continue;
-        const result = cross(target.runner, source, readings, '-from-' + source.runner);
+        const selected = (source === python || target === python) ? readings : vectors;
+        const result = cross(target.runner, source, selected, '-from-' + source.runner);
         extraExchanges.push([source.runner, source, target.runner, result]);
     }
 }

@@ -105,9 +105,13 @@ jobs:
         working-directory: libs/COSE.TS
         run: npm ci
 
-      - name: Test the COSE implementation against the published vectors
+      - name: Test the TypeScript COSE implementation against the published vectors
         working-directory: libs/COSE.TS
         run: npm test
+
+      - name: Test the Rust COSE implementation
+        working-directory: libs/COSE.RS
+        run: cargo test --release
 
       - name: Run the conformance suite
         id: suite

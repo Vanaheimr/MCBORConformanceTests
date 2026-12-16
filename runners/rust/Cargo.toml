@@ -1,0 +1,17 @@
+[package]
+name = "rust-conformance-runner"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "cose-conformance"
+path = "src/main.rs"
+
+[dependencies]
+metrological-cbor = { path = "../../libs/MetrologicalCBOR.RS" }
+vanaheimr-cose = { path = "../../libs/COSE.RS" }
+serde_json = "1"
+
+[patch."https://github.com/Vanaheimr/MetrologicalCBOR.RS.git"]
+metrological-cbor = { path = "../../libs/MetrologicalCBOR.RS" }

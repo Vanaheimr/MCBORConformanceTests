@@ -10,12 +10,25 @@ export function rustBinary(root) {
                 process.platform === 'win32' ? 'mcbor-conformance.exe' : 'mcbor-conformance');
 }
 
+export function rustCoseBinary(root) {
+    return join(root, 'runners', 'rust', 'target', 'release',
+                process.platform === 'win32' ? 'cose-conformance.exe' : 'cose-conformance');
+}
+
 let rustBuilt = false;
 export function ensureRustBinary(root, offline = false) {
     if (rustBuilt && existsSync(rustBinary(root))) return;
     execFileSync('cargo', ['build', '--release', '--manifest-path', 'libs/MetrologicalCBOR.RS/Cargo.toml',
                            ...(offline ? ['--offline'] : [])], { cwd: root, stdio: 'inherit' });
     rustBuilt = true;
+}
+
+let rustCoseBuilt = false;
+export function ensureRustCoseBinary(root, offline = false) {
+    if (rustCoseBuilt && existsSync(rustCoseBinary(root))) return;
+    execFileSync('cargo', ['build', '--release', '--manifest-path', 'runners/rust/Cargo.toml',
+                           ...(offline ? ['--offline'] : [])], { cwd: root, stdio: 'inherit' });
+    rustCoseBuilt = true;
 }
 
 export function execute(root, impl, output, files, { profiles, offline, benchmark = false, peakFile }) {
@@ -28,8 +41,12 @@ export function execute(root, impl, output, files, { profiles, offline, benchmar
         return;
     }
     if (impl === 'rust') {
-        const bin = rustBinary(root);
-        if (!benchmark || !existsSync(bin)) ensureRustBinary(root, offline);
+        const crypto = profiles.includes('cose') || profiles.includes('x509');
+        const bin = crypto ? rustCoseBinary(root) : rustBinary(root);
+        if (!benchmark || !existsSync(bin)) {
+            if (crypto) ensureRustCoseBinary(root, offline);
+            else ensureRustBinary(root, offline);
+        }
         execFileSync(bin, args, { cwd: root, stdio, env });
         return;
     }

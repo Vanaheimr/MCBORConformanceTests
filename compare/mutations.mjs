@@ -82,7 +82,9 @@ const observations = [
     ['incorrect-mac', 'ts', 'cose-mac0:mac0-hmac256-256', 'tag', { hex: '00' }],
     ['incorrect-ciphertext', 'csharp', 'cose-encrypt:encrypt0-a128gcm', 'ciphertext', { hex: '00' }],
     ['accept-invalid-signature', 'ts', 'cose-sign1-messages:ed25519-the-neutral-element-written-as-p-plus-one', 'verify', { verified: true }],
+    ['rust-accept-invalid-signature', 'rust', 'cose-sign1-messages:ed25519-the-neutral-element-written-as-p-plus-one', 'verify', { verified: true }],
     ['accept-invalid-chain', 'csharp', 'cose-x509-messages:thumbprint-labelled-with-a-signature-algorithm', 'validate', { verified: true }],
+    ['rust-accept-invalid-chain', 'rust', 'cose-x509-messages:thumbprint-labelled-with-a-signature-algorithm', 'validate', { verified: true }],
     ['wrong-der-count', 'arbiter', 'cose-x509-messages:thumbprint-labelled-with-sha-256', 'der', { certificates: 3 }],
 ];
 

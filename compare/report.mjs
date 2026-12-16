@@ -227,22 +227,21 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('for ECDSA, nothing at all to arrange for EdDSA, and the zero-randomness variant of');
         lines.push('FIPS 204 for ML-DSA.');
         lines.push('');
-        lines.push('| Case | Shape | Algorithm | Bytes agree | C#→TS | TS→C# |');
-        lines.push('|---|---|---|---|---|---|');
+        lines.push('| Case | Shape | Algorithm | Bytes agree | Cross-verify |');
+        lines.push('|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-sign']) {
 
             const own       = coseVerdicts.filter(v => v.caseId === testCase.id);
             const agreed    = own.filter(v => v.check.startsWith('agree'));
-            const toTS      = own.find(v => v.check === 'cross-verify csharp→typescript');
-            const toCSharp  = own.find(v => v.check === 'cross-verify typescript→csharp');
-            const mark      = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
+            const cross     = own.filter(v => v.check.startsWith('cross-verify'));
             const algorithm = testCase.algorithm2 !== undefined
                                   ? `${testCase.algorithm} + ${testCase.algorithm2}`
                                   : testCase.algorithm;
 
             lines.push(`| ${testCase.id} | ${testCase.shape} | ${algorithm} | ` +
-                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ${mark(toTS)} | ${mark(toCSharp)} |`);
+                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ` +
+                       `${cross.filter(v => v.pass).length}/${cross.length} |`);
 
         }
 
@@ -261,21 +260,20 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('a tag is evidence: whoever can verify one can produce one, which is why the');
         lines.push('metrological record is signed and a MAC belongs on the link beneath it.');
         lines.push('');
-        lines.push('| Case | Algorithm | Tag | Bytes agree | C#→TS | TS→C# |');
-        lines.push('|---|---|---|---|---|---|');
+        lines.push('| Case | Algorithm | Tag | Bytes agree | Cross-verify |');
+        lines.push('|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-mac0']) {
 
             const own      = verdicts.filter(v => v.caseId === testCase.id && v.klass === 'normative');
             const agreed   = own.filter(v => v.check.startsWith('agree'));
-            const toTS     = own.find(v => v.check === 'cross-verify csharp→typescript');
-            const toCSharp = own.find(v => v.check === 'cross-verify typescript→csharp');
-            const mark     = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
+            const cross    = own.filter(v => v.check.startsWith('cross-verify'));
             const tag      = csharp.results[`cose-mac0:${testCase.id}`]?.tag?.hex;
 
             lines.push(`| ${testCase.id} | ${testCase.algorithm} | ` +
                        `${tag === undefined ? '—' : `${String(tag.length / 2)} bytes`} | ` +
-                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ${mark(toTS)} | ${mark(toCSharp)} |`);
+                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ` +
+                       `${cross.filter(v => v.pass).length}/${cross.length} |`);
 
         }
 
@@ -298,8 +296,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('could have produced it. That is why the metrological record is signed, and why a');
         lines.push('signed payload inside an encrypted envelope is how one gets both.');
         lines.push('');
-        lines.push('| Case | Shape | Algorithm | Recipients | Published | Bytes agree | C#→TS | TS→C# |');
-        lines.push('|---|---|---|---|---|---|---|---|');
+        lines.push('| Case | Shape | Algorithm | Recipients | Published | Bytes agree | Cross-open |');
+        lines.push('|---|---|---|---|---|---|---|');
 
         const encryptPublished = new Set(ENCRYPT_PUBLISHED.map(([, , what]) => what));
 
@@ -308,15 +306,14 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
             const own       = verdicts.filter(v => v.caseId === testCase.id && v.klass === 'normative');
             const agreed    = own.filter(v => v.check.startsWith('agree'));
             const published = own.filter(v => encryptPublished.has(v.check));
-            const toTS    = own.find(v => v.check === 'cross-open csharp→typescript');
-            const toCS    = own.find(v => v.check === 'cross-open typescript→csharp');
-            const mark    = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
+            const cross     = own.filter(v => v.check.startsWith('cross-open'));
 
             const recipients = (testCase.recipients ?? []).map(each => each.algorithm).join(' + ') || '—';
 
             lines.push(`| ${testCase.id} | ${testCase.shape} | ${testCase.algorithm} | ${recipients} | ` +
                        `${published.length === 0 ? '—' : `${published.filter(v => v.pass).length}/${published.length}`} | ` +
-                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ${mark(toTS)} | ${mark(toCS)} |`);
+                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ` +
+                       `${cross.filter(v => v.pass).length}/${cross.length} |`);
 
         }
 
@@ -337,31 +334,30 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('implementation declined, on its own, a message built to open for one that skipped');
         lines.push('the check.');
         lines.push('');
-        lines.push('| Case | Shape | Algorithm | Recipients | Published | Bytes agree | C#→TS | TS→C# |');
-        lines.push('|---|---|---|---|---|---|---|---|');
+        lines.push('| Case | Shape | Algorithm | Recipients | Published | Bytes agree | Cross-open |');
+        lines.push('|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-ecdh']) {
 
             const own        = verdicts.filter(v => v.caseId === testCase.id && v.klass === 'normative');
-            const mark       = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
             const recipients = (testCase.recipients ?? []).map(each => `${each.algorithm} (${each.curve})`).join(' + ');
 
             if (testCase.expected === 'reject') {
                 const refused = own.filter(v => v.check === 'refuses');
                 lines.push(`| ${testCase.id} | must refuse | ${testCase.algorithm} | ${recipients} | — | — | ` +
-                           `refused by ${refused.filter(v => v.pass).length}/${refused.length} | |`);
+                           `refused by ${refused.filter(v => v.pass).length}/${refused.length} |`);
                 continue;
             }
 
             const agreed    = own.filter(v => v.check.startsWith('agree'));
             const published = own.filter(v => v.check.includes('working group published') || v.check.includes(' computed by '));
             const computed  = testCase.computedBy !== undefined ? ' computed' : '';
-            const toTS      = own.find(v => v.check === 'cross-open csharp→typescript');
-            const toCS      = own.find(v => v.check === 'cross-open typescript→csharp');
+            const cross     = own.filter(v => v.check.startsWith('cross-open'));
 
             lines.push(`| ${testCase.id} | ${testCase.shape} | ${testCase.algorithm} | ${recipients} | ` +
                        `${published.length === 0 ? '—' : `${published.filter(v => v.pass).length}/${published.length}${computed}`} | ` +
-                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ${mark(toTS)} | ${mark(toCS)} |`);
+                       `${agreed.filter(v => v.pass).length}/${agreed.length} | ` +
+                       `${cross.filter(v => v.pass).length}/${cross.length} |`);
 
         }
 
@@ -380,8 +376,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('says which answer each implementation gave, because the difference is worth');
         lines.push('knowing even though neither is wrong.');
         lines.push('');
-        lines.push('| Case | Expected | C# | TS | Bytes agree |');
-        lines.push('|---|---|---|---|---|');
+        lines.push('| Case | Expected | C# | TS | Rust | Bytes agree |');
+        lines.push('|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-crit']) {
 
@@ -389,16 +385,18 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
                                                 (v.check === 'refuses' || v.check === 'honours'));
             const cs     = own.find(v => v.impl === 'csharp');
             const tsv    = own.find(v => v.impl === 'typescript');
+            const rsv    = own.find(v => v.impl === 'rust');
             const agreed = verdicts.find(v => v.caseId === testCase.id && v.check === 'agree on the message');
             const mark   = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
 
-            const how = implName => {
-                const built = checkOf(implName === 'csharp' ? csharp : ts, `cose-crit:${testCase.id}`, 'message');
+            const how = (recording) => {
+                if (!recording) return '';
+                const built = checkOf(recording, `cose-crit:${testCase.id}`, 'message');
                 return rejected(built, 'sign') ? ' *(signer)*' : '';
             };
 
-            lines.push(`| ${testCase.id} | ${testCase.expected} | ${mark(cs)}${how('csharp')} | ` +
-                       `${mark(tsv)}${how('typescript')} | ${mark(agreed)} |`);
+            lines.push(`| ${testCase.id} | ${testCase.expected} | ${mark(cs)}${how(csharp)} | ` +
+                       `${mark(tsv)}${how(ts)} | ${mark(rsv)}${how(rust)} | ${mark(agreed)} |`);
 
         }
 
@@ -420,21 +418,21 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('encodings that are not DER are in cose-x509-messages below, written by a third');
         lines.push('encoder (tools/X509Cases) rather than by this corpus.');
         lines.push('');
-        lines.push('| Case | Expected | Bytes agree | C# | TS | C#→TS | TS→C# |');
+        lines.push('| Case | Expected | Bytes agree | C# | TS | Rust | Cross-validate |');
         lines.push('|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-x509']) {
 
             const own      = verdicts.filter(v => v.caseId === testCase.id && v.klass === 'normative');
             const agreed   = own.filter(v => v.check.startsWith('agree'));
+            const cross    = own.filter(v => v.check.startsWith('cross-validate'));
             const mark     = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
             const validate = impl => own.find(v => v.impl === impl && v.check.startsWith('validate'));
-            const cross    = to   => own.find(v => v.check === `cross-validate ${to === 'csharp' ? 'typescript' : 'csharp'}→${to}`);
 
             lines.push(`| ${testCase.id} | ${testCase.expected} | ` +
                        `${agreed.filter(v => v.pass).length}/${agreed.length} | ` +
-                       `${mark(validate('csharp'))} | ${mark(validate('typescript'))} | ` +
-                       `${mark(cross('typescript'))} | ${mark(cross('csharp'))} |`);
+                       `${mark(validate('csharp'))} | ${mark(validate('typescript'))} | ${mark(validate('rust'))} | ` +
+                       `${cross.filter(v => v.pass).length}/${cross.length} |`);
 
         }
 
@@ -475,8 +473,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('emphasised below whichever class it belongs to; for a survey row that is the');
         lines.push('only place it shows, since it fails nothing.');
         lines.push('');
-        lines.push('| Case | Class | Expected | What it carries | Third reader | C# | TS | Verdicts |');
-        lines.push('|---|---|---|---|---|---|---|---|');
+        lines.push('| Case | Class | Expected | What it carries | Third reader | C# | TS | Rust | Verdicts |');
+        lines.push('|---|---|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cose-x509-messages']) {
 
@@ -485,6 +483,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
             const agreed   = own.find(v => v.check.startsWith('agree'));
             const mark     = (word, pass) => pass ? word : `**${word}**`;
             const cell     = (impl, results) => {
+                if (!results) return '—';
                 const v = own.find(x => x.impl === impl && x.check.startsWith('validate'));
                 return v === undefined ? '—' : mark(verdictOf(checkOf(results, key, 'validate')), v.pass);
             };
@@ -505,7 +504,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
                                  : mark(onDer.verified ? 'DER' : 'not DER', onDer.verified === testCase.der);
 
             lines.push(`| ${testCase.id} | ${testCase.class ?? 'normative'} | ${testCase.expected} | ` +
-                       `${carries} | ${third} | ${cell('csharp', csharp)} | ${cell('typescript', ts)} | ` +
+                       `${carries} | ${third} | ${cell('csharp', csharp)} | ${cell('typescript', ts)} | ${cell('rust', rust)} | ` +
                        `${agreed === undefined ? '—' : mark(agreed.pass ? 'agree' : 'differ', agreed.pass)} |`);
 
         }

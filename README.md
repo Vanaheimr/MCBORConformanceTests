@@ -8,8 +8,10 @@ The suite checks [Styx (C#)](https://github.com/Vanaheimr/Styx),
 [Python](https://github.com/Vanaheimr/MetrologicalCBOR.PY) and
 [Rust](https://github.com/Vanaheimr/MetrologicalCBOR.RS) against the
 [same measurement specification](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)
-for CBOR tag 44252. It also tests how Styx and
-[COSE.TS](https://github.com/Vanaheimr/COSE.TS) sign and verify each other's messages.
+for CBOR tag 44252. It also tests how Styx,
+[COSE.TS](https://github.com/Vanaheimr/COSE.TS) and
+[COSE.RS](https://github.com/Vanaheimr/COSE.RS) sign, encrypt, authenticate and
+verify each other's messages and X.509 certificate chains.
 
 [Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
 
@@ -34,8 +36,8 @@ for details on document conversion, signature algorithms and certificates.
 ## Running
 
 Prerequisites: .NET SDK 11, Node.js ≥ 20, Python ≥ 3.10 (`python` on Windows,
-`python3` elsewhere), Rust ≥ 1.75 (`rustc` and `cargo`) and one-time network access for
-NuGet restore and npm dependencies. Install the schema validator at the
+`python3` elsewhere), Rust ≥ 1.85 (`rustc` and `cargo`) and one-time network access for
+NuGet restore, Cargo crates and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
 
 ```
@@ -95,8 +97,8 @@ npm test -- --profile mcbor
 |---|---|---|---|---|---|
 | `mcbor` | All cases | All cases and ASCII output | All cases | All cases | — |
 | `json` | All cases | All cases | All cases | All cases | — |
-| `cose` | All cases | COSE.TS | — | — | — |
-| `x509` | All cases | COSE.TS | — | — | Certificate framing only |
+| `cose` | All cases | COSE.TS | — | COSE.RS | — |
+| `x509` | All cases | COSE.TS | — | COSE.RS | Certificate framing only |
 
 The first two profiles exchange text and JSON in all twelve directions.
 Shared verdicts compare the four writers directly as well as checking
