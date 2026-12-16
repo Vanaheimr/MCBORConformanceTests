@@ -379,21 +379,41 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 - `results/report.md` — summary, normative failures, cross-implementation
   divergences, survey observations.
+- `results/report.html` — self-contained interactive HTML report with suite,
+  implementation, outcome and full-text filtering plus clickable vector details.
+- `results/junit.xml` — JUnit XML export for CI clients (normative checks per
+  suite; survey observations isolated in a non-failing `surveys` testsuite).
 - [FINDINGS.md](FINDINGS.md) — the curated outcome: what interoperates, what
   each specification question was decided as, and what the cross-signing work
   surfaced that no single implementation could have.
+
+## Versioned vector bundles and Runner SDK
+
+- **Versioned test vectors**: `npm run vectors:bundle` packages all specification
+  annex vectors and local vectors into `results/vectors-bundle/` with a
+  deterministic `manifest.json` (recording specification/conformance commits and
+  per-file SHA-256 hashes) and `SHA256SUMS`. Run `npm run vectors:verify` to
+  verify bundle integrity.
+- **Runner SDK**: see [docs/runner-sdk.md](docs/runner-sdk.md) and the sample
+  Protocol v1 adapter in [examples/runner-sdk/sample-runner.mjs](examples/runner-sdk/sample-runner.mjs)
+  to connect a new language implementation.
+- **Generated mutations**: `npm run mutation:generated` systematically mutates
+  operators across `compare/` modules in an isolated copy and reports surviving
+  mutants in `results/mutations/generated-summary.md`.
 
 ## Layout
 
 | Directory | Contents |
 |---|---|
-| [libs](.gitmodules) | Six pinned repositories, including the specification and its test annex |
+| [libs](.gitmodules) | Seven pinned repositories, including the specification, mCBOR libraries, `COSE.TS` and `COSE.RS` |
 | [vectors](vectors/) | Additional measurement, JSON, robustness, COSE and X.509 cases |
 | [regressions](regressions/) | Reproducible differential inputs and expected results |
-| [runners](runners/) | C#, TypeScript and Python adapters |
-| [compare](compare/) | Validation, cross-feeds, comparison, reporting and mutation tests |
+| [runners](runners/) | C#, TypeScript, Python and Rust adapters |
+| [examples](examples/) | Protocol v1 Runner SDK sample adapter |
+| [docs](docs/) | Interoperability guide, Runner SDK and historical findings |
+| [compare](compare/) | Validation, cross-feeds, comparison, reporting, bundling and mutation tests |
 | [tools](tools/) | Certificate and key agreement vector generators and the independent DER reader |
-| `results/` | Generated reports, recordings, benchmarks and mutation evidence |
+| `results/` | Generated reports (Markdown, HTML, JUnit XML), recordings, vector bundles, benchmarks and mutation evidence |
 
 ## Specification status
 

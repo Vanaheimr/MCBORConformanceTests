@@ -52,7 +52,10 @@ jobs:
       # REST fallback silently cannot fetch the submodules this is all about.
       - name: Install prerequisites (Debian container)
         if: runner.os == 'Linux'
-        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3 rustc cargo
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc git libc6-dev libicu76 libssl3t64 libstdc++6 tzdata python3
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - uses: actions/checkout@v7
         with:
@@ -125,6 +128,13 @@ jobs:
         timeout-minutes: 5
         run: npm run mutation
 
+      - name: Build and verify the versioned test vector bundle
+        run: npm run vectors:bundle && npm run vectors:verify
+
+      - name: Run generated mutation sampling on compare/
+        timeout-minutes: 10
+        run: npm run mutation:generated -- --limit 40
+
       - name: Measure runtime and peak working set
         run: npm run benchmark
 
@@ -166,6 +176,9 @@ jobs:
           fi
           if [ -f results/mutations/summary.md ]; then
             cat results/mutations/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f results/mutations/generated-summary.md ]; then
+            cat results/mutations/generated-summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f results/differential/run/summary.md ]; then
             cat results/differential/run/summary.md >> "$GITHUB_STEP_SUMMARY"

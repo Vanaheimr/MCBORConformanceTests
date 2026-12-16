@@ -11,6 +11,8 @@ import * as schemas from './schemas.mjs';
 import { evaluate } from './judge.mjs';
 import { evaluateGates } from './gates.mjs';
 import { renderReport } from './report.mjs';
+import { renderHtmlReport } from './html-report.mjs';
+import { renderJunitXml } from './junit.mjs';
 import { buildCoverage, coverageInputs, renderCoverage } from './coverage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -113,6 +115,8 @@ writeFileSync(join(dir, 'coverage.json'), JSON.stringify(coverage, null, 2));
 console.log('Specification coverage:', coverage.totals);
 if (!skipRun) writeFileSync(manifestFile, JSON.stringify(metadata, null, 2));
 writeFileSync(join(dir, 'report.md'), markdown);
+writeFileSync(join(dir, 'report.html'), renderHtmlReport(context, report, coverage));
+writeFileSync(join(dir, 'junit.xml'), renderJunitXml(report));
 writeFileSync(join(dir, 'verdicts.json'), JSON.stringify(report, null, 2));
 
 for (const [impl, counts] of Object.entries(perImpl))
@@ -120,6 +124,8 @@ for (const [impl, counts] of Object.entries(perImpl))
 console.log('cross-implementation divergences: ' + report.divergences.length);
 if (arbiter) console.log('messages verified against what a third reader refuses: ' + report.arbiterDisagreements.length);
 console.log('report: ' + join(dir, 'report.md'));
+console.log('html:   ' + join(dir, 'report.html'));
+console.log('junit:  ' + join(dir, 'junit.xml'));
 process.exitCode = failures.length || errors.length ? 1 : 0;
 
 if (config.mutations && process.exitCode === 0) {
