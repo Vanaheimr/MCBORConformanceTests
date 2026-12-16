@@ -1,7 +1,7 @@
 import { rejected } from '../outcomes.mjs';
 import { oracle, reductions } from './readings.mjs';
 
-export const readers = ['csharp', 'typescript', 'python'];
+export const readers = ['csharp', 'typescript', 'python', 'rust'];
 
 export function vectorsFor(inputs) {
     const suites = { values: [], documents: [], 'json-to-cbor': [], 'values-invalid': [], 'json-escapes': [], 'cbor-robustness': [] };

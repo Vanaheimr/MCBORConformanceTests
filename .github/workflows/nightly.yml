@@ -52,7 +52,7 @@ jobs:
       # REST fallback silently cannot fetch the submodules this is all about.
       - name: Install prerequisites (Debian container)
         if: runner.os == 'Linux'
-        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3 rustc cargo
 
       - uses: actions/checkout@v7
         with:
@@ -71,10 +71,10 @@ jobs:
       # What makes this the drift detector: every submodule moves from the
       # pinned commit to its current master before the suite runs. Nothing is
       # committed — the point is the verdict, not a bump.
-      - name: Advance every submodule to its latest master
+      - name: Advance every submodule to its latest branch head
         shell: bash
         run: |
-          git submodule foreach 'git fetch origin master && git checkout FETCH_HEAD'
+          git submodule foreach 'branch=$(git config -f "$toplevel/.gitmodules" "submodule.$name.branch" || echo master); git fetch origin "$branch" && git checkout FETCH_HEAD'
           git submodule status
 
       - uses: actions/setup-dotnet@v6

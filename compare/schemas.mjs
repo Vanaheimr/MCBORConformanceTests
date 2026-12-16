@@ -148,9 +148,9 @@ export const protocolVersion = 1;
 const sha256 = { type: 'string', pattern: '^[a-f0-9]{64}$' };
 export const recording = object('protocolVersion inputSha256 runner implementation version results', {
     protocolVersion: { const: protocolVersion }, inputSha256: list(sha256, 1),
-    runner: { enum: ['csharp', 'typescript', 'python', 'arbiter'] }, implementation: name, version: name, runtime: name, results: map(map(check)),
+    runner: { enum: ['csharp', 'typescript', 'python', 'rust', 'arbiter'] }, implementation: name, version: name, runtime: name, results: map(map(check)),
 });
-const impl = { enum: ['csharp', 'typescript', 'python', 'arbiter', 'csharp↔typescript', 'csharp↔typescript↔python'] };
+const impl = { enum: ['csharp', 'typescript', 'python', 'rust', 'arbiter', 'csharp↔typescript', 'csharp↔typescript↔python', 'csharp↔typescript↔python↔rust'] };
 export const manifest = object('protocolVersion profile repositories runtime inputs recordings', {
     protocolVersion: { const: protocolVersion }, profile: { enum: ['all', 'mcbor', 'json', 'cose', 'x509'] },
     repositories: map(object('commit dirty', {
@@ -166,7 +166,7 @@ export const report = object('metadata verdicts divergences arbiterDisagreements
         caseId: name, suite: name, check: name, impl, klass, outcome: { enum: ['pass', 'fail', 'info'] }, pass: bool, detail: string,
     }), 1),
     divergences: list(object('key check csharp typescript', {
-        key: name, check: name, csharp: string, typescript: string, python: string, tsAscii: string,
+        key: name, check: name, csharp: string, typescript: string, python: string, rust: string, tsAscii: string,
     })),
     arbiterDisagreements: list(object('key impl detail', { key: name, impl, detail: string })),
 });

@@ -71,7 +71,7 @@ test('a shared mistake, wrong rejection phase and adapter crash all fail distinc
         if (reader === 'csharp') rows['json-to-cbor:r0'] = { runner: { status: 'error' } };
     });
     assert.deepEqual(errors.map(e => e.signature), [
-        'values/format/csharp:ok/typescript:ok/python:ok',
+        'values/format/csharp:ok/typescript:ok/python:ok/rust:ok',
         'json-to-cbor/toCbor/csharp:runner-error',
         'values-invalid-short/decode/python:rejected',
     ]);

@@ -101,8 +101,8 @@ test('a third implementation disagreeing alone fails a shared check and appears 
 });
 
 test('runner benchmarks rotate starts, retain samples and reject incorrect outputs', () => {
-    const runners = ['csharp', 'typescript', 'python'];
-    assert.deepEqual([0, 1, 2].map(n => sampleOrder(runners, n)[0]), runners);
+    const runners = ['csharp', 'typescript', 'python', 'rust'];
+    assert.deepEqual([0, 1, 2, 3].map(n => sampleOrder(runners, n)[0]), runners);
     const times = [2, 1, 3];
     assert.deepEqual(statistics(times, 4), { medianMs: 2, p95Ms: 3, casesPerSecond: 2000, samplesMs: [2, 1, 3] });
     assert.throws(() => statistics([NaN], 1), RangeError);

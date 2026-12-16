@@ -3,7 +3,7 @@ import { rejected, verdictOf } from './outcomes.mjs';
 import { ENCRYPT_PUBLISHED } from './suites/cose.mjs';
 import { metadataLines } from './metadata.mjs';
 
-export function renderReport({ profiles, vectors, csharp, ts, python, arbiter }, { verdicts, divergences, arbiterDisagreements, metadata }, coverage) {
+export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbiter }, { verdicts, divergences, arbiterDisagreements, metadata }, coverage) {
     const failures = verdicts.filter(v => v.outcome === 'fail');
     const surveys  = verdicts.filter(v => v.outcome === 'info');
 
@@ -24,6 +24,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
     implementation('C# implementation', csharp, '.NET');
     implementation('TypeScript implementation', ts, 'Node');
     implementation('Python implementation', python, 'Python');
+    implementation('Rust implementation', rust, 'rustc');
     implementation('Third reader for certificate DER', arbiter, '.NET');
     lines.push('- Vector suites: ' + Object.entries(vectors).map(([name, cases]) => name + ' (' + cases.length + ')').join(', '));
     lines.push(...metadataLines(metadata));
@@ -55,13 +56,13 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('');
         lines.push('Checks where the implementations, run with their defaults, behave differently.');
         lines.push('');
-        lines.push('| Case | Check | C# | TypeScript | Python |');
-        lines.push('|---|---|---|---|---|');
+        lines.push('| Case | Check | C# | TypeScript | Python | Rust |');
+        lines.push('|---|---|---|---|---|---|');
         for (const d of divergences) {
             const tsText = d.tsAscii !== undefined && d.tsAscii !== 'not recorded'
                                ? `${d.typescript} (ascii: ${d.tsAscii})`
                                : d.typescript;
-            lines.push(`| ${d.key} | ${d.check} | ${d.csharp.replace(/\|/g, '\\|')} | ${tsText.replace(/\|/g, '\\|')} | ${(d.python ?? '—').replaceAll('|', '\\|')} |`);
+            lines.push(`| ${d.key} | ${d.check} | ${d.csharp.replace(/\|/g, '\\|')} | ${tsText.replace(/\|/g, '\\|')} | ${(d.python ?? '—').replaceAll('|', '\\|')} | ${(d.rust ?? '—').replaceAll('|', '\\|')} |`);
         }
         lines.push('');
     }
@@ -82,8 +83,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('as the base, is non-normative advice that would ignore every tag number; the');
         lines.push('vector descriptions say which rows depart from it.');
         lines.push('');
-        lines.push('| Case | C# | TS | Python | Agree |');
-        lines.push('|---|---|---|---|---|');
+        lines.push('| Case | C# | TS | Python | Rust | Agree |');
+        lines.push('|---|---|---|---|---|---|');
 
         for (const testCase of vectors['json-tags']) {
             const own  = verdicts.filter(v => v.caseId === testCase.id &&
@@ -92,7 +93,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
             const tsv  = own.find(v => v.impl === 'typescript');
             const agr  = verdicts.find(v => v.caseId === testCase.id && v.check === 'agree on the JSON');
             const mark = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
-            lines.push(`| ${testCase.id} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(agr)} |`);
+            lines.push(`| ${testCase.id} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(own.find(v => v.impl === 'rust'))} | ${mark(agr)} |`);
         }
 
         lines.push('');
@@ -111,8 +112,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('implementation reads its own output back and reads the other writers’ output,');
         lines.push('which is what the cross-feed of phase two establishes.');
         lines.push('');
-        lines.push('| Case | Direction | C# | TS | Python | Agree |');
-        lines.push('|---|---|---|---|---|---|');
+        lines.push('| Case | Direction | C# | TS | Python | Rust | Agree |');
+        lines.push('|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['json-escapes']) {
 
@@ -142,7 +143,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
                              ? (testCase.expect === 'reject' ? 'read, refuse' : 'read')
                              : 'write';
 
-            lines.push(`| ${testCase.id}${testCase.class === "survey" ? " *(survey)*" : ""} | ${what} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${agreed} |`);
+            lines.push(`| ${testCase.id}${testCase.class === "survey" ? " *(survey)*" : ""} | ${what} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(own.find(v => v.impl === 'rust'))} | ${agreed} |`);
 
         }
 
@@ -164,8 +165,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('the encoding of a value *is* a function of the value — so a difference here would');
         lines.push('be a defect, not a preference.');
         lines.push('');
-        lines.push('| Case | Annex case | C# | TS | Python | Agree |');
-        lines.push('|---|---|---|---|---|---|');
+        lines.push('| Case | Annex case | C# | TS | Python | Rust | Agree |');
+        lines.push('|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['default-encoding']) {
             const own  = verdicts.filter(v => v.caseId === testCase.id &&
@@ -174,7 +175,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
             const tsv  = own.find(v => v.impl === 'typescript');
             const agr  = verdicts.find(v => v.caseId === testCase.id && v.check === 'agree on the default encoding');
             const mark = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
-            lines.push(`| ${testCase.id} | ${testCase.source} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(agr)} |`);
+            lines.push(`| ${testCase.id} | ${testCase.source} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(own.find(v => v.impl === 'rust'))} | ${mark(agr)} |`);
         }
 
         lines.push('');
@@ -192,8 +193,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
         lines.push('Where both read the bytes, the report also compares *what they read*: two decoders');
         lines.push('can accept one string and disagree about what it says.');
         lines.push('');
-        lines.push('| Case | Expected | C# | TS | Python | Agree |');
-        lines.push('|---|---|---|---|---|---|');
+        lines.push('| Case | Expected | C# | TS | Python | Rust | Agree |');
+        lines.push('|---|---|---|---|---|---|---|');
 
         for (const testCase of vectors['cbor-robustness']) {
 
@@ -206,7 +207,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, arbiter },
             const mark   = v => v === undefined ? '—' : v.pass ? 'yes' : '**NO**';
             const label  = testCase.class === 'survey' ? `${testCase.id} *(survey)*` : testCase.id;
 
-            lines.push(`| ${label} | ${testCase.expect} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(agreed)} |`);
+            lines.push(`| ${label} | ${testCase.expect} | ${mark(cs)} | ${mark(tsv)} | ${mark(own.find(v => v.impl === 'python'))} | ${mark(own.find(v => v.impl === 'rust'))} | ${mark(agreed)} |`);
 
         }
 

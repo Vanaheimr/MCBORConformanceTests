@@ -4,8 +4,9 @@
 [![Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml)
 
 The suite checks [Styx (C#)](https://github.com/Vanaheimr/Styx),
-[TypeScript](https://github.com/Vanaheimr/MetrologicalCBOR.TS) and
-[Python](https://github.com/Vanaheimr/MetrologicalCBOR.PY) against the
+[TypeScript](https://github.com/Vanaheimr/MetrologicalCBOR.TS),
+[Python](https://github.com/Vanaheimr/MetrologicalCBOR.PY) and
+[Rust](https://github.com/Vanaheimr/MetrologicalCBOR.RS) against the
 [same measurement specification](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/MetrologicalCBOR)
 for CBOR tag 44252. It also tests how Styx and
 [COSE.TS](https://github.com/Vanaheimr/COSE.TS) sign and verify each other's messages.
@@ -33,7 +34,7 @@ for details on document conversion, signature algorithms and certificates.
 ## Running
 
 Prerequisites: .NET SDK 11, Node.js ≥ 20, Python ≥ 3.10 (`python` on Windows,
-`python3` elsewhere) and one-time network access for
+`python3` elsewhere), Rust ≥ 1.75 (`rustc` and `cargo`) and one-time network access for
 NuGet restore and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
 
@@ -90,15 +91,15 @@ npm test -- --profile mcbor
 
 ### Implementation coverage
 
-| Profile | Styx (C#) | TypeScript | Python | DER reader |
-|---|---|---|---|---|
-| `mcbor` | All cases | All cases and ASCII output | All cases | — |
-| `json` | All cases | All cases | All cases | — |
-| `cose` | All cases | COSE.TS | — | — |
-| `x509` | All cases | COSE.TS | — | Certificate framing only |
+| Profile | Styx (C#) | TypeScript | Python | Rust | DER reader |
+|---|---|---|---|---|---|
+| `mcbor` | All cases | All cases and ASCII output | All cases | All cases | — |
+| `json` | All cases | All cases | All cases | All cases | — |
+| `cose` | All cases | COSE.TS | — | — | — |
+| `x509` | All cases | COSE.TS | — | — | Certificate framing only |
 
-The first two profiles exchange text and JSON in all six directions.
-Shared verdicts compare the three writers directly as well as checking
+The first two profiles exchange text and JSON in all twelve directions.
+Shared verdicts compare the four writers directly as well as checking
 each one against the vectors. A shared mistake still fails the vector.
 
 [Coverage factors](vectors/coverage-factors.json) exercise the implicit
@@ -211,7 +212,7 @@ A `rejected` check gives the failing operation in `phase` and a diagnostic.
 An `error` indicates an unexpected failure. The driver validates the version,
 input order and completeness before using a recording.
 
-### Three-way differential tests
+### Four-way differential tests
 
 `npm test` runs the [regression corpus](regressions/) and 128 generated
 readings after the conformance suite. CI uses seed 44252. Nightly runs
@@ -231,7 +232,7 @@ and scale, coverage factor and distribution. The generator computes reference
 bytes and text independently using BigInt. The scope is the shared measurement
 and JSON subset. COSE and X.509 have their own conformance profiles.
 
-Each reading produces nineteen comparisons across C#, TypeScript and Python.
+Each reading produces nineteen comparisons across C#, TypeScript, Python and Rust.
 They cover decoding, formatting, parsing canonical and supplied text, binary
 re-encoding, JSON array output, JSON round trips, JSON input, truncated CBOR
 and invalid uncertainty statements. Additional probes wrap a reading in an
@@ -384,7 +385,7 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 | Directory | Contents |
 |---|---|
-| [libs](.gitmodules) | Five pinned repositories, including the specification and its test annex |
+| [libs](.gitmodules) | Six pinned repositories, including the specification and its test annex |
 | [vectors](vectors/) | Additional measurement, JSON, robustness, COSE and X.509 cases |
 | [regressions](regressions/) | Reproducible differential inputs and expected results |
 | [runners](runners/) | C#, TypeScript and Python adapters |
@@ -401,4 +402,4 @@ records the decisions behind the conversion rules and signature checks.
 
 ## License
 
-[Apache License 2.0](LICENSE), matching all three mCBOR implementations.
+[Apache License 2.0](LICENSE), matching all four mCBOR implementations.

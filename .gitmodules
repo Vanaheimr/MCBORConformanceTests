@@ -18,3 +18,7 @@
 	path = libs/MetrologicalCBOR.PY
 	url = https://github.com/Vanaheimr/MetrologicalCBOR.PY.git
 	branch = master
+[submodule "libs/MetrologicalCBOR.RS"]
+	path = libs/MetrologicalCBOR.RS
+	url = https://github.com/Vanaheimr/MetrologicalCBOR.RS.git
+	branch = main

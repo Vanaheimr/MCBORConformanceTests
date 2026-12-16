@@ -27,5 +27,5 @@
 |---|---|
 | P0 | [Explicit coverage factors and byte preservation](FINDINGS.md#current-decisions) |
 | P1 | [Divergence and coverage checks, registry and resource limits](README.md#regression-policy) |
-| P2 | [Differential tests](README.md#three-way-differential-tests), [benchmarks](README.md#benchmarks), [coverage](README.md#specification-coverage), [runtime and pin checks](README.md#continuous-integration) |
+| P2 | [Differential tests](README.md#four-way-differential-tests), [benchmarks](README.md#benchmarks), [coverage](README.md#specification-coverage), [runtime and pin checks](README.md#continuous-integration) |
 | P3.7 | [Mutation testing](README.md#mutation-testing) across comparison code and recorded observations |

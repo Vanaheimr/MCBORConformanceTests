@@ -24,7 +24,7 @@ function repository(cwd) {
 
 export function captureMetadata(root, profile, inputs) {
     const repositories = { conformance: repository(root) };
-    for (const name of ['specification', 'Styx', 'MetrologicalCBOR.TS', 'MetrologicalCBOR.PY', 'COSE.TS'])
+    for (const name of ['specification', 'Styx', 'MetrologicalCBOR.TS', 'MetrologicalCBOR.PY', 'MetrologicalCBOR.RS', 'COSE.TS'])
         repositories[name] = repository(join(root, 'libs', name));
     return {
         protocolVersion, profile, repositories, inputs,

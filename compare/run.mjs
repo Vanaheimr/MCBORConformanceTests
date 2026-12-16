@@ -44,6 +44,7 @@ const ts = run('typescript', vectors, Object.values(files));
 const readingNames = Object.keys(vectors).filter(name => !name.startsWith('cose-'));
 const readings = Object.fromEntries(readingNames.map(name => [name, vectors[name]]));
 const python = readingNames.length ? run('python', readings, readingNames.map(name => files[name])) : undefined;
+const rust = readingNames.length ? run('rust', readings, readingNames.map(name => files[name])) : undefined;
 const arbiterSuite = 'cose-x509-messages';
 let arbiter;
 if (profiles.includes('x509')) {
@@ -84,19 +85,20 @@ function cross(impl, source, selected = vectors, suffix = '-cross') {
 const csharpCross = cross('csharp', ts);
 const tsCross = cross('typescript', csharp);
 const extraExchanges = [];
-if (python) {
-    for (const source of [csharp, ts]) {
-        const fromPython = cross(source.runner, python, readings, '-from-python');
-        const toPython = cross('python', source, readings, '-from-' + source.runner);
-        extraExchanges.push(['python', python, source.runner, fromPython],
-                            [source.runner, source, 'python', toPython]);
+const allReaders = [csharp, ts, python, rust].filter(Boolean);
+for (const source of allReaders) {
+    for (const target of allReaders) {
+        if (source === target) continue;
+        if ((source === csharp && target === ts) || (source === ts && target === csharp)) continue;
+        const result = cross(target.runner, source, readings, '-from-' + source.runner);
+        extraExchanges.push([source.runner, source, target.runner, result]);
     }
 }
 const recordingHashes = hashes(dir, recordings);
 if (skipRun) verifyReplay(metadata, profile, inputHashes, recordingHashes);
 else metadata.recordings = recordingHashes;
 
-const context = { profiles, vectors, csharp, ts, python, extraExchanges, csharpCross, tsCross, arbiter };
+const context = { profiles, vectors, csharp, ts, python, rust, extraExchanges, csharpCross, tsCross, arbiter };
 const report = { metadata, ...evaluate(context) };
 validate(schemas.report, report, 'verdicts');
 const coverage = buildCoverage(root, vectors, report);

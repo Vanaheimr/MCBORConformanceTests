@@ -14,7 +14,7 @@ const mapping = {
     text: { 2: [{ ...rule, suite: 'documents' }] },
 };
 const vectors = { values: [{ id: 'same' }], 'default-encoding': [{ id: 'same' }] };
-const readers = ['csharp', 'typescript', 'python'];
+const readers = ['csharp', 'typescript', 'python', 'rust'];
 const passes = readers.map(impl => ({ impl, suite: 'values', caseId: 'same', check: 'decode', outcome: 'pass' }));
 const run = verdicts => matrix({ verdicts, vectors, metadata, sources, mapping });
 
@@ -32,16 +32,16 @@ test('headings track source lines, skip fenced examples and reject ambiguous ref
 test('match actual per-reader evidence by suite, case and operation', () => {
     const data = run([...passes, ...passes.map(v => ({ ...v, check: 'parse "+5 A"', outcome: 'info' })),
                       { ...passes[0], suite: 'default-encoding', outcome: 'fail' },
-                      { ...passes[0], impl: 'csharp↔typescript↔python', outcome: 'fail' }]);
+                      { ...passes[0], impl: 'csharp↔typescript↔python↔rust', outcome: 'fail' }]);
     assert.deepEqual(data.rows.map(row => row.status), ['context', 'pass', 'survey', 'unmapped', 'outside']);
     assert.equal(data.totals.active, 2);
-    assert.equal(data.rows[1].evidence.length, 3);
+    assert.equal(data.rows[1].evidence.length, 4);
     assert.deepEqual(data.unlinkedVectors, ['default-encoding:same']);
     const { summary, markdown } = renderCoverage(data);
     assert.ok(summary.includes(metadata.repositories.specification.commit + '/MetrologicalCBOR/README.md#L2'));
     assert.match(markdown, /values:same/);
-    assert.equal(run(passes.slice(0, 2)).rows[1].status, 'gap');
-    assert.equal(run([...passes, { ...passes[2], outcome: 'fail' }]).rows[1].status, 'fail');
+    assert.equal(run(passes.slice(0, 3)).rows[1].status, 'gap');
+    assert.equal(run([...passes, { ...passes[3], outcome: 'fail' }]).rows[1].status, 'fail');
     assert.equal(run(passes).rows[2].status, 'gap');
 });
 
@@ -53,12 +53,13 @@ test('real judgement keeps colliding IDs separate and maps the canonical unity c
         input.vectors[suite] = vectors[suite].filter(c => c.id === 'uncertainty-full-map');
     input.vectors['coverage-factors'] = vectors['coverage-factors'].filter(c => c.id === 'factor-one-scale2');
     const empty = { results: {} };
-    const { verdicts } = evaluate({ ...input, csharp: empty, python: empty, ts: empty, tsCross: empty, csharpCross: empty });
+    const { verdicts } = evaluate({ ...input, csharp: empty, python: empty, rust: empty, ts: empty, tsCross: empty, csharpCross: empty });
     const ids = verdicts.filter(v => v.caseId === 'uncertainty-full-map');
     assert.deepEqual(new Set(ids.map(v => v.suite)), new Set(['values', 'default-encoding']));
     const data = buildCoverage(root, vectors, { verdicts, metadata });
     const row = data.rows.find(r => r.document === 'text' && r.number === '2.5');
     assert.equal(row.cells.python.status, 'fail');
+    assert.equal(row.cells.rust.status, 'fail');
     assert.ok(row.evidence.some(v => v.caseId === 'factor-one-scale2' && v.check === 'parse'));
     assert.ok(!row.evidence.some(v => v.suite === 'default-encoding'));
 });

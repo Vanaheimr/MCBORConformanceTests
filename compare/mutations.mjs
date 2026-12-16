@@ -75,6 +75,7 @@ const observations = [
     ['drop-unity', 'csharp', 'coverage-factors:factor-one-scale2', 'reencode', { hex: 'D9ACDC8405050001' }],
     ['print-unity', 'ts', 'coverage-factors:factor-one', 'format', { text: '(5 ±1) V, k=1' }],
     ['accept-float', 'python', 'values-invalid:value-float', 'decode', { status: 'ok' }],
+    ['rust-drop-scale', 'rust', 'values:spec5-04-decimal-kilowatthour', 'reencode', { hex: 'D9ACDC83C482200B0203' }],
     ['accept-bad-utf8', 'ts', 'cbor-robustness:utf8-lone-continuation', 'decode', { status: 'ok', hex: '6180' }],
     ['round-json-integer', 'python', 'json-to-cbor:integer', 'toCbor', { hex: 'A1617806' }],
     ['lose-document', 'csharp', 'documents:meter-reading-sorted', 'toJson', { json: '{}' }],

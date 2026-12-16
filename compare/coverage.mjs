@@ -4,7 +4,7 @@ import { groups } from './profiles.mjs';
 import { cryptoTopics, sections } from './sections.mjs';
 
 const documents = { tag: 'README.md', text: 'metrological-text.md' };
-const readers = ['csharp', 'typescript', 'python'];
+const readers = ['csharp', 'typescript', 'python', 'rust'];
 const suites = [...groups.mcbor, ...groups.json];
 
 export function coverageInputs(root) {
@@ -146,8 +146,8 @@ export function renderCoverage({ rows, totals: t, unlinkedVectors, profile }) {
         'Counts refer to individual reader checks. A check can support multiple sections. Observations do not establish conformance.',
         'A passing section may still contain untested requirements, for example private unit IDs or decoder resource limits.',
         'RFC rows cover selected COSE and X.509 topics. DER checks cover framing only. Generated trials are separate.', '',
-        '| Document | Section | C# | TypeScript | Python | DER |',
-        '|---|---|---|---|---|---|',
+        '| Document | Section | C# | TypeScript | Python | Rust | DER |',
+        '|---|---|---|---|---|---|---|',
     ];
     for (const row of rows) {
         if (!row.cells) continue;

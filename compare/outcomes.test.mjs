@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileHash } from './metadata.mjs';
-import { pythonCommand } from './runners.mjs';
+import { ensureRustBinary, pythonCommand, rustBinary } from './runners.mjs';
 import { agreeOnVerdict, refusedCriticalHeader, refusedOpening, rejected, verdictOf } from './outcomes.mjs';
 
 const refused = { status: 'ok', verified: false };
@@ -62,7 +62,7 @@ function generatedReadings() {
 
 // Exercise the real adapters with deliberately mislabelled and malformed
 // fixtures. Keep these out of the published conformance vectors and counts.
-for (const runner of ['csharp', 'typescript', 'python']) {
+for (const runner of ['csharp', 'typescript', 'python', 'rust']) {
     test(`${runner} distinguishes vector errors, refusals and accepted input`, t => {
         const dir = mkdtempSync(join(tmpdir(), 'mcbor-check-'));
         t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -86,6 +86,10 @@ for (const runner of ['csharp', 'typescript', 'python']) {
                                     '-c', 'Release', '--', output, input, generated]);
         else if (runner === 'python')
             execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', output, input, generated]);
+        else if (runner === 'rust') {
+            ensureRustBinary('.');
+            execFileSync(rustBinary('.'), [output, input, generated]);
+        }
         else
             execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/record.ts', output, input, generated],
                          { cwd: 'runners/typescript' });
@@ -117,16 +121,23 @@ test('independent Python unit tests', () => {
                  { cwd: 'libs/MetrologicalCBOR.PY', stdio: 'inherit' });
 });
 
+test('independent Rust unit tests', () => {
+    execFileSync('cargo', ['test', '--manifest-path', 'libs/MetrologicalCBOR.RS/Cargo.toml'],
+                 { stdio: 'inherit' });
+});
+
 test('TypeScript and Python agree on generated readings beyond the annex', () => {
     execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/interop.ts',
                                    '../python/runner.py'], { cwd: 'runners/typescript', stdio: 'inherit' });
 });
 
 test('private registry endpoints round trip identically in isolated processes', () => {
+    ensureRustBinary('.');
     const commands = [
         ['dotnet', ['runners/csharp/ConformanceRunner/bin/Release/net11.0/ConformanceRunner.dll', '--private-units']],
         [process.execPath, ['--import', 'tsx', 'private-units.ts'], 'runners/typescript'],
         [pythonCommand, ['-B', 'runners/python/private_units.py']],
+        [rustBinary('.'), ['--private-units']],
     ];
     for (const [command, args, cwd] of commands)
         assert.deepEqual(execFileSync(command, args, { cwd, encoding: 'utf8' }).trim().split(/\s+/),

@@ -102,7 +102,7 @@ if (values.promote) {
             if (seen.size === 3) break;
         }
         if (report.failures.length) process.exitCode = 1;
-        console.log(report.checks + ' properties across three readers, ' + report.failures.length + ' failures');
+        console.log(report.checks + ' properties across four readers, ' + report.failures.length + ' failures');
     } catch (error) {
         report.error = String(error);
         throw error;
@@ -110,10 +110,10 @@ if (values.promote) {
         writeFileSync(join(dir, 'report.json'), serialize(report));
         const status = report.error ? 'runner error' : report.failures.length + ' failures';
         writeFileSync(join(dir, 'summary.md'), [
-            '## Three-way differential tests', '',
+            '## Four-way differential tests', '',
             values.replay ? 'Replayed one saved reading.' :
                 report.corpus.length + ' regressions, ' + report.generated + ' generated readings, seed ' + seed + '.',
-            report.checks + ' shared checks across C#, TypeScript and Python, ' + status + '.',
+            report.checks + ' shared checks across C#, TypeScript, Python and Rust, ' + status + '.',
             ...report.examples.map(e => '- ' + e.signature + ' — ' + (e.file ?? 'batch only')),
             '',
         ].join('\n'));

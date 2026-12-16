@@ -5,6 +5,19 @@ import { protocolVersion } from './schemas.mjs';
 
 export const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
 
+export function rustBinary(root) {
+    return join(root, 'libs', 'MetrologicalCBOR.RS', 'target', 'release',
+                process.platform === 'win32' ? 'mcbor-conformance.exe' : 'mcbor-conformance');
+}
+
+let rustBuilt = false;
+export function ensureRustBinary(root, offline = false) {
+    if (rustBuilt && existsSync(rustBinary(root))) return;
+    execFileSync('cargo', ['build', '--release', '--manifest-path', 'libs/MetrologicalCBOR.RS/Cargo.toml',
+                           ...(offline ? ['--offline'] : [])], { cwd: root, stdio: 'inherit' });
+    rustBuilt = true;
+}
+
 export function execute(root, impl, output, files, { profiles, offline, benchmark = false, peakFile }) {
     const env = peakFile ? { ...process.env, MCBOR_PEAK_FILE: peakFile } : process.env;
     const args = ['--protocol', String(protocolVersion), output, ...files];
@@ -12,6 +25,12 @@ export function execute(root, impl, output, files, { profiles, offline, benchmar
     if (!benchmark) console.log(impl + ': ' + files.length + ' suites -> ' + output);
     if (impl === 'python') {
         execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', ...args], { cwd: root, stdio, env });
+        return;
+    }
+    if (impl === 'rust') {
+        const bin = rustBinary(root);
+        if (!benchmark || !existsSync(bin)) ensureRustBinary(root, offline);
+        execFileSync(bin, args, { cwd: root, stdio, env });
         return;
     }
     if (impl !== 'typescript') {

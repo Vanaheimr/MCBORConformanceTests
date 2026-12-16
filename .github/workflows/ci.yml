@@ -70,7 +70,7 @@ jobs:
       # verified on Debian 13 (trixie).
       - name: Install prerequisites (Debian container)
         if: matrix.container
-        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata python3 rustc cargo
 
       - uses: actions/checkout@v7
         with:

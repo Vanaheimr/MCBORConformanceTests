@@ -20,7 +20,11 @@ export function evaluate(inputs) {
     const judgeFor = key => (...args) => judge(...args, key.split(':')[0]);
 
     const impls = [['csharp', csharp], ['typescript', ts]];
-    const readers = inputs.python ? [...impls, ['python', inputs.python]] : impls;
+    const readers = [
+        ...impls,
+        ...(inputs.python ? [['python', inputs.python]] : []),
+        ...(inputs.rust ? [['rust', inputs.rust]] : []),
+    ];
     const exchanges = [
         ['csharp', csharp, 'typescript', tsCross],
         ['typescript', ts, 'csharp', csharpCross],
@@ -56,12 +60,10 @@ export function evaluate(inputs) {
             if (check === 'formatAscii') continue;
             const items = cases.map(item => item?.[check]);
             if (items.every(item => sameObservation(item, items[0]))) continue;
-            divergences.push({
-                key, check,
-                csharp: describe(items[0]), typescript: describe(items[1]),
-                python: items.length > 2 ? describe(items[2]) : undefined,
-                tsAscii: check === 'format' ? describe(cases[1]?.formatAscii) : undefined,
-            });
+            const entry = { key, check };
+            relevant.forEach(([name], index) => { entry[name] = describe(items[index]); });
+            if (check === 'format') entry.tsAscii = describe(cases[1]?.formatAscii);
+            divergences.push(entry);
         }
     }
     return { verdicts, divergences, arbiterDisagreements };

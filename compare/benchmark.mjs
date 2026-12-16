@@ -11,7 +11,7 @@ import { validateRecording } from './validation.mjs';
 import { memoryStatistics, sampleOrder, statistics, verifySample } from './performance.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const { values } = parseArgs({ options: { quick: { type: 'boolean' } } });
+const { values } = parseArgs({ options: { quick: { type: 'boolean' }, offline: { type: 'boolean' } } });
 const dir = join(root, 'results', 'benchmarks', values.quick ? 'quick' : 'full');
 mkdirSync(dir, { recursive: true });
 const profiles = ['mcbor', 'json'];
@@ -20,7 +20,7 @@ const paths = Object.values(files);
 const expected = paths.map(fileHash);
 const metadata = captureMetadata(root, 'mcbor+json', hashes(root, inputs));
 const cases = Object.values(vectors).flat().length;
-const names = ['csharp', 'typescript', 'python'];
+const names = ['csharp', 'typescript', 'python', 'rust'];
 const samples = Object.fromEntries(names.map(name => [name, []]));
 const peaks = Object.fromEntries(names.map(name => [name, []]));
 const versions = {};
@@ -36,7 +36,7 @@ for (let round = -1; round < rounds; round++) {
         const peakFile = round >= 0 ? join(dir, name + '-' + round + '.peak') : undefined;
         if (peakFile) writeFileSync(peakFile, '');
         const start = performance.now();
-        execute(root, name, path, paths, { profiles, benchmark: round >= 0, peakFile });
+        execute(root, name, path, paths, { profiles, offline: values.offline, benchmark: round >= 0, peakFile });
         const elapsed = performance.now() - start;
         const actual = validateRecording(name, vectors, load(path), expected);
         reference ??= actual;
