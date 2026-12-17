@@ -36,7 +36,7 @@ jobs:
           - os: windows-latest
             leg: windows-latest
           - os: ubuntu-latest
-            container: debian:13
+            container: mirror.gcr.io/library/debian:13
             leg: debian-13-container
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}

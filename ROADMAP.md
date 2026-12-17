@@ -7,7 +7,6 @@
 | Priority | Proposal | Completion criterion |
 |---|---|---|
 | P3.5 | Validator integration | Exercise `MetrologicalCBORValidator` against shared examples once implemented upstream and document the operations it supports. |
-| P3.6 | Python COSE and X.509 | Add a fourth COSE/X.509 participant (alongside C# Styx, TypeScript `COSE.TS`, and Rust `COSE.RS`) when a suitable Python implementation is available. Keep unsupported checks out of the pass count. |
 
 ## Ongoing checks
 
@@ -27,5 +26,6 @@
 | P3.2 | [JUnit XML export](README.md#reading-the-results) (`compare/junit.mjs` -> `results/junit.xml`, surveys isolated from normative failures) |
 | P3.3 | [Versioned test vector bundles](README.md#versioned-vector-bundles-and-runner-sdk) (`compare/bundle-vectors.mjs`, SHA-256 manifest + verification) |
 | P3.4 | [Runner SDK (Protocol v1)](docs/runner-sdk.md) with reference adapter (`examples/runner-sdk/sample-runner.mjs`) and validation tests |
+| P3.6 | [Python COSE and X.509](README.md#implementation-coverage) (`libs/COSE.PY`, full 4-way COSE/X.509 cross-verification across C#, TypeScript, Python and Rust) |
 | P3.7 | [Mutation testing](README.md#mutation-testing) across comparison code and recorded observations |
 | P3.8 | [Generated mutation testing](README.md#versioned-vector-bundles-and-runner-sdk) (`compare/generated-mutations.mjs`, scheduled in Nightly) |

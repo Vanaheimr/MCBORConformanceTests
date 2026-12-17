@@ -18,15 +18,17 @@ verify each other's messages and X.509 certificate chains.
 
 ## Results at a glance
 
-The [December 13, 2026 reference run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49126267830)
-used the pinned implementations. The badges above track subsequent runs.
+The [December 16, 2026 reference run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49862479405)
+used the pinned implementations across all four languages (C#, TypeScript, Python and Rust).
+The badges above track subsequent runs.
 
 | Measure | Result |
 |---|---:|
-| Normative checks passed | 3,032 / 3,032 |
+| Normative checks passed | 5,219 / 5,219 |
 | Shared observations that differed | 0 |
 | Active specification sections with evidence | 20 / 20 |
 | Selected COSE and X.509 topics with evidence | 8 / 8 |
+| Curated mutations killed | 28 / 28 (100%) |
 | Differential checks per platform in CI | 2,527 |
 | [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49126428729) per platform | 39,007 |
 
