@@ -34,7 +34,9 @@ The badges above track subsequent runs.
 
 See [current decisions](FINDINGS.md#current-decisions) for the four resolved
 coverage-factor differences. Use the [interoperability guide](docs/interop.md)
-for details on document conversion, signature algorithms and certificates.
+for details on document conversion, signature algorithms and certificates, and
+[docs/validator.md](docs/validator.md) for the headless `MetrologicalCBORValidator`
+integration (`npm run validator`).
 
 ## Running
 

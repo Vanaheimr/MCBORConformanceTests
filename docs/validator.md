@@ -1,0 +1,42 @@
+# Validator integration (`MetrologicalCBORValidator`)
+
+[MetrologicalCBORValidator](https://github.com/Vanaheimr/MetrologicalCBORValidator)
+is the browser-side validation application built on `@vanaheimr/metrological-cbor`
+and `@vanaheimr/cose`. It is pinned as a submodule at
+`libs/MetrologicalCBORValidator` and exercised headlessly in Node against the
+shared conformance vectors through its worker boundary (`src/worker.ts` /
+`handleRequest`) and report exporter (`src/report.ts` / `validationReport`).
+
+## Running
+
+```sh
+npm ci --omit=dev --prefix libs/MetrologicalCBORValidator
+npm run validator
+```
+
+`compare/validator.mjs` runs all supported suites and writes
+`results/validator/report.md` and `results/validator/report.json`. Every
+exported report is validated against the validator's Draft 2020-12 schema
+(`libs/MetrologicalCBORValidator/schemas/validation-report-v1.schema.json`).
+`compare/validator.test.mjs` runs the same harness as part of `npm test`.
+
+## Supported operations
+
+| Operation | Validator mode / API | Shared suites exercised | Notes |
+| --- | --- | --- | --- |
+| Strict & lenient CBOR decoding | `mode: 'decode'` (`handleRequest`) | `values`, `coverage-factors`, `values-invalid`, `cbor-robustness` | Flags non-deterministic CBOR with `verdict.kind === 'warn'` and records byte-level diagnostics and first deterministic diff offset. |
+| Tag 44252 reading extraction & canonical formatting | `mode: 'decode'` (`readings[]`) | `values`, `coverage-factors`, `values-invalid` | Normalizes unity coverage factors (`k=1`, `k=1.00`) in text output per `metrological-text.md` §2.5, computes `u = U / k` notes when `k != 1`, and rejects invalid tag-44252 items with `diagnostics`. An untagged CBOR array (such as `values-invalid:untagged-array`) is valid CBOR with zero readings. |
+| CBOR → JSON conversion & RFC 8949 diagnostic notation | `mode: 'decode'` (`json`, `diag`) | `documents`, `json-tags`, `json-escapes` (write) | Pretty-prints §3.1 JSON; documents outside §3.1 (e.g. byte strings, non-text map keys, unknown tags) fall back to an explicitly flagged extended JSON rendering (`json.note`) instead of failing silently. |
+| JSON → deterministic CBOR conversion | `mode: 'encode'`, `detect: true` / `false` | `json-to-cbor`, `default-readings`, `json-escapes` (read) | Converts reading-like strings to tag 44252 when `detect: true`, preserves all strings verbatim when `detect: false`, and enforces RFC 8259 syntax and duplicate-key rejection. |
+| `COSE_Sign1` & `COSE_Sign` signature verification | `mode: 'decode'`, `keyText` (COSE_Key / X.509 DER or PEM) | `cose-sign1-messages`, `validator-nested-record` | Follows nested COSE payloads recursively and verifies RFC 9338 v2 (`label 11`) and RFC 8152 v1 (`label 7`) countersignatures. |
+| `COSE_Sign1` X.509 certificate chain validation (`x5chain`, `x5t`) | `mode: 'decode'`, `keyText` (DER/PEM trust anchors) | `cose-x509-messages` | Validates strict DER, RFC 5280 paths, and `x5t` binding against supplied trust anchors at the current wall-clock time (`new Date()`). Without a supplied anchor, an embedded `x5chain` yields `trust: 'unchecked'` and `verdict.kind === 'warn'` (never trusted). |
+| Versioned JSON validation report export | `validationReport(...)` | All 12 suites above | Every generated report (pass, warning, and error cases) is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
+
+## Unsupported operations (outside scope)
+
+The validator is an inspection and conversion tool, not a signing or decryption endpoint. The following conformance suites are therefore intentionally not exercised against it:
+
+- **COSE signing & critical-header authoring** (`cose-sign`, `cose-crit`): the validator only verifies signatures; it never holds private keys to sign messages (if a private `COSE_Key` is pasted into the key field, only its public half is used).
+- **COSE MACs & encryption** (`cose-mac0`, `cose-encrypt`, `cose-ecdh`, `cose-decrypt`, `cose-mac0-verify`): symmetric MAC verification and AEAD/ECDH-ES decryption are out of scope for the browser validator.
+- **Historical X.509 validation timestamps & revocation**: certificate chains are validated at the current wall-clock time without CRL/OCSP network fetches; cases requiring a custom historical `validateAt` instant are checked by the four library runners instead.
+- **Standalone bare metrological text parsing** (`parse-texts`, `default-encoding`, text-only cases of `values-invalid`): text readings enter the validator wrapped inside JSON strings (`mode: 'encode'`), not as bare text input.

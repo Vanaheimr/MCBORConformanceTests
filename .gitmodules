@@ -34,3 +34,7 @@
 	path = libs/COSE.PY
 	url = https://github.com/Vanaheimr/COSE.PY.git
 	branch = master
+[submodule "libs/MetrologicalCBORValidator"]
+	path = libs/MetrologicalCBORValidator
+	url = https://github.com/Vanaheimr/MetrologicalCBORValidator.git
+	branch = master

@@ -4,9 +4,7 @@
 
 ## Next work
 
-| Priority | Proposal | Completion criterion |
-|---|---|---|
-| P3.5 | Validator integration | Exercise `MetrologicalCBORValidator` against shared examples once implemented upstream and document the operations it supports. |
+All planned roadmap milestones (`P0` through `P3.8`) are complete. New proposals will be tracked here as the specification and ecosystem evolve.
 
 ## Ongoing checks
 
@@ -26,6 +24,7 @@
 | P3.2 | [JUnit XML export](README.md#reading-the-results) (`compare/junit.mjs` -> `results/junit.xml`, surveys isolated from normative failures) |
 | P3.3 | [Versioned test vector bundles](README.md#versioned-vector-bundles-and-runner-sdk) (`compare/bundle-vectors.mjs`, SHA-256 manifest + verification) |
 | P3.4 | [Runner SDK (Protocol v1)](docs/runner-sdk.md) with reference adapter (`examples/runner-sdk/sample-runner.mjs`) and validation tests |
+| P3.5 | [Validator integration](docs/validator.md) (`libs/MetrologicalCBORValidator`, `compare/validator.mjs`, 314 normative checks across 12 suites + Draft 2020-12 report schema validation) |
 | P3.6 | [Python COSE and X.509](README.md#implementation-coverage) (`libs/COSE.PY`, full 4-way COSE/X.509 cross-verification across C#, TypeScript, Python and Rust) |
 | P3.7 | [Mutation testing](README.md#mutation-testing) across comparison code and recorded observations |
 | P3.8 | [Generated mutation testing](README.md#versioned-vector-bundles-and-runner-sdk) (`compare/generated-mutations.mjs`, scheduled in Nightly) |
