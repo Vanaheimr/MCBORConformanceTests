@@ -26,6 +26,18 @@ test('history handles first runs, missing data, changed workload and regressions
     assert.equal(trends(Array(35).fill(start.history[0]), interrupted).history.length, 30);
 });
 
+test('the suite, its tools and CI agree on the minimum Node.js version', () => {
+    const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
+    const minimum = read('package.json').engines.node;
+    assert.match(minimum, /^>=\d+\.\d+\.\d+$/);
+    for (const dir of ['', 'runners/typescript/', 'tools/EcdhCases/', 'tools/X509Cases/']) {
+        assert.equal(read(dir + 'package.json').engines.node, minimum, dir + 'package.json');
+        assert.equal(read(dir + 'package-lock.json').packages[''].engines.node, minimum, dir + 'package-lock.json');
+    }
+    const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    assert.ok(ci.includes("node: '" + minimum.slice(2) + "'"));
+});
+
 test('submodule proposals and pushes run the pinned matrix, nightly tracks upstream', () => {
     const config = file => readFileSync(new URL('../.github/' + file + '.yml', import.meta.url), 'utf8');
     assert.match(config('dependabot'), /package-ecosystem: gitsubmodule\s+directory: \/\s+schedule:\s+interval: daily/);

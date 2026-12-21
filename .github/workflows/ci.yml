@@ -30,7 +30,7 @@ jobs:
     # Use the submodule commits recorded in this repository.
     # Nightly also checks the configured upstream branch tips.
     #
-    # Windows and Debian run Node 24. Ubuntu adds Node 26 and Python 3.12.
+    # Windows tests the minimum Node.js version, Debian the latest 24.x.
     #
     # fail-fast is off on purpose: "red on exactly one platform" is the most
     # valuable signal this matrix produces, so one leg must not cancel the
@@ -41,6 +41,7 @@ jobs:
         include:
           - os: windows-latest
             leg: windows-latest
+            node: '24.11.0'
             python: '3.13'
           - os: ubuntu-latest
             leg: ubuntu-node26-python312

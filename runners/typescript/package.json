@@ -6,6 +6,9 @@
     "scripts": {
         "run": "tsx runner.ts"
     },
+    "engines": {
+        "node": ">=24.11.0"
+    },
     "devDependencies": {
         "tsx": "^4.20.3"
     }

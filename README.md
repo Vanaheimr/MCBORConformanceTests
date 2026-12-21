@@ -40,7 +40,7 @@ integration (`npm run validator`).
 
 ## Running
 
-Prerequisites: .NET SDK 11, Node.js ≥ 24, Python ≥ 3.10 (`python` on Windows,
+Prerequisites: .NET SDK 11, Node.js ≥ 24.11.0, Python ≥ 3.10 (`python` on Windows,
 `python3` elsewhere), Rust ≥ 1.89 (`rustc` and `cargo`) and one-time network access for
 NuGet restore, Cargo crates and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
@@ -384,9 +384,10 @@ that purpose, as they take the nonce and the content key.
 
 ## Continuous integration
 
-CI exercises the pinned submodules on Windows and Debian 13 with
-Node 24 and Python 3.13, plus Ubuntu with Node 26 and Python 3.12. All
-three jobs run on pushes to master and pull requests targeting master.
+CI exercises the pinned submodules on Windows with Node.js 24.11.0 and
+on Debian 13 with the latest 24.x, both with Python 3.13. Ubuntu uses
+Node.js 26 and Python 3.12. All three jobs run on pushes to master and
+pull requests targeting master.
 Nightly tests the configured branch tips of all top-level submodules on Windows and Debian.
 
 Nightly runs nine benchmark rounds per reader. Each platform keeps up to

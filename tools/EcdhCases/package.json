@@ -3,6 +3,9 @@
     "private": true,
     "type": "module",
     "description": "Generates vectors/cose-ecdh.json from the noble primitives alone, independently of both implementations under test.",
+    "engines": {
+        "node": ">=24.11.0"
+    },
     "dependencies": {
         "@noble/ciphers": "^2.4.0",
         "@noble/curves": "^2.4.0",
