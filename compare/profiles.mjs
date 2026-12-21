@@ -7,7 +7,7 @@ import { validate, validateSuite } from './validation.mjs';
 export const groups = {
     mcbor: ['values', 'coverage-factors', 'values-invalid', 'default-encoding', 'cbor-robustness'],
     json: ['documents', 'json-to-cbor', 'default-readings', 'json-tags', 'json-escapes'],
-    cose: ['cose-sign', 'cose-crit', 'cose-mac0', 'cose-encrypt', 'cose-ecdh', 'cose-sign1-messages'],
+    cose: ['cose-limits', 'cose-sign', 'cose-crit', 'cose-mac0', 'cose-encrypt', 'cose-ecdh', 'cose-sign1-messages'],
     x509: ['cose-x509', 'cose-x509-messages'],
 };
 

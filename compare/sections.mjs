@@ -77,6 +77,7 @@ export const sections = {
 
 // These are the RFC topics exercised by our vectors, not whole-RFC claims.
 export const cryptoTopics = {
+    'cose-limits': [null, 'COSE', 'Parser limits'],
     'cose-sign': [9052, '4', 'Signing objects'],
     'cose-sign1-messages': [9052, '4.2', 'Single signer messages'],
     'cose-crit': [9052, '3.1', 'Critical headers'],

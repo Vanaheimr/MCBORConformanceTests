@@ -28,8 +28,10 @@ from vanaheimr_cose import (
     CoseKey,
     CoseMac,
     CoseMac0,
+    CoseParseLimits,
     CoseRecipient,
     CoseSign,
+    decode_lenient,
     CoseSign1,
     DecryptOptions,
     DigestAlgorithm,
@@ -531,6 +533,34 @@ def _run_cose_verify(case: dict[str, Any]) -> dict[str, Any]:
     return {"verify": _capture(None, _work)}
 
 
+def _run_cose_limits(case: dict[str, Any]) -> dict[str, Any]:
+    fields = {
+        "maxMessageBytes": "max_message_bytes",
+        "maxStringBytes": "max_string_bytes",
+        "maxDepth": "max_depth",
+        "maxItems": "max_items",
+        "maxSignatures": "max_signatures",
+        "maxRecipients": "max_recipients",
+        "maxRecipientDepth": "max_recipient_depth",
+    }
+    limits = CoseParseLimits(**{fields[case["limit"]]: case["maximum"]})
+    wire = _hex(case["message"])
+    decoded = decode_lenient(wire)
+    parsers: dict[str, type[CoseSign1] | type[CoseSign] | type[CoseEncrypt]] = {
+        "sign1": CoseSign1, "sign": CoseSign, "encrypt": CoseEncrypt,
+    }
+    parser = parsers[case["parser"]]
+
+    def read(parse: Callable[..., Any], value: Any) -> dict[str, Any]:
+        parse(value, limits)
+        return {"status": "ok"}
+
+    return {
+        "parse:wire": _capture("parse", lambda: read(parser.parse_bytes, wire)),
+        "parse:decoded": _capture("parse", lambda: read(parser.parse_cbor, decoded)),
+    }
+
+
 def _run_cose_crit(case: dict[str, Any]) -> dict[str, Any]:
     checks: dict[str, Any] = {}
     try:
@@ -868,6 +898,8 @@ def observe_cose(suite: str, case: dict[str, Any], corpus: Corpus | None) -> dic
         return _run_cose_sign(case)
     if suite == "cose-verify":
         return _run_cose_verify(case)
+    if suite == "cose-limits":
+        return _run_cose_limits(case)
     if suite == "cose-crit":
         return _run_cose_crit(case)
     if suite == "cose-sign1-messages":

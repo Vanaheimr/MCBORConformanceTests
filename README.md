@@ -40,7 +40,7 @@ integration (`npm run validator`).
 
 ## Running
 
-Prerequisites: .NET SDK 11, Node.js ≥ 20, Python ≥ 3.10 (`python` on Windows,
+Prerequisites: .NET SDK 11, Node.js ≥ 24, Python ≥ 3.10 (`python` on Windows,
 `python3` elsewhere), Rust ≥ 1.85 (`rustc` and `cargo`) and one-time network access for
 NuGet restore, Cargo crates and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
@@ -87,7 +87,7 @@ When adding a suite, define its schema, expected checks, profile and
 | `all` (default) | All four groups | `results/` |
 | `mcbor` | Values, coverage factors, invalid values, default encoding and generic CBOR | `results/mcbor/` |
 | `json` | Documents, JSON conversion, default readings, tags and escapes | `results/json/` |
-| `cose` | Signing, critical headers, authentication, encryption and key agreement | `results/cose/` |
+| `cose` | Parser limits, signing, critical headers, authentication, encryption and key agreement | `results/cose/` |
 | `x509` | Certificate chains, message validation and the independent DER reader | `results/x509/` |
 
 ```sh
@@ -95,6 +95,12 @@ npm run conformance -- --profile json
 npm run report -- --profile json
 npm test -- --profile mcbor
 ```
+
+The [COSE limits vectors](vectors/cose-limits.json) check the same seven
+per-call budgets on wire bytes and decoded values. Every boundary has a
+passing case and an overrun. Wire size includes chunk heads and each chunk
+consumes one item. Decoded trees use their re-encoded size and contain only
+the joined string. These limits are shared library policies.
 
 ### Implementation coverage
 
@@ -365,7 +371,7 @@ that purpose, as they take the nonce and the content key.
 ## Continuous integration
 
 CI exercises the five pinned submodules on Windows and Debian 13 with
-Node 24 and Python 3.13, plus Ubuntu with Node 22 and Python 3.12. All
+Node 24 and Python 3.13, plus Ubuntu with Node 26 and Python 3.12. All
 three jobs run on pushes to master and pull requests targeting master.
 Nightly tests the latest five master branches on Windows and Debian.
 

@@ -31,7 +31,7 @@ jobs:
     # recorded here — the verdict a clone of this repository reproduces.
     # nightly.yml runs the same suite against the latest upstream masters.
     #
-    # Windows and Debian run Node 24. Ubuntu adds Node 22 and Python 3.12.
+    # Windows and Debian run Node 24. Ubuntu adds Node 26 and Python 3.12.
     #
     # fail-fast is off on purpose: "red on exactly one platform" is the most
     # valuable signal this matrix produces, so one leg must not cancel the
@@ -44,8 +44,8 @@ jobs:
             leg: windows-latest
             python: '3.13'
           - os: ubuntu-latest
-            leg: ubuntu-node22-python312
-            node: '22'
+            leg: ubuntu-node26-python312
+            node: '26'
             python: '3.12'
           - os: ubuntu-latest
             container: mirror.gcr.io/library/debian:13

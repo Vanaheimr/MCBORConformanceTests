@@ -1,0 +1,316 @@
+{
+  "suite": "cose-limits",
+  "description": "Shared COSE parser budgets. Each exact boundary has a one-byte or one-item overrun. Apply the same option to the wire and the decoded tree. The latter no longer contains chunk heads.",
+  "cases": [
+    {
+      "id": "bytes-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a0440102030440",
+      "limit": "maxStringBytes",
+      "maximum": 4,
+      "expected": "accept"
+    },
+    {
+      "id": "bytes-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a0440102030440",
+      "limit": "maxStringBytes",
+      "maximum": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "chunked-bytes-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxStringBytes",
+      "maximum": 4,
+      "expected": "accept"
+    },
+    {
+      "id": "chunked-bytes-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxStringBytes",
+      "maximum": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "utf8-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a64f09f8c8d4040",
+      "limit": "maxStringBytes",
+      "maximum": 4,
+      "expected": "accept"
+    },
+    {
+      "id": "utf8-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a64f09f8c8d4040",
+      "limit": "maxStringBytes",
+      "maximum": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "utf8-key-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a164f09f8c8d004040",
+      "limit": "maxStringBytes",
+      "maximum": 4,
+      "expected": "accept"
+    },
+    {
+      "id": "utf8-key-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a164f09f8c8d004040",
+      "limit": "maxStringBytes",
+      "maximum": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "chunked-utf8-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a7f62c3a962c3a9ff4040",
+      "limit": "maxStringBytes",
+      "maximum": 4,
+      "expected": "accept"
+    },
+    {
+      "id": "chunked-utf8-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a7f62c3a962c3a9ff4040",
+      "limit": "maxStringBytes",
+      "maximum": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "separate-strings-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a82440102030444050607084040",
+      "limit": "maxStringBytes",
+      "maximum": 4,
+      "expected": "accept"
+    },
+    {
+      "id": "separate-strings-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a82440102030444050607084040",
+      "limit": "maxStringBytes",
+      "maximum": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "message-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a64f09f8c8d4040",
+      "limit": "maxMessageBytes",
+      "maximum": 12,
+      "expected": "accept"
+    },
+    {
+      "id": "message-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a64f09f8c8d4040",
+      "limit": "maxMessageBytes",
+      "maximum": 11,
+      "expected": "reject"
+    },
+    {
+      "id": "chunked-message-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxMessageBytes",
+      "maximum": 12,
+      "expected": "accept",
+      "decodedExpected": "accept"
+    },
+    {
+      "id": "chunked-message-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxMessageBytes",
+      "maximum": 11,
+      "expected": "reject",
+      "decodedExpected": "accept"
+    },
+    {
+      "id": "depth-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a82440102030444050607084040",
+      "limit": "maxDepth",
+      "maximum": 3,
+      "expected": "accept"
+    },
+    {
+      "id": "depth-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a82440102030444050607084040",
+      "limit": "maxDepth",
+      "maximum": 2,
+      "expected": "reject"
+    },
+    {
+      "id": "chunk-depth-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxDepth",
+      "maximum": 1,
+      "expected": "accept"
+    },
+    {
+      "id": "chunk-depth-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxDepth",
+      "maximum": 0,
+      "expected": "reject"
+    },
+    {
+      "id": "items-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a64f09f8c8d4040",
+      "limit": "maxItems",
+      "maximum": 7,
+      "expected": "accept"
+    },
+    {
+      "id": "items-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1182a64f09f8c8d4040",
+      "limit": "maxItems",
+      "maximum": 6,
+      "expected": "reject"
+    },
+    {
+      "id": "chunk-items-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxItems",
+      "maximum": 7,
+      "expected": "accept",
+      "decodedExpected": "accept"
+    },
+    {
+      "id": "chunk-items-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a05f420102420304ff40",
+      "limit": "maxItems",
+      "maximum": 6,
+      "expected": "reject",
+      "decodedExpected": "accept"
+    },
+    {
+      "id": "single-signer-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a0440102030440",
+      "limit": "maxSignatures",
+      "maximum": 1,
+      "expected": "accept"
+    },
+    {
+      "id": "single-signer-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a0440102030440",
+      "limit": "maxSignatures",
+      "maximum": 0,
+      "expected": "reject"
+    },
+    {
+      "id": "two-signers-exact",
+      "class": "normative",
+      "parser": "sign",
+      "message": "8440a040828340a0408340a040",
+      "limit": "maxSignatures",
+      "maximum": 2,
+      "expected": "accept"
+    },
+    {
+      "id": "two-signers-over",
+      "class": "normative",
+      "parser": "sign",
+      "message": "8440a040828340a0408340a040",
+      "limit": "maxSignatures",
+      "maximum": 1,
+      "expected": "reject"
+    },
+    {
+      "id": "countersigner-exact",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1078340a0404040",
+      "limit": "maxSignatures",
+      "maximum": 2,
+      "expected": "accept"
+    },
+    {
+      "id": "countersigner-over",
+      "class": "normative",
+      "parser": "sign1",
+      "message": "8440a1078340a0404040",
+      "limit": "maxSignatures",
+      "maximum": 1,
+      "expected": "reject"
+    },
+    {
+      "id": "recipients-exact",
+      "class": "normative",
+      "parser": "encrypt",
+      "message": "8440a040828440a040818340a0408340a040",
+      "limit": "maxRecipients",
+      "maximum": 3,
+      "expected": "accept"
+    },
+    {
+      "id": "recipients-over",
+      "class": "normative",
+      "parser": "encrypt",
+      "message": "8440a040828440a040818340a0408340a040",
+      "limit": "maxRecipients",
+      "maximum": 2,
+      "expected": "reject"
+    },
+    {
+      "id": "recipient-depth-exact",
+      "class": "normative",
+      "parser": "encrypt",
+      "message": "8440a040828440a040818340a0408340a040",
+      "limit": "maxRecipientDepth",
+      "maximum": 2,
+      "expected": "accept"
+    },
+    {
+      "id": "recipient-depth-over",
+      "class": "normative",
+      "parser": "encrypt",
+      "message": "8440a040828440a040818340a0408340a040",
+      "limit": "maxRecipientDepth",
+      "maximum": 1,
+      "expected": "reject"
+    }
+  ]
+}

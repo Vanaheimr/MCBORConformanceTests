@@ -29,13 +29,13 @@ import {
     PRESERVE,
     X509Certificate,
 } from '../../libs/COSE.TS/src/index.ts';
-import type { CborEntry, CoseSignature, PartyInfo, Verification } from '../../libs/COSE.TS/src/index.ts';
+import type { CborEntry, CoseParseLimits, CoseSignature, PartyInfo, Verification } from '../../libs/COSE.TS/src/index.ts';
 
 
 const okHex   = (hex: string): Check         => ({ status: 'ok', hex });
 const okText  = (text: string): Check        => ({ status: 'ok', text });
 
-function capture(action: () => Check, phase?: 'sign' | 'open'): Check {
+function capture(action: () => Check, phase?: 'sign' | 'open' | 'parse'): Check {
     try {
         return action();
     }
@@ -63,6 +63,11 @@ interface VectorCase extends ReadingCase {
     detached?:         boolean;
     tagged?:           boolean;
     message?:          string;
+
+    // cose-limits
+    parser?: 'sign1' | 'sign' | 'encrypt';
+    limit?: keyof CoseParseLimits;
+    maximum?: number;
 
     // cose-crit
     crit?:             number[];
@@ -258,6 +263,19 @@ const primaryKey   = (testCase: VectorCase): CoseKey =>
 const secondaryKey = (testCase: VectorCase): CoseKey =>
     keyOf(testCase.curve2, testCase.keyD2!, testCase.algorithm2!, testCase.keyIdentifier2);
 
+
+function runCoseLimits(testCase: VectorCase, checks: Record<string, Check>): void {
+    const limits = { [testCase.limit!]: testCase.maximum! };
+    const parser = { sign1: CoseSign1, sign: CoseSign, encrypt: CoseEncrypt }[testCase.parser!];
+    const wire = hexToBytes(testCase.message!);
+    const decoded = cbor.decode(wire, { strict: false });
+    for (const [path, input] of [['wire', wire], ['decoded', decoded]] as const) {
+        checks['parse:' + path] = capture(() => {
+            parser.parse(input, limits);
+            return { status: 'ok' };
+        }, 'parse');
+    }
+}
 
 /**
  * Sign one case, recording what a second implementation has to agree with:
@@ -1077,6 +1095,7 @@ run(process.argv.slice(2), (suite, testCase: VectorCase, checks, directory) => {
     }
     switch (suite) {
         case 'cose-sign':      runCoseSign     (testCase, checks); break;
+        case 'cose-limits':    runCoseLimits   (testCase, checks); break;
         case 'cose-crit':      runCoseCrit     (testCase, checks); break;
         case 'cose-sign1-messages': runCoseSign1Message(testCase, checks); break;
         case 'cose-verify':    runCoseVerify   (testCase, checks); break;

@@ -108,8 +108,11 @@ export function matrix({ vectors, verdicts, metadata, sources, mapping = section
         const rule = { suite, checks: ['*'], ids: vectors[suite].map(c => c.id) };
         const cells = Object.fromEntries(peers.map(name => [name, cell(evidence, name, 'gap', [rule])]));
         const status = ['fail', 'gap', 'survey'].find(s => peers.some(n => cells[n].status === s)) ?? 'pass';
-        rows.push({ document: 'RFC ' + rfc, number, title, status, cells, evidence,
-                    url: 'https://www.rfc-editor.org/rfc/rfc' + rfc + '.html#section-' + number });
+        // Parser limits are a shared implementation policy, not RFC constants.
+        const document = rfc === null ? 'Library policy' : 'RFC ' + rfc;
+        const url = rfc === null ? 'https://github.com/Vanaheimr/MCBORConformanceTests/blob/master/vectors/' + suite + '.json'
+            : 'https://www.rfc-editor.org/rfc/rfc' + rfc + '.html#section-' + number;
+        rows.push({ document, number, title, status, cells, evidence, url });
     }
     const active = rows.filter(r => ['pass', 'fail', 'survey', 'gap'].includes(r.status));
     const count = status => rows.filter(r => r.status === status).length;

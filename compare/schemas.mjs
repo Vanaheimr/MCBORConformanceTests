@@ -88,6 +88,11 @@ const suites = {
             direction: { const: 'write' }, expect: { const: 'accept' }, cborHex: hex, expectedJson: string,
         }),
     ] },
+    'cose-limits': vector('class parser message limit maximum expected', {
+        parser: { enum: ['sign1', 'sign', 'encrypt'] }, message: hex,
+        limit: { enum: ['maxMessageBytes', 'maxStringBytes', 'maxDepth', 'maxItems', 'maxSignatures', 'maxRecipients', 'maxRecipientDepth'] },
+        maximum: { ...count, maximum: 2147483647 }, expected, decodedExpected: expected,
+    }),
     'cose-sign': signed(),
     'cose-crit': vector('class algorithm curve keyD payload crit expected', {
         algorithm: name, curve: name, keyD: hex, payload: bytes, crit: list(integer), expected,

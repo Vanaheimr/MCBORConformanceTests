@@ -24,6 +24,7 @@ use metrological_cbor::BigInt;
 use serde_json::{json, Map, Value};
 
 use vanaheimr_cose::{
+    decode_lenient, CoseParseLimits,
     ecdh_shared_secret, encode_preserve, header_label, int_label, kdf_context,
     key_wrap_algorithm_for, AlgorithmFamily, CertificateChainVerification, ChainValidationOptions,
     CoseAlgorithm, CoseCertificateChain, CoseCertificateHash, CoseCurve, CoseEncrypt, CoseEncrypt0,
@@ -796,6 +797,55 @@ fn run_cose_verify(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
         }
     });
     checks.insert("verify".to_string(), v);
+}
+
+fn run_cose_limits(
+    case: &Map<String, Value>,
+    checks: &mut Map<String, Value>,
+) -> Result<(), CoseError> {
+    let wire = hex_bytes(req_str(case, "message")?)?;
+    let decoded = decode_lenient(&wire, &CoseParseLimits::DEFAULT)?;
+    let parser = req_str(case, "parser")?;
+    let maximum = case
+        .get("maximum")
+        .and_then(Value::as_u64)
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| CoseError::new("invalid COSE maximum"))?;
+    let mut limits = CoseParseLimits::default();
+    match req_str(case, "limit")? {
+        "maxMessageBytes" => limits.max_message_bytes = maximum,
+        "maxStringBytes" => limits.max_string_bytes = maximum,
+        "maxDepth" => limits.max_depth = maximum,
+        "maxItems" => limits.max_items = maximum,
+        "maxSignatures" => limits.max_signatures = maximum,
+        "maxRecipients" => limits.max_recipients = maximum,
+        "maxRecipientDepth" => limits.max_recipient_depth = maximum,
+        _ => return Err(CoseError::new("unknown COSE limit")),
+    }
+    if !matches!(parser, "sign1" | "sign" | "encrypt") {
+        return Err(CoseError::new("unknown COSE parser"));
+    }
+    for raw in [true, false] {
+        let path = if raw { "parse:wire" } else { "parse:decoded" };
+        let result = capture(Some("parse"), || {
+            match (parser, raw) {
+                ("sign1", true) => {
+                    CoseSign1::parse_bytes_with_limits(&wire, &limits).map(|_| ())?
+                }
+                ("sign1", false) => CoseSign1::parse_cbor(&decoded, &limits).map(|_| ())?,
+                ("sign", true) => CoseSign::parse_bytes_with_limits(&wire, &limits).map(|_| ())?,
+                ("sign", false) => CoseSign::parse_cbor(&decoded, &limits).map(|_| ())?,
+                ("encrypt", true) => {
+                    CoseEncrypt::parse_bytes_with_limits(&wire, &limits).map(|_| ())?
+                }
+                ("encrypt", false) => CoseEncrypt::parse_cbor(&decoded, &limits).map(|_| ())?,
+                _ => unreachable!("unknown COSE parser"),
+            }
+            Ok(ok_empty())
+        });
+        checks.insert(path.to_string(), result);
+    }
+    Ok(())
 }
 
 fn run_cose_crit(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
@@ -1628,6 +1678,7 @@ fn run_conformance(output: PathBuf, inputs: Vec<PathBuf>) -> Result<(), String> 
             match suite {
                 "cose-sign" => run_cose_sign(case, &mut checks),
                 "cose-verify" => run_cose_verify(case, &mut checks),
+                "cose-limits" => run_cose_limits(case, &mut checks).map_err(|e| e.to_string())?,
                 "cose-crit" => run_cose_crit(case, &mut checks),
                 "cose-sign1-messages" => run_cose_sign1_message(case, &mut checks),
                 "cose-mac0" => run_cose_mac0(case, &mut checks),

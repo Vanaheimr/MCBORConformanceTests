@@ -121,6 +121,7 @@ foreach (var vectorFile in vectorFiles)
                 case "json-tags":      RunDocuments    (testCase, checks); break;
                 case "parse-texts":    RunParseTexts   (testCase, checks); break;
                 case "cose-sign":      RunCoseSign     (testCase, checks); break;
+                case "cose-limits":    RunCOSELimits   (testCase, checks); break;
                 case "cose-crit":      RunCOSECrit     (testCase, checks); break;
                 case "cose-sign1-messages": RunCOSESign1Message(testCase, checks); break;
                 case "cose-verify":    RunCoseVerify   (testCase, checks); break;
@@ -1630,6 +1631,47 @@ static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, 
 
 }
 
+
+static void RunCOSELimits(JsonObject TestCase, JsonObject Checks)
+{
+    var wire = Convert.FromHexString(TestCase["message"]!.GetValue<String>());
+    var decoded = CBORValue.Parse(wire);
+    var maximum = TestCase["maximum"]!.GetValue<Int32>();
+    var limits = TestCase["limit"]!.GetValue<String>() switch
+    {
+        "maxMessageBytes" => new COSEParseLimits { MaxMessageBytes = maximum },
+        "maxStringBytes" => new COSEParseLimits { MaxStringBytes = maximum },
+        "maxDepth" => new COSEParseLimits { MaxDepth = maximum },
+        "maxItems" => new COSEParseLimits { MaxItems = maximum },
+        "maxSignatures" => new COSEParseLimits { MaxSignatures = maximum },
+        "maxRecipients" => new COSEParseLimits { MaxRecipients = maximum },
+        "maxRecipientDepth" => new COSEParseLimits { MaxRecipientDepth = maximum },
+        _ => throw new ArgumentException("Unknown COSE limit")
+    };
+
+    foreach (var raw in new[] { true, false })
+    {
+        Checks[raw ? "parse:wire" : "parse:decoded"] = Capture(() => {
+            switch (TestCase["parser"]!.GetValue<String>())
+            {
+                case "sign1":
+                    if (raw) COSESign1.Parse(wire, limits);
+                    else     COSESign1.Parse(decoded, limits);
+                    break;
+                case "sign":
+                    if (raw) COSESign.Parse(wire, limits);
+                    else     COSESign.Parse(decoded, limits);
+                    break;
+                case "encrypt":
+                    if (raw) COSEEncrypt.Parse(wire, limits);
+                    else     COSEEncrypt.Parse(decoded, limits);
+                    break;
+                default: throw new ArgumentException("Unknown COSE parser");
+            }
+            return Ok();
+        }, "parse");
+    }
+}
 
 static JsonObject Verified(Boolean Ok, String? Reason)
 

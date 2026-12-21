@@ -33,7 +33,7 @@ test('submodule proposals and pushes run the pinned matrix, nightly tracks upstr
     assert.match(ci, /pull_request:\s+branches: \[master\]/);
     assert.match(ci, /submodules: recursive/);
     assert.doesNotMatch(ci, /git checkout FETCH_HEAD/);
-    assert.match(ci, /node: '22'\s+python: '3.12'/);
+    assert.match(ci, /node: '26'\s+python: '3.12'/);
     const nightly = config('workflows/nightly');
     assert.match(nightly, /git checkout FETCH_HEAD/);
     assert.match(nightly, /npm run benchmark[\s\S]+cache\/restore[\s\S]+compare\/trends.mjs[\s\S]+cache\/save/);

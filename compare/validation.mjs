@@ -61,6 +61,7 @@ function requiredChecks(suite, c, impl, checks) {
         case 'json-escapes':
             if (c.direction === 'read') return ['toCbor'];
             return checks.toJson?.status === 'ok' ? ['toJson', 'roundtrip'] : ['toJson'];
+        case 'cose-limits': return ['parse:wire', 'parse:decoded'];
         case 'cose-sign':
             return ['message', 'thumbprint', 'signature', 'toBeSigned',
                     ...(['sign', 'countersign'].includes(c.shape) ? ['thumbprint2', 'signature2', 'toBeSigned2'] : [])];
@@ -84,6 +85,7 @@ function requiredChecks(suite, c, impl, checks) {
 }
 
 function requiredFields(suite, check) {
+    if (suite === 'cose-limits') return [];
     if (check === 'decode' && suite !== 'cbor-robustness') return [];
     if (check === 'der') return ['verified', 'certificates'];
     if (['verify', 'validate', 'certificateKey', 'open', 'openWithoutCertificate', 'countersignature'].includes(check))

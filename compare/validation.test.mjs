@@ -18,6 +18,18 @@ function recording(runner, results) {
     return { protocolVersion: 1, inputSha256: [digest], runner, implementation: 'fixture', version: '1', results };
 }
 
+test('COSE budgets require both parser paths and explicit parse refusals', () => {
+    const suite = { 'cose-limits': [{ id: 'payload' }] };
+    const refusal = { status: 'rejected', phase: 'parse', message: 'over budget' };
+    const check = paths => validateRecording('rust', suite,
+        recording('rust', { 'cose-limits:payload': paths }), [digest]);
+    check({ 'parse:wire': refusal, 'parse:decoded': { status: 'ok' } });
+    assert.throws(() => check({ 'parse:wire': refusal }), /missing check/);
+    assert.throws(() => check({
+        'parse:wire': { ...refusal, phase: 'decode' }, 'parse:decoded': refusal,
+    }), /wrong rejection phase/);
+});
+
 test('normative checks require explicit success and surveys remain informational', () => {
     const verdict = (klass, pass) => makeVerdict('five', 'parse', 'csharp', klass, pass, 'fixture');
     assert.equal(verdict('normative', true).outcome, 'pass');

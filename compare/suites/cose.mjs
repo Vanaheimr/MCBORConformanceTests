@@ -81,6 +81,22 @@ export function cose({ vectors, impls, exchanges, judgeFor }) {
 
     }
 
+    // These are common library defaults and overrides, not RFC requirements.
+    for (const testCase of vectors['cose-limits']) {
+        const key = `cose-limits:${testCase.id}`;
+        const judge = judgeFor(key);
+        for (const path of ['wire', 'decoded']) {
+            const expected = path === 'decoded' ? testCase.decodedExpected ?? testCase.expected : testCase.expected;
+            for (const [impl, results] of impls) {
+                const result = checkOf(results, key, 'parse:' + path);
+                const pass = expected === 'accept' ? result?.status === 'ok'
+                    : result?.status === 'rejected' && result.phase === 'parse';
+                judge(testCase.id, `${path} ${testCase.limit}=${testCase.maximum} (${expected})`,
+                      impl, testCase.class, pass, describe(result));
+            }
+        }
+    }
+
     // --- suite: cose-crit, the one demand a sender can make of a verifier ---
 
     for (const testCase of vectors['cose-crit']) {
