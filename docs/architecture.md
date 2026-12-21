@@ -1,0 +1,117 @@
+# COSE and MetrologicalCBOR repository map
+
+Use this map to find **which codec a change reaches**. The four MetrologicalCBOR
+libraries encode measurement values (CBOR tag 44252). The COSE libraries sign,
+authenticate and encrypt payload bytes. An application can pass a reading from
+any implementation to any COSE library. That data exchange creates no build dependency.
+
+## Library and application dependencies
+
+Each arrow points **from a consumer to the code it uses**. The labels describe
+standalone builds. The diagram shows project dependencies and the local Python
+codec. External packages are summarized below.
+
+```mermaid
+flowchart TD
+    app["MetrologicalCBORValidator"] -->|npm| ts["COSE.TS"]
+    app -->|npm| mts["MetrologicalCBOR.TS"]
+    ts -->|npm| mts
+    net["COSE.NET"] -->|ProjectReference| mnet["MetrologicalCBOR.NET"]
+    rs["COSE.RS"] -->|Cargo Git| mrs["MetrologicalCBOR.RS"]
+    py["COSE.PY"] -->|internal module| bridge["cbor_bridge.py"]
+    mpy["MetrologicalCBOR.PY"]
+```
+
+COSE.PY implements its own CBOR reader and writers. Its measurement counterpart
+stands alone. None of the four measurement libraries requires a COSE package.
+
+| COSE library | How it gets CBOR support | Measurement library |
+| --- | --- | --- |
+| [COSE.NET](../libs/COSE.NET) uses BouncyCastle.Cryptography | `COSE/COSE.csproj` references the project selected by `MetrologicalCBORProject`, which defaults to a nested Git submodule. | [MetrologicalCBOR.NET](../libs/MetrologicalCBOR.NET) uses Newtonsoft.Json. |
+| [COSE.TS](../libs/COSE.TS) uses `@noble` packages | `src/cbor.ts` imports the published npm package `@vanaheimr/metrological-cbor`. | [MetrologicalCBOR.TS](../libs/MetrologicalCBOR.TS) publishes that package with no required runtime dependencies. |
+| [COSE.PY](../libs/COSE.PY) uses `cryptography` | `vanaheimr_cose/cbor_bridge.py` handles CBOR within COSE.PY. | [MetrologicalCBOR.PY](../libs/MetrologicalCBOR.PY) uses the standard library. |
+| [COSE.RS](../libs/COSE.RS) uses RustCrypto and other crates | Cargo pulls `metrological-cbor` from Git for the value model and deterministic encoder. `src/cbor_bridge.rs` handles wire decoding and order-preserving encoding. | [MetrologicalCBOR.RS](../libs/MetrologicalCBOR.RS) has no third-party dependencies. |
+
+The [MetrologicalCBORValidator application](../libs/MetrologicalCBORValidator) installs both
+`@vanaheimr/cose` and `@vanaheimr/metrological-cbor` under its **own** npm lockfile.
+Updating either TypeScript submodule leaves these installations unchanged.
+For the six message types inside COSE.TS, see the
+[message architecture](https://github.com/Vanaheimr/COSE.TS/blob/master/docs/architecture.md).
+
+## How the suite connects the repositories
+
+Here the arrows follow **test data**. [MCBORConformanceTests](../README.md)
+owns the adapters, comparisons and reports. The
+[Whitepapers repository](../libs/specification) supplies the measurement
+specification and its `MetrologicalCBOR/test-vectors/` annex.
+
+```mermaid
+flowchart TD
+    annex["Whitepapers annex"] --> inputs["Selected test vectors"]
+    local["Suite vectors"] --> inputs
+    inputs --> runners[".NET · TypeScript · Python · Rust"]
+    runners --> records["Recordings"]
+    records --> peers["Peer checks in the other three languages"]
+    records --> verdicts["Suite verdicts"]
+    peers --> verdicts
+    inputs -->|X.509| der["DER framing check"]
+    der --> verdicts
+    verdicts --> report["Report and COSE feature matrix"]
+    inputs -->|supported cases| worker["Validator worker"]
+    worker --> validation["Validator report"]
+```
+
+- The [driver](../compare/run.mjs) selects [profiles](../compare/profiles.mjs)
+  from the annex and [local vectors](../vectors/). For measurement-only runs
+  (`mcbor` or `json`), [runner selection](../compare/runners.mjs) uses
+  the TypeScript codec's `scripts/record.ts` and the Rust codec's
+  `mcbor-conformance` binary. COSE and X.509 runs use the combined adapters.
+- [Cross-feeding](../compare/cross-feed.mjs) turns eligible outputs into inputs
+  for the other three languages, giving 12 directed exchanges in a full run.
+  For example, a Rust signature can become a Python verification case.
+  See [interoperability](interop.md) and the [COSE feature matrix](cose-features.md).
+- [DerArbiter](../tools/DerArbiter/) checks DER framing independently using
+  `System.Formats.Asn1`. The COSE implementations evaluate the certificate chains.
+- The [validator adapter](../compare/validator.mjs) runs the application's
+  worker and report code in Node with its installed packages. This
+  [separate check](validator.md) covers the application outside the four-way comparison.
+
+## How each runner resolves its libraries
+
+| Runner | Source used in the suite |
+| --- | --- |
+| [C#](../runners/csharp/ConformanceRunner/ConformanceRunner.csproj) | References both projects. [Directory.Build.props](../Directory.Build.props) points COSE.NET at the top-level `libs/MetrologicalCBOR.NET`, overriding its nested checkout. |
+| [TypeScript](../runners/typescript/runner.ts) | Imports both source trees directly. The measurement tests exercise the checkout, while COSE.TS internally loads the npm codec selected by `libs/COSE.TS/package-lock.json`. |
+| [Python](../runners/python/runner.py) | Puts both source roots on the import path and dispatches measurement and COSE cases separately. |
+| [Rust](../runners/rust/Cargo.toml) | Uses two path dependencies and patches the Git source so COSE.RS resolves the same local codec as the runner. |
+
+## Which revision did I test?
+
+[.gitmodules](../.gitmodules) lists repositories and tracking branches.
+The parent Git tree records exact commits. [CI](../.github/workflows/ci.yml)
+checks out those commits recursively. [Nightly](../.github/workflows/nightly.yml)
+then advances each top-level checkout to its configured branch tip for that run.
+Both jobs install npm dependencies from the lockfiles in their respective checkouts.
+
+Run these commands from the suite root after [setup](../README.md#running)
+and installing the validator dependencies as described in the [validator guide](validator.md).
+
+```sh
+git ls-tree HEAD:libs
+git submodule status --recursive
+npm ls --prefix libs/COSE.TS @vanaheimr/metrological-cbor
+npm ls --prefix libs/MetrologicalCBORValidator @vanaheimr/cose @vanaheimr/metrological-cbor
+```
+
+Compare the recorded pins with the working trees and the installed package
+versions. For a previous full run, start with `results/manifest.json` for the
+Git revisions, local modifications and input hashes. Use the corresponding
+lockfiles to identify npm versions.
+
+| Change | What to check |
+| --- | --- |
+| Measurement specification or annex | Review the `specification` pin and [local vectors](../vectors/). Run the affected measurement and JSON profiles across all languages. |
+| .NET or Rust codec | Test the standalone COSE dependency and the suite's top-level codec pin independently. They can select different revisions. |
+| TypeScript codec | Test the checkout for measurements. To test a release inside COSE.TS or the validator, check each consumer's installed version separately. |
+| Python codec | Exercise the affected project directly. A measurement-codec change does not update the COSE wire parser. |
+| COSE behavior | Run the [full suite](../README.md#running) and `npm run docs:check`. For an intentional feature change, regenerate the matrix with `npm run docs:features` and review the diff. Run `npm run validator` for application changes. |

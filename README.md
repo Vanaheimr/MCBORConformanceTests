@@ -14,7 +14,7 @@ for CBOR tag 44252. It also tests how [COSE.NET](https://github.com/Vanaheimr/CO
 [COSE.RS](https://github.com/Vanaheimr/COSE.RS) sign, encrypt, authenticate and
 verify each other's messages and X.509 certificate chains.
 
-[COSE feature matrix](docs/cose-features.md) · [Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
+[Repository map](docs/architecture.md) · [COSE feature matrix](docs/cose-features.md) · [Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
 
 ## Results at a glance
 
@@ -41,7 +41,7 @@ integration (`npm run validator`).
 ## Running
 
 Prerequisites: .NET SDK 11, Node.js ≥ 24, Python ≥ 3.10 (`python` on Windows,
-`python3` elsewhere), Rust ≥ 1.85 (`rustc` and `cargo`) and one-time network access for
+`python3` elsewhere), Rust ≥ 1.89 (`rustc` and `cargo`) and one-time network access for
 NuGet restore, Cargo crates and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
 
@@ -384,10 +384,10 @@ that purpose, as they take the nonce and the content key.
 
 ## Continuous integration
 
-CI exercises the five pinned submodules on Windows and Debian 13 with
+CI exercises the pinned submodules on Windows and Debian 13 with
 Node 24 and Python 3.13, plus Ubuntu with Node 26 and Python 3.12. All
 three jobs run on pushes to master and pull requests targeting master.
-Nightly tests the latest five master branches on Windows and Debian.
+Nightly tests the configured branch tips of all top-level submodules on Windows and Debian.
 
 Nightly runs nine benchmark rounds per reader. Each platform keeps up to
 30 observations in the Actions cache and uploads a copy of the history

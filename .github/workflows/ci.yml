@@ -27,9 +27,8 @@ concurrency:
 
 jobs:
   conformance:
-    # The state this repository actually pins: the five submodule commits
-    # recorded here — the verdict a clone of this repository reproduces.
-    # nightly.yml runs the same suite against the latest upstream masters.
+    # Use the submodule commits recorded in this repository.
+    # Nightly also checks the configured upstream branch tips.
     #
     # Windows and Debian run Node 24. Ubuntu adds Node 26 and Python 3.12.
     #
@@ -62,8 +61,8 @@ jobs:
 
       # The bare debian:13 container needs git BEFORE the checkout even runs:
       # actions/checkout falls back to the REST API where git is missing, and
-      # that fallback cannot fetch submodules — which here is everything, the
-      # specification, both implementations and the test vectors. The rest are
+      # that fallback cannot fetch the specification, implementations or
+      # validator submodules. The remaining packages are
       # the .NET prerequisites, the same list as Styx and Hermod: curl for the
       # dotnet-install script, ICU and tzdata for globalization, OpenSSL for
       # crypto, ca-certificates for NuGet and npm over HTTPS. Package names
@@ -103,10 +102,8 @@ jobs:
       - name: Install the JSON Schema validator
         run: npm ci
 
-      # The COSE package carries the one cryptography dependency of this suite.
-      # It is the TypeScript side of the cross-signing tests, and it is the
-      # reason there is a second COSE implementation to cross-sign against at
-      # all — the mCBOR library does no cryptography and never will.
+      # COSE.TS imports its npm codec and cryptography dependencies even
+      # when the runner loads the measurement library directly from source.
       - name: Install the COSE package
         working-directory: libs/COSE.TS
         run: npm ci

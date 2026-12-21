@@ -1,13 +1,8 @@
 name: Nightly
 
-# The counterpart to ci.yml. That workflow gates every push against the
-# submodule states this repository pins; this one advances all five
-# submodules to their latest master and runs the same suite — because neither
-# reference implementation pins the other, an upstream change that breaks
-# conformance or cross-implementation interop would otherwise surface only on
-# the next manual run here. Red on this workflow and green on ci.yml means
-# the fix belongs upstream (or in the vectors), and the pins are bumped once
-# it is green again.
+# CI uses the recorded submodule commits. This job advances each top-level
+# submodule to its configured branch tip so we can detect interoperability
+# changes before updating the pins. npm ci still follows each checkout's lockfile.
 #
 # Two things worth knowing about scheduled workflows: they only ever run on
 # the default branch, and GitHub disables them after 60 days without any
