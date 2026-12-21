@@ -854,9 +854,11 @@ static void RunCoseVerify(JsonObject TestCase, JsonObject Checks)
                     foreach (var probe in probes.OfType<JsonObject>())
                     {
                         Checks["pairs:" + probe["id"]!.GetValue<String>()] = Capture(() => {
-                            var keys = Enumerable.Repeat(primary.Key.ToPublicCOSEKey(), probe["keys"]!.GetValue<Int32>()).ToArray();
-                            if (keys.Length > 1)
-                                keys[1] = second.Key.ToPublicCOSEKey();
+                            var candidates = new[] { primary.Key.ToPublicCOSEKey(), second.Key.ToPublicCOSEKey() };
+                            var keys = probe["keyOrder"] is JsonArray order
+                                           ? order.Select(i => candidates[i!.GetValue<Int32>()]).ToArray()
+                                           : Enumerable.Range(0, probe["keys"]!.GetValue<Int32>())
+                                                       .Select(i => candidates[i == 1 ? 1 : 0]).ToArray();
 
                             var maximum = probe["maximum"]?.GetValue<Int64>() ?? COSESign.DefaultMaxVerificationPairs;
                             switch (probe["method"]!.GetValue<String>())
@@ -872,10 +874,19 @@ static void RunCoseVerify(JsonObject TestCase, JsonObject Checks)
                                     {
                                         var rows = parsed.VerifySignatures(keys, externalAAD,
                                                        DetachedPayload: detachedPayload, MaxVerificationPairs: maximum);
-                                        var valid = rows.Count == 2 && rows.Select((row, i) =>
-                                            row.Results.Count == 2 && row.Results.Select((r, j) => r.Verified == (i == j)).All(ok => ok)
-                                        ).All(ok => ok);
-                                        return Verified(valid, null);
+                                        var matrix = new JsonArray();
+                                        foreach (var row in rows)
+                                        {
+                                            var cells = new JsonArray();
+                                            foreach (var cell in row.Results)
+                                                cells.Add(new JsonObject {
+                                                    ["keyIndex"] = cell.KeyIndex,
+                                                    ["verified"] = cell.Verified,
+                                                    ["reason"]   = cell.ErrorResponse
+                                                });
+                                            matrix.Add(new JsonObject { ["signatureIndex"] = row.SignatureIndex, ["results"] = cells });
+                                        }
+                                        return new JsonObject { ["status"] = "ok", ["matrix"] = matrix };
                                     }
                                     catch (COSEException e)
                                     {

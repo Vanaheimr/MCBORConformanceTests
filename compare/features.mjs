@@ -1,5 +1,3 @@
-import { pairBudgets } from './pair-budgets.mjs';
-
 const readers = { csharp: 'COSE.NET', typescript: 'COSE.TS', python: 'COSE.PY', rust: 'COSE.RS' };
 const names = Object.keys(readers);
 const distinct = values => [...new Set(values.filter(Boolean))].sort();
@@ -42,7 +40,7 @@ export function featureMatrix(vectors, verdicts) {
             for (const entry of entries) {
                 const results = evidence.get(entry.key + ':' + impl) ?? [];
                 if (method) {
-                    const probes = pairBudgets(entry, impl).filter(p => p.method === method);
+                    const probes = entry.pairBudgets.filter(p => p.method === method);
                     for (const probe of probes) {
                         for (const source of names.filter(n => n !== impl)) {
                             const check = results.find(v => v.check === `pairs:${probe.id} ${source}→${impl}`);
@@ -82,7 +80,9 @@ export function featureMatrix(vectors, verdicts) {
     })) row(name, cases.filter(c => c.pairBudgets?.some(p => p.method === method)), method);
     lines.push('', 'All three rows exercise `maxVerificationPairs`. Each verifier receives messages',
                'from the other three libraries. The threshold cases include duplicate keys,',
-               'the default budget of 4,096 pairs and an explicit increase.');
+               'the default budget of 4,096 pairs and an explicit increase.',
+               'Detail checks compare both indices, each verdict and the presence of a failure',
+               'reason, including reordered, repeated and empty key lists.');
 
     section('Parser limits');
     for (const limit of distinct(cases.map(c => c.limit)))

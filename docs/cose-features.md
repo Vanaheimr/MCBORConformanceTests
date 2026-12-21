@@ -33,11 +33,13 @@ See `results/verdicts.json` for the individual checks and `results/manifest.json
 | --- | ---: | ---: | ---: | ---: | --- |
 | All signers | Pass · 6 | Pass · 6 | Pass · 6 | Pass · 6 | [sign](../vectors/cose-sign.json) |
 | Threshold | Pass · 24 | Pass · 24 | Pass · 24 | Pass · 24 | [sign](../vectors/cose-sign.json) |
-| Per-signature and per-key results | Pass · 6 | Pass · 6 | — | — | [sign](../vectors/cose-sign.json) |
+| Per-signature and per-key results | Pass · 18 | Pass · 18 | Pass · 18 | Pass · 18 | [sign](../vectors/cose-sign.json) |
 
 All three rows exercise `maxVerificationPairs`. Each verifier receives messages
 from the other three libraries. The threshold cases include duplicate keys,
 the default budget of 4,096 pairs and an explicit increase.
+Detail checks compare both indices, each verdict and the presence of a failure
+reason, including reordered, repeated and empty key lists.
 
 ## Parser limits
 

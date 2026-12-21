@@ -425,8 +425,12 @@
                 {"id": "default-exact", "method": "threshold", "keys": 2048, "expected": "verified"},
                 {"id": "default-over", "method": "threshold", "keys": 2049, "expected": "limit"},
                 {"id": "raised", "method": "threshold", "keys": 2049, "maximum": 4098, "expected": "verified"},
-                {"id": "details-exact", "method": "details", "keys": 2, "maximum": 4, "expected": "verified"},
-                {"id": "details-over", "method": "details", "keys": 2, "maximum": 3, "expected": "limit"}
+                {"id": "details-exact", "method": "details", "keys": 2, "keyOrder": [0, 1], "maximum": 4, "expected": "matrix"},
+                {"id": "details-over", "method": "details", "keys": 2, "keyOrder": [0, 1], "maximum": 3, "expected": "limit"},
+                {"id": "details-aliases", "method": "details", "keys": 3, "keyOrder": [1, 0, 1], "maximum": 6, "expected": "matrix"},
+                {"id": "details-aliases-over", "method": "details", "keys": 3, "keyOrder": [1, 0, 1], "maximum": 5, "expected": "limit"},
+                {"id": "details-one-key", "method": "details", "keys": 1, "keyOrder": [1], "expected": "matrix"},
+                {"id": "details-empty", "method": "details", "keys": 0, "keyOrder": [], "maximum": 0, "expected": "matrix"}
             ],
             "class": "normative",
             "shape": "sign",

@@ -32,9 +32,10 @@ const messageFields = {
 const mac = { ...messageFields, shape: { const: 'mac0' }, key: hex };
 const pairBudget = object('id method keys expected', {
     id, method: { enum: ['all', 'threshold', 'details'] },
-    keys: { type: 'integer', minimum: 1, maximum: 2049 },
+    keys: { ...count, maximum: 2049 },
+    keyOrder: { ...list({ enum: [0, 1] }), maxItems: 2049 },
     maximum: { ...count, maximum: 2147483647 },
-    expected: { enum: ['verified', 'limit'] },
+    expected: { enum: ['verified', 'matrix', 'limit'] },
 });
 const sign = {
     pairBudgets: list(pairBudget, 1),
@@ -146,7 +147,14 @@ export const corpus = object('certificates privateKeys issuerKeys validateAt', {
     issuerKeys: map(object('keyRsa', { keyRsa: rsa })),
 });
 
+const signatureRow = object('signatureIndex results', {
+    signatureIndex: count,
+    results: list(object('keyIndex verified reason', {
+        keyIndex: count, verified: bool, reason: { anyOf: [name, { type: 'null' }] },
+    })),
+});
 const check = { oneOf: [
+    object('status matrix', { status: { const: 'ok' }, matrix: list(signatureRow) }),
     object('status', {
         status: { const: 'ok' }, hex: bytes, text: string, json: string, verified: bool, reason: string, certificates: count,
     }),

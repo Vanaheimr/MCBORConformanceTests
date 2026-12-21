@@ -510,10 +510,23 @@ def _run_cose_verify(case: dict[str, Any]) -> dict[str, Any]:
                     "reason": f"expected 2 signatures, found {len(parsed.signatures)}",
                 }
             for probe in case.get("pairBudgets", []):
+                budget = replace(opts, max_verification_pairs=probe["maximum"]) if "maximum" in probe else opts
                 if probe["method"] == "details":
+                    name = "pairs:" + probe["id"]
+                    candidates = [(key, second)[i] for i in probe["keyOrder"]]
+                    try:
+                        rows = parsed.verify_signatures(candidates, budget)
+                    except CoseError as exc:
+                        checks[name] = {"status": "ok", "verified": False, "reason": exc.message}
+                    else:
+                        checks[name] = {"status": "ok", "matrix": [
+                            {"signatureIndex": row.signature_index, "results": [
+                                {"keyIndex": cell.key_index, "verified": cell.verified, "reason": cell.reason}
+                                for cell in row.results
+                            ]} for row in rows
+                        ]}
                     continue
                 keys = [second if i == 1 else key for i in range(probe["keys"])]
-                budget = replace(opts, max_verification_pairs=probe["maximum"]) if "maximum" in probe else opts
                 result = (parsed.verify_all(keys, budget) if probe["method"] == "all"
                           else parsed.verify_threshold(keys, 1, budget))
                 checks["pairs:" + probe["id"]] = _ok_verification(result)

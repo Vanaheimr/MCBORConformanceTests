@@ -1,4 +1,4 @@
-import { pairBudgets, matchesBudget } from '../pair-budgets.mjs';
+import { matchesBudget } from '../pair-budgets.mjs';
 import { checkOf, describe } from '../observations.mjs';
 import { agreeOnVerdict, refusedCriticalHeader, refusedOpening, verdictOf } from '../outcomes.mjs';
 
@@ -73,7 +73,7 @@ export function cose({ vectors, impls, exchanges, judgeFor }) {
             }
 
             const feedKey = `cose-verify:xcose-${testCase.id}`;
-            for (const probe of pairBudgets(testCase, otherName)) {
+            for (const probe of testCase.pairBudgets ?? []) {
                 const result = checkOf(otherCross, feedKey, 'pairs:' + probe.id);
                 judge(testCase.id, `pairs:${probe.id} ${impl}→${otherName}`, otherName, klass,
                       matchesBudget(probe, result),

@@ -106,7 +106,10 @@ The [two-signer vector](vectors/cose-sign.json) checks `maxVerificationPairs`
 on messages exchanged in all twelve directions. The threshold is one so
 an early success cannot hide an overrun. Extra keys repeat the first key
 and still count towards the budget. A refusal must identify the pair limit.
-The detailed verification API is also checked in TypeScript and C#.
+For detailed verification, each of the four runners records the ordered rows
+and key indices, verdicts and failure reasons returned by `verifySignatures`
+or `verify_signatures`. The shared judge checks every cell against the supplied
+key order, including aliases and empty lists. Failure wording may vary.
 
 A full run generates `results/cose-features.md` from the normative verdicts.
 Run `npm run docs:features` to validate and replay those recordings and update

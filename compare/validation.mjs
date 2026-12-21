@@ -1,5 +1,4 @@
 import Ajv from 'ajv';
-import { pairBudgets } from './pair-budgets.mjs';
 import * as schemas from './schemas.mjs';
 
 const ajv = new Ajv({ strict: true, strictRequired: false });
@@ -35,8 +34,13 @@ export function validateSuite(name, input, corpus, cross = false) {
             for (const probe of c.pairBudgets) {
                 if (probes.has(probe.id)) throw new Error(key + ': duplicate pair budget ' + probe.id);
                 probes.add(probe.id);
-                if (probe.method !== 'threshold' && probe.keys !== 2)
-                    throw new Error(key + ': expected two keys for ' + probe.method);
+                if (probe.method === 'details') {
+                    if (probe.keyOrder?.length !== probe.keys || probe.expected === 'verified')
+                        throw new Error(key + ': invalid detail probe ' + probe.id);
+                } else if (probe.keyOrder || probe.expected === 'matrix' || !probe.keys ||
+                           (probe.method === 'all' && probe.keys !== 2)) {
+                    throw new Error(key + ': invalid verification probe ' + probe.id);
+                }
             }
         }
         if (['sign', 'countersign'].includes(c.shape) && (!c.algorithm2 || !c.keyD2))
@@ -88,15 +92,15 @@ function requiredChecks(suite, c, impl, checks) {
         case 'cose-x509': return ['message', 'thumbprint', 'subject', 'validate'];
         case 'cose-x509-messages': return c.countersignature ? ['validate', 'countersignature'] : ['validate'];
         case 'cose-x509-validate': return ['validate'];
-        case 'cose-verify': return ['verify', ...pairBudgets(c, impl).map(p => 'pairs:' + p.id)];
+        case 'cose-verify': return ['verify', ...(c.pairBudgets ?? []).map(p => 'pairs:' + p.id)];
         case 'cose-sign1-messages':
         case 'cose-mac0-verify': return ['verify'];
         default: throw new Error('No check definitions for ' + suite);
     }
 }
 
-function requiredFields(suite, check) {
-    if (check.startsWith('pairs:')) return ['verified'];
+function requiredFields(suite, check, result) {
+    if (check.startsWith('pairs:')) return result.matrix ? ['matrix'] : ['verified'];
     if (suite === 'cose-limits') return [];
     if (check === 'decode' && suite !== 'cbor-robustness') return [];
     if (check === 'der') return ['verified', 'certificates'];
@@ -137,7 +141,7 @@ export function validateRecording(impl, suites, recording, expectedHashes) {
                     if (check.phase !== phase) issues.push('wrong rejection phase ' + key + '/' + name);
                 }
                 else if (check.status === 'ok') {
-                    for (const field of requiredFields(suite, name))
+                    for (const field of requiredFields(suite, name, check))
                         if (!Object.hasOwn(check, field)) issues.push('missing ' + key + '/' + name + '.' + field);
                 }
             }

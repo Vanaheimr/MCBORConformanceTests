@@ -756,7 +756,50 @@ fn run_cose_verify(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
                             .as_object()
                             .ok_or_else(|| CoseError::new("invalid pair budget"))?;
                         let method = req_str(probe, "method")?;
+                        let name = format!("pairs:{}", req_str(probe, "id")?);
+                        let mut budget = options.clone();
+                        if let Some(maximum) = probe.get("maximum") {
+                            budget.max_verification_pairs = maximum
+                                .as_u64()
+                                .and_then(|n| usize::try_from(n).ok())
+                                .ok_or_else(|| CoseError::new("invalid pair limit"))?;
+                        }
                         if method == "details" {
+                            let order = probe
+                                .get("keyOrder")
+                                .and_then(Value::as_array)
+                                .ok_or_else(|| CoseError::new("missing key order"))?;
+                            let mut keys = Vec::with_capacity(order.len());
+                            for index in order {
+                                keys.push(match index.as_u64() {
+                                    Some(0) => key.clone(),
+                                    Some(1) => second.clone(),
+                                    _ => return Err(CoseError::new("invalid candidate index")),
+                                });
+                            }
+                            let observation = match parsed.verify_signatures(&keys, &budget) {
+                                Ok(rows) => {
+                                    let matrix: Vec<_> = rows
+                                        .iter()
+                                        .map(|row| {
+                                            let cells: Vec<_> = row
+                                                .results
+                                                .iter()
+                                                .map(|cell| {
+                                                    json!({
+                                                        "keyIndex": cell.key_index, "verified": cell.verified,
+                                                        "reason": cell.reason,
+                                                    })
+                                                })
+                                                .collect();
+                                            json!({ "signatureIndex": row.signature_index, "results": cells })
+                                        })
+                                        .collect();
+                                    json!({ "status": "ok", "matrix": matrix })
+                                }
+                                Err(e) => json!({ "status": "ok", "verified": false, "reason": e.message() }),
+                            };
+                            checks.insert(name, observation);
                             continue;
                         }
                         let count = probe
@@ -768,19 +811,11 @@ fn run_cose_verify(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
                         if keys.len() > 1 {
                             keys[1] = second.clone();
                         }
-                        let mut budget = options.clone();
-                        if let Some(maximum) = probe.get("maximum") {
-                            budget.max_verification_pairs = maximum
-                                .as_u64()
-                                .and_then(|n| usize::try_from(n).ok())
-                                .ok_or_else(|| CoseError::new("invalid pair limit"))?;
-                        }
                         let result = match method {
                             "all" => parsed.verify_all(&keys, &budget),
                             "threshold" => parsed.verify_threshold(&keys, 1, &budget),
                             _ => return Err(CoseError::new("invalid verification method")),
                         };
-                        let name = format!("pairs:{}", req_str(probe, "id")?);
                         checks.insert(name, ok_verification(&result));
                     }
                 }

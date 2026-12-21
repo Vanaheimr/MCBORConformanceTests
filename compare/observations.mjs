@@ -18,6 +18,7 @@ export function describe(recorded) {
     if (recorded === undefined)            return 'not recorded';
     if (recorded.status === 'error')       return `error: ${recorded.message}`;
     if (recorded.status === 'rejected')    return `rejected during ${recorded.phase}: ${recorded.message}`;
+    if (recorded.matrix) return JSON.stringify(recorded.matrix);
     if (recorded.verified === true)        return 'verified';
     if (recorded.verified === false)       return `NOT verified: ${recorded.reason}`;
     if (recorded.hex  !== undefined)       return `ok: ${recorded.hex}`;

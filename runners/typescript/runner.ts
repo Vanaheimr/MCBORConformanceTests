@@ -64,7 +64,7 @@ interface VectorCase extends ReadingCase {
     tagged?:           boolean;
     message?:          string;
 
-    pairBudgets?: { id: string; method: 'all' | 'threshold' | 'details'; keys: number; maximum?: number }[];
+    pairBudgets?: { id: string; method: 'all' | 'threshold' | 'details'; keys: number; keyOrder?: number[]; maximum?: number }[];
 
     // cose-limits
     parser?: 'sign1' | 'sign' | 'encrypt';
@@ -1052,7 +1052,8 @@ function runCoseVerify(testCase: VectorCase, checks: Record<string, Check>): voi
                 for (const probe of testCase.pairBudgets ?? []) {
                     checks['pairs:' + probe.id] = capture(() => {
                         // Additional entries alias the first key. They still consume budget.
-                        const keys = Array.from({ length: probe.keys }, (_, i) => i === 1 ? second : key);
+                        const keys = probe.keyOrder?.map(i => i === 1 ? second : key)
+                            ?? Array.from({ length: probe.keys }, (_, i) => i === 1 ? second : key);
                         const budget = probe.maximum === undefined ? options : { ...options, maxVerificationPairs: probe.maximum };
                         if (probe.method === 'all')
                             return verification(parsed.verifyAll(keys, budget));
@@ -1060,9 +1061,13 @@ function runCoseVerify(testCase: VectorCase, checks: Record<string, Check>): voi
                             return verification(parsed.verifyThreshold(keys, 1, budget));
                         try {
                             const rows = parsed.verifySignatures(keys, budget);
-                            const verified = rows.length === 2 && rows.every((row, i) =>
-                                row.results.length === 2 && row.results.every((r, j) => r.verified === (i === j)));
-                            return { status: 'ok', verified };
+                            const matrix = rows.map(row => ({
+                                signatureIndex: row.signatureIndex,
+                                results: row.results.map(r => ({
+                                    keyIndex: r.keyIndex, verified: r.verified, reason: r.verified ? null : r.reason,
+                                })),
+                            }));
+                            return { status: 'ok', matrix };
                         }
                         catch (cause) {
                             if (cause instanceof CoseError)
