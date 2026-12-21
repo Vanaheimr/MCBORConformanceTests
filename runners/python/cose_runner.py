@@ -10,6 +10,7 @@ No expected output fields are read here.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -488,6 +489,8 @@ def _run_cose_sign(case: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run_cose_verify(case: dict[str, Any]) -> dict[str, Any]:
+    checks: dict[str, Any] = {}
+
     def _work() -> dict[str, Any]:
         key = _primary_key(case).public_key()
         external_aad = _opt_bytes(case, "externalAad")
@@ -506,6 +509,14 @@ def _run_cose_verify(case: dict[str, Any]) -> dict[str, Any]:
                     "verified": False,
                     "reason": f"expected 2 signatures, found {len(parsed.signatures)}",
                 }
+            for probe in case.get("pairBudgets", []):
+                if probe["method"] == "details":
+                    continue
+                keys = [second if i == 1 else key for i in range(probe["keys"])]
+                budget = replace(opts, max_verification_pairs=probe["maximum"]) if "maximum" in probe else opts
+                result = (parsed.verify_all(keys, budget) if probe["method"] == "all"
+                          else parsed.verify_threshold(keys, 1, budget))
+                checks["pairs:" + probe["id"]] = _ok_verification(result)
             first = parsed.verify(parsed.signatures[0], key, opts)
             other = parsed.verify(parsed.signatures[1], second, opts)
             if first.verified and other.verified:
@@ -530,7 +541,8 @@ def _run_cose_verify(case: dict[str, Any]) -> dict[str, Any]:
             return {"status": "ok", "verified": False, "reason": "; ".join(reasons)}
         raise CoseError(f"unknown COSE shape '{shape}'")
 
-    return {"verify": _capture(None, _work)}
+    checks["verify"] = _capture(None, _work)
+    return checks
 
 
 def _run_cose_limits(case: dict[str, Any]) -> dict[str, Any]:

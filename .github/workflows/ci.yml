@@ -147,6 +147,9 @@ jobs:
         timeout-minutes: 30
         run: npm test
 
+      - name: Check the generated COSE feature matrix
+        run: npm run docs:check
+
       - name: Test the conformance checks against curated mutations
         timeout-minutes: 5
         run: npm run mutation

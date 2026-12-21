@@ -849,6 +849,44 @@ static void RunCoseVerify(JsonObject TestCase, JsonObject Checks)
                 if (signatures.Length != 2)
                     return Verified(false, $"Expected 2 signatures, found {signatures.Length}!");
 
+                if (TestCase["pairBudgets"] is JsonArray probes)
+                {
+                    foreach (var probe in probes.OfType<JsonObject>())
+                    {
+                        Checks["pairs:" + probe["id"]!.GetValue<String>()] = Capture(() => {
+                            var keys = Enumerable.Repeat(primary.Key.ToPublicCOSEKey(), probe["keys"]!.GetValue<Int32>()).ToArray();
+                            if (keys.Length > 1)
+                                keys[1] = second.Key.ToPublicCOSEKey();
+
+                            var maximum = probe["maximum"]?.GetValue<Int64>() ?? COSESign.DefaultMaxVerificationPairs;
+                            switch (probe["method"]!.GetValue<String>())
+                            {
+                                case "all":
+                                    return Verified(parsed.VerifyAll(keys, out var allError, externalAAD,
+                                                    DetachedPayload: detachedPayload, MaxVerificationPairs: maximum), allError);
+                                case "threshold":
+                                    return Verified(parsed.VerifyThreshold(keys, 1, out var thresholdError, externalAAD,
+                                                    DetachedPayload: detachedPayload, MaxVerificationPairs: maximum), thresholdError);
+                                case "details":
+                                    try
+                                    {
+                                        var rows = parsed.VerifySignatures(keys, externalAAD,
+                                                       DetachedPayload: detachedPayload, MaxVerificationPairs: maximum);
+                                        var valid = rows.Count == 2 && rows.Select((row, i) =>
+                                            row.Results.Count == 2 && row.Results.Select((r, j) => r.Verified == (i == j)).All(ok => ok)
+                                        ).All(ok => ok);
+                                        return Verified(valid, null);
+                                    }
+                                    catch (COSEException e)
+                                    {
+                                        return Verified(false, e.Message);
+                                    }
+                                default: throw new ArgumentException("Unknown verification method");
+                            }
+                        });
+                    }
+                }
+
                 var first  = parsed.Verify(signatures[0], primary.PublicKey, out var firstError,
                                            externalAAD, detachedPayload, primary.Algorithm);
                 var other  = parsed.Verify(signatures[1], second.PublicKey,  out var otherError,

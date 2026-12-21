@@ -5,7 +5,7 @@
     "license":     "Apache-2.0",
     "description": "Cross-implementation conformance tests for Metrological CBOR (tag 44252) in C#, TypeScript, Python and Rust.",
     "scripts": {
-        "test":   "node --test compare/documentation.test.mjs compare/mutations.test.mjs compare/trends.test.mjs compare/validation.test.mjs compare/profiles.test.mjs compare/coverage.test.mjs compare/reports.test.mjs compare/bundle-vectors.test.mjs compare/runner-sdk.test.mjs compare/validator.test.mjs compare/generated-mutations.test.mjs compare/differential/readings.test.mjs && node compare/run.mjs",
+        "test":   "node --test compare/features.test.mjs compare/documentation.test.mjs compare/mutations.test.mjs compare/trends.test.mjs compare/validation.test.mjs compare/profiles.test.mjs compare/coverage.test.mjs compare/reports.test.mjs compare/bundle-vectors.test.mjs compare/runner-sdk.test.mjs compare/validator.test.mjs compare/generated-mutations.test.mjs compare/differential/readings.test.mjs && node compare/run.mjs",
         "posttest": "node --test compare/outcomes.test.mjs && npm run differential",
         "differential": "node compare/differential/run.mjs",
         "conformance": "node compare/run.mjs",
@@ -14,6 +14,8 @@
         "mutation:generated": "node compare/generated-mutations.mjs",
         "vectors:bundle": "node compare/bundle-vectors.mjs",
         "vectors:verify": "node compare/bundle-vectors.mjs --verify",
+        "docs:features": "node compare/run.mjs --skip-run && node compare/feature-docs.mjs --write",
+        "docs:check": "node compare/feature-docs.mjs --check",
         "benchmark": "node compare/benchmark.mjs",
         "report": "node compare/run.mjs --skip-run"
     },

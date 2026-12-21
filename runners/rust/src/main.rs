@@ -750,6 +750,40 @@ fn run_cose_verify(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
                         "reason": format!("expected 2 signatures, found {}", parsed.signatures.len())
                     }));
                 }
+                if let Some(probes) = case.get("pairBudgets").and_then(Value::as_array) {
+                    for probe in probes {
+                        let probe = probe
+                            .as_object()
+                            .ok_or_else(|| CoseError::new("invalid pair budget"))?;
+                        let method = req_str(probe, "method")?;
+                        if method == "details" {
+                            continue;
+                        }
+                        let count = probe
+                            .get("keys")
+                            .and_then(Value::as_u64)
+                            .filter(|n| (1..=2049).contains(n))
+                            .ok_or_else(|| CoseError::new("invalid key count"))?;
+                        let mut keys = vec![key.clone(); count as usize];
+                        if keys.len() > 1 {
+                            keys[1] = second.clone();
+                        }
+                        let mut budget = options.clone();
+                        if let Some(maximum) = probe.get("maximum") {
+                            budget.max_verification_pairs = maximum
+                                .as_u64()
+                                .and_then(|n| usize::try_from(n).ok())
+                                .ok_or_else(|| CoseError::new("invalid pair limit"))?;
+                        }
+                        let result = match method {
+                            "all" => parsed.verify_all(&keys, &budget),
+                            "threshold" => parsed.verify_threshold(&keys, 1, &budget),
+                            _ => return Err(CoseError::new("invalid verification method")),
+                        };
+                        let name = format!("pairs:{}", req_str(probe, "id")?);
+                        checks.insert(name, ok_verification(&result));
+                    }
+                }
                 let first = parsed.verify(&parsed.signatures[0], &key, &options);
                 let other = parsed.verify(&parsed.signatures[1], &second, &options);
                 if first.is_verified() && other.is_verified() {

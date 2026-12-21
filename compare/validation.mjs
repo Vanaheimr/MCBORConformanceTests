@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import { pairBudgets } from './pair-budgets.mjs';
 import * as schemas from './schemas.mjs';
 
 const ajv = new Ajv({ strict: true, strictRequired: false });
@@ -28,6 +29,16 @@ export function validateSuite(name, input, corpus, cross = false) {
             throw new Error(key + ': missing signing key ' + c.signer);
         if (c.direction && c.expect === 'accept' && (c.direction === 'read' ? c.expected : c.expectedJson) === undefined)
             throw new Error(key + ': missing expected conversion');
+        if (c.pairBudgets) {
+            if (c.shape !== 'sign') throw new Error(key + ': pair budgets require COSE_Sign');
+            const probes = new Set();
+            for (const probe of c.pairBudgets) {
+                if (probes.has(probe.id)) throw new Error(key + ': duplicate pair budget ' + probe.id);
+                probes.add(probe.id);
+                if (probe.method !== 'threshold' && probe.keys !== 2)
+                    throw new Error(key + ': expected two keys for ' + probe.method);
+            }
+        }
         if (['sign', 'countersign'].includes(c.shape) && (!c.algorithm2 || !c.keyD2))
             throw new Error(key + ': missing second signer');
         if (['encrypt', 'mac'].includes(c.shape) && !c.recipients)
@@ -77,14 +88,15 @@ function requiredChecks(suite, c, impl, checks) {
         case 'cose-x509': return ['message', 'thumbprint', 'subject', 'validate'];
         case 'cose-x509-messages': return c.countersignature ? ['validate', 'countersignature'] : ['validate'];
         case 'cose-x509-validate': return ['validate'];
+        case 'cose-verify': return ['verify', ...pairBudgets(c, impl).map(p => 'pairs:' + p.id)];
         case 'cose-sign1-messages':
-        case 'cose-verify':
         case 'cose-mac0-verify': return ['verify'];
         default: throw new Error('No check definitions for ' + suite);
     }
 }
 
 function requiredFields(suite, check) {
+    if (check.startsWith('pairs:')) return ['verified'];
     if (suite === 'cose-limits') return [];
     if (check === 'decode' && suite !== 'cbor-robustness') return [];
     if (check === 'der') return ['verified', 'certificates'];

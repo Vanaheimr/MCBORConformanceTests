@@ -14,7 +14,7 @@ for CBOR tag 44252. It also tests how [COSE.NET](https://github.com/Vanaheimr/CO
 [COSE.RS](https://github.com/Vanaheimr/COSE.RS) sign, encrypt, authenticate and
 verify each other's messages and X.509 certificate chains.
 
-[Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
+[COSE feature matrix](docs/cose-features.md) · [Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
 
 ## Results at a glance
 
@@ -101,6 +101,17 @@ per-call budgets on wire bytes and decoded values. Every boundary has a
 passing case and an overrun. Wire size includes chunk heads and each chunk
 consumes one item. Decoded trees use their re-encoded size and contain only
 the joined string. These limits are shared library policies.
+
+The [two-signer vector](vectors/cose-sign.json) checks `maxVerificationPairs`
+on messages exchanged in all twelve directions. The threshold is one so
+an early success cannot hide an overrun. Extra keys repeat the first key
+and still count towards the budget. A refusal must identify the pair limit.
+The detailed verification API is also checked in TypeScript and C#.
+
+A full run generates `results/cose-features.md` from the normative verdicts.
+Run `npm run docs:features` to validate and replay those recordings and update
+the [published matrix](docs/cose-features.md). CI compares the generated
+report with the checked-in page using `npm run docs:check`.
 
 ### Implementation coverage
 

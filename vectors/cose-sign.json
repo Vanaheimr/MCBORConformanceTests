@@ -414,6 +414,20 @@
         },
         {
             "id": "sign-two-signers",
+            "pairBudgets": [
+                {"id": "all-exact", "method": "all", "keys": 2, "maximum": 4, "expected": "verified"},
+                {"id": "all-over", "method": "all", "keys": 2, "maximum": 3, "expected": "limit"},
+                {"id": "threshold-exact", "method": "threshold", "keys": 2, "maximum": 4, "expected": "verified"},
+                {"id": "threshold-over", "method": "threshold", "keys": 2, "maximum": 3, "expected": "limit"},
+                {"id": "zero", "method": "threshold", "keys": 1, "maximum": 0, "expected": "limit"},
+                {"id": "aliases-exact", "method": "threshold", "keys": 3, "maximum": 6, "expected": "verified"},
+                {"id": "aliases-over", "method": "threshold", "keys": 3, "maximum": 5, "expected": "limit"},
+                {"id": "default-exact", "method": "threshold", "keys": 2048, "expected": "verified"},
+                {"id": "default-over", "method": "threshold", "keys": 2049, "expected": "limit"},
+                {"id": "raised", "method": "threshold", "keys": 2049, "maximum": 4098, "expected": "verified"},
+                {"id": "details-exact", "method": "details", "keys": 2, "maximum": 4, "expected": "verified"},
+                {"id": "details-over", "method": "details", "keys": 2, "maximum": 3, "expected": "limit"}
+            ],
             "class": "normative",
             "shape": "sign",
             "description": "COSE_Sign (tag 98) with two independent signers on two different curves. Its Sig_structure has five elements rather than four, with each signature's own protected bucket between the body and the external data.",

@@ -13,6 +13,7 @@ import { evaluateGates } from './gates.mjs';
 import { renderReport } from './report.mjs';
 import { renderHtmlReport } from './html-report.mjs';
 import { renderJunitXml } from './junit.mjs';
+import { featureMatrix } from './features.mjs';
 import { buildCoverage, coverageInputs, renderCoverage } from './coverage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -107,6 +108,8 @@ const { errors, warnings } = evaluateGates(report.divergences, coverage, load(ba
 for (const issue of [...errors, ...warnings]) console.log(issue);
 matrix.summary += [...errors, ...warnings].map(issue => '- ' + issue + '\n').join('');
 const { markdown, perImpl, failures } = renderReport(context, report, matrix.summary);
+if (profile === 'all')
+    writeFileSync(join(dir, 'cose-features.md'), featureMatrix(vectors, report.verdicts));
 writeFileSync(join(dir, 'coverage.md'), matrix.markdown);
 writeFileSync(join(dir, 'coverage.json'), JSON.stringify(coverage, null, 2));
 console.log('Specification coverage:', coverage.totals);

@@ -64,6 +64,8 @@ interface VectorCase extends ReadingCase {
     tagged?:           boolean;
     message?:          string;
 
+    pairBudgets?: { id: string; method: 'all' | 'threshold' | 'details'; keys: number; maximum?: number }[];
+
     // cose-limits
     parser?: 'sign1' | 'sign' | 'encrypt';
     limit?: keyof CoseParseLimits;
@@ -1046,6 +1048,29 @@ function runCoseVerify(testCase: VectorCase, checks: Record<string, Check>): voi
 
                 if (parsed.signatures.length !== 2)
                     return { status: 'ok', verified: false, reason: `expected 2 signatures, found ${String(parsed.signatures.length)}` };
+
+                for (const probe of testCase.pairBudgets ?? []) {
+                    checks['pairs:' + probe.id] = capture(() => {
+                        // Additional entries alias the first key. They still consume budget.
+                        const keys = Array.from({ length: probe.keys }, (_, i) => i === 1 ? second : key);
+                        const budget = probe.maximum === undefined ? options : { ...options, maxVerificationPairs: probe.maximum };
+                        if (probe.method === 'all')
+                            return verification(parsed.verifyAll(keys, budget));
+                        if (probe.method === 'threshold')
+                            return verification(parsed.verifyThreshold(keys, 1, budget));
+                        try {
+                            const rows = parsed.verifySignatures(keys, budget);
+                            const verified = rows.length === 2 && rows.every((row, i) =>
+                                row.results.length === 2 && row.results.every((r, j) => r.verified === (i === j)));
+                            return { status: 'ok', verified };
+                        }
+                        catch (cause) {
+                            if (cause instanceof CoseError)
+                                return { status: 'ok', verified: false, reason: cause.message };
+                            throw cause;
+                        }
+                    });
+                }
 
                 const first  = parsed.verify(parsed.signatures[0] as CoseSignature, key,    options);
                 const other  = parsed.verify(parsed.signatures[1] as CoseSignature, second, options);

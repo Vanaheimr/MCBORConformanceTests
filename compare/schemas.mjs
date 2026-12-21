@@ -30,7 +30,14 @@ const messageFields = {
     payload: bytes, tagged: bool, detached: bool, externalAad: bytes,
 };
 const mac = { ...messageFields, shape: { const: 'mac0' }, key: hex };
+const pairBudget = object('id method keys expected', {
+    id, method: { enum: ['all', 'threshold', 'details'] },
+    keys: { type: 'integer', minimum: 1, maximum: 2049 },
+    maximum: { ...count, maximum: 2147483647 },
+    expected: { enum: ['verified', 'limit'] },
+});
 const sign = {
+    pairBudgets: list(pairBudget, 1),
     ...messageFields, shape: { enum: ['sign1', 'sign1-app-algorithm', 'sign', 'countersign'] },
     curve: name, keyD: hex, keyRsa: rsa, algorithm2: name, curve2: name,
     keyD2: hex, keyIdentifier2: bytes,
