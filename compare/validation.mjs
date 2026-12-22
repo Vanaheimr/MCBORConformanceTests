@@ -96,6 +96,7 @@ function requiredChecks(suite, c, impl, checks) {
         case 'cose-x509': return ['message', 'thumbprint', 'subject', 'validate'];
         case 'cose-x509-messages': return c.countersignature ? ['validate', 'countersignature'] : ['validate'];
         case 'cose-x509-validate': return ['validate'];
+        case 'cose-x509-signers': return c.verdicts.map((_, i) => 'validate:' + i);
         case 'cose-verify': return ['verify', ...(c.pairBudgets ?? []).map(p => 'pairs:' + p.id)];
         case 'cose-sign1-messages':
         case 'cose-mac0-verify': return ['verify'];
@@ -108,6 +109,7 @@ function requiredFields(suite, check, result) {
     if (suite === 'cose-limits') return [];
     if (check === 'decode' && suite !== 'cbor-robustness') return [];
     if (check === 'der') return ['verified', 'certificates'];
+    if (check.startsWith('validate:')) return ['verified'];
     if (['verify', 'validate', 'certificateKey', 'open', 'openWithoutCertificate', 'countersignature'].includes(check))
         return ['verified'];
     if (check === 'toJson') return ['json'];

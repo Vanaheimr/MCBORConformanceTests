@@ -86,4 +86,5 @@ export const cryptoTopics = {
     'cose-ecdh': [9053, '6.3', 'Direct key agreement'],
     'cose-x509': [5280, '6', 'Certificate path validation'],
     'cose-x509-messages': [9360, '2', 'Certificate headers and DER framing'],
+    'cose-x509-signers': [9052, '4.1', 'Certificate chains of several signers'],
 };

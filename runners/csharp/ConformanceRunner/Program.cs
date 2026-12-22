@@ -151,6 +151,11 @@ foreach (var vectorFile in vectorFiles)
                     RunCoseX509Validate(testCase, checks,
                                         corpus ?? throw new Exception("No certificate corpus was found beside the vector file!"));
                     break;
+
+                case "cose-x509-signers":
+                    RunCoseX509Signers(testCase, checks,
+                                       corpus ?? throw new Exception("No certificate corpus was found beside the vector file!"));
+                    break;
             }
         }
         catch (Exception e)
@@ -1635,7 +1640,10 @@ static void RunCoseX509Validate(JsonObject TestCase, JsonObject Checks, JsonObje
         return ValidateChain(Convert.FromHexString(TestCase["message"]!.GetValue<String>()),
                              anchors,
                              ValidateAt(Corpus),
-                             TestCase["maxCertificates"]?.GetValue<Int32>());
+                             TestCase["maxCertificates"]?.GetValue<Int32>(),
+                             TestCase["expectedAlgorithm"] is JsonNode expected
+                                 ? COSEAlgorithm.Parse(expected.GetValue<String>())
+                                 : null);
 
     });
 
@@ -1647,6 +1655,50 @@ static void RunCoseX509Validate(JsonObject TestCase, JsonObject Checks, JsonObje
             VerifyCountersignatureOf(Convert.FromHexString(TestCase["message"]!.GetValue<String>()),
                                      countersignature["label"]!.GetValue<Int32>(),
                                      CertificateOf(Corpus, countersignature["signer"]!.GetValue<String>()).GetPublicKey()));
+
+}
+
+
+/// <summary>
+/// Verify every signature of a COSE_Sign message against the certificate chain
+/// that signature carries.
+/// </summary>
+static void RunCoseX509Signers(JsonObject TestCase, JsonObject Checks, JsonObject Corpus)
+{
+
+    var count = TestCase["verdicts"]!.AsArray().Count;
+
+    for (var i = 0; i < count; i++)
+    {
+
+        var index = i;
+
+        Checks[$"validate:{index}"] = Capture(() => {
+
+            var anchors     = TestCase["trustAnchors"]!.AsArray().
+                                  Select(each => CertificateOf(Corpus, each!.GetValue<String>())).
+                                  ToArray();
+            var parsed      = COSESign.Parse(Convert.FromHexString(TestCase["message"]!.GetValue<String>()));
+            var signatures  = parsed.Signatures.ToArray();
+
+            if (signatures.Length != count)
+                throw new Exception($"The message carries {signatures.Length} signatures, not {count}!");
+
+            return parsed.VerifyWithCertificateChain(signatures[index],
+                                                     anchors,
+                                                     out var signer,
+                                                     out var errorResponse,
+                                                     At: ValidateAt(Corpus))
+
+                       ? new JsonObject { ["status"] = "ok", ["verified"] = true,
+                                          ["text"] = signer.SubjectDN.ToString() }
+
+                       : new JsonObject { ["status"] = "ok", ["verified"] = false,
+                                          ["reason"] = errorResponse };
+
+        });
+
+    }
 
 }
 
@@ -1677,7 +1729,8 @@ static JsonObject VerifyCountersignatureOf(Byte[] Message, Int32 Label, Asymmetr
 }
 
 
-static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, DateTimeOffset At, Int32? MaxCertificates = null)
+static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, DateTimeOffset At,
+                                Int32? MaxCertificates = null, COSEAlgorithm? ExpectedAlgorithm = null)
 {
 
     if (!COSESign1.TryParse(Message, out var parsed, out var parseError))
@@ -1688,7 +1741,7 @@ static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, 
                                              out var errorResponse,
                                              null,
                                              null,
-                                             null,
+                                             ExpectedAlgorithm,
                                              At,
                                              MaxCertificates: MaxCertificates ?? COSECertificateChain.DefaultMaxCertificates)
 

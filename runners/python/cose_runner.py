@@ -892,9 +892,16 @@ def _run_cose_x509_validate(case: dict[str, Any], corpus: Corpus) -> dict[str, A
             anchors.append(X509Certificate.parse(_hex(hex_str)))
         parsed = CoseSign1.parse_bytes(_hex(_req_str(case, "message")))
         limit = {"max_certificates": case["maxCertificates"]} if "maxCertificates" in case else {}
+        options = VerifyOptions()
+        if "expectedAlgorithm" in case:
+            options = VerifyOptions(
+                expected_algorithm=CoseAlgorithm.from_name(case["expectedAlgorithm"])
+            )
+            if options.expected_algorithm is None:
+                raise CoseError(f"Unknown algorithm '{case['expectedAlgorithm']}'")
         return _ok_chain_verification(
             parsed.verify_with_certificate_chain(
-                anchors, VerifyOptions(), ChainValidationOptions(at=corpus.validate_at, **limit)
+                anchors, options, ChainValidationOptions(at=corpus.validate_at, **limit)
             )
         )
 
@@ -917,6 +924,27 @@ def _run_cose_x509_validate(case: dict[str, Any], corpus: Corpus) -> dict[str, A
 
         checks["countersignature"] = _capture(None, _cs)
     return checks
+
+
+def _run_cose_x509_signers(case: dict[str, Any], corpus: Corpus) -> dict[str, Any]:
+    """Verify every signature of a COSE_Sign message against the chain it carries."""
+    count = len(case["verdicts"])
+
+    def _signature(index: int) -> dict[str, Any]:
+        anchors = [corpus.certificate(name) for name in case["trustAnchors"]]
+        parsed = CoseSign.parse_bytes(_hex(_req_str(case, "message")))
+        if len(parsed.signatures) != count:
+            raise CoseError(f"The message carries {len(parsed.signatures)} signatures, not {count}!")
+        return _ok_chain_verification(
+            parsed.verify_with_certificate_chain(
+                parsed.signatures[index],
+                anchors,
+                VerifyOptions(),
+                ChainValidationOptions(at=corpus.validate_at),
+            )
+        )
+
+    return {f"validate:{i}": _capture(None, lambda i=i: _signature(i)) for i in range(count)}
 
 
 def observe_cose(suite: str, case: dict[str, Any], corpus: Corpus | None) -> dict[str, Any]:
@@ -948,4 +976,7 @@ def observe_cose(suite: str, case: dict[str, Any], corpus: Corpus | None) -> dic
     if suite in ("cose-x509-validate", "cose-x509-messages"):
         assert corpus is not None
         return _run_cose_x509_validate(case, corpus)
+    if suite == "cose-x509-signers":
+        assert corpus is not None
+        return _run_cose_x509_signers(case, corpus)
     raise ValueError(f"unsupported COSE suite {suite}")

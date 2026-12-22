@@ -105,6 +105,12 @@ interface VectorCase extends ReadingCase {
     // cose-x509-messages: the longest chain to accept, instead of the library's default
     maxCertificates?:  number;
 
+    // cose-x509-messages: the algorithm the caller names, for a message that names none
+    expectedAlgorithm?: string;
+
+    // cose-x509-signers: one verdict for each signature, in wire order
+    verdicts?:         string[];
+
     // cose-x509-messages: a countersignature to verify under a corpus certificate
     countersignature?: { label: number; signer: string; expected: string; class: string };
 }
@@ -505,6 +511,45 @@ function runCoseX509(testCase: VectorCase, checks: Record<string, Check>): void 
 }
 
 
+/** The algorithm a case has the caller expect. A name nobody knows is a broken case. */
+function expectedAlgorithmOf(name: string): NonNullable<ReturnType<typeof algorithmByName>> {
+
+    const algorithm = algorithmByName(name);
+
+    if (algorithm === null)
+        throw new Error(`Unknown algorithm '${name}'`);
+
+    return algorithm;
+
+}
+
+
+/** Verify every signature of a COSE_Sign message against the chain that signature carries. */
+function runCoseX509Signers(testCase: VectorCase, checks: Record<string, Check>): void {
+
+    const count = testCase.verdicts!.length;
+
+    for (let index = 0; index < count; index++)
+        checks[`validate:${String(index)}`] = capture(() => {
+
+            const at      = new Date(corpusOrThrow().validateAt);
+            const anchors = (testCase.trustAnchors ?? []).map(certificateOf);
+            const message = CoseSign.parse(hexToBytes(testCase.message!));
+
+            if (message.signatures.length !== count)
+                throw new Error(`The message carries ${String(message.signatures.length)} signatures, not ${String(count)}!`);
+
+            const result  = message.verifyWithCertificateChain(message.signatures[index]!, anchors, { at });
+
+            return result.verified
+                       ? { status: 'ok', verified: true, text: result.signer.subject.toString() }
+                       : { status: 'ok', verified: false, reason: result.reason };
+
+        });
+
+}
+
+
 /** Validate a chained message the *other* implementation produced. */
 function runCoseX509Validate(testCase: VectorCase, checks: Record<string, Check>): void {
 
@@ -521,6 +566,9 @@ function runCoseX509Validate(testCase: VectorCase, checks: Record<string, Check>
                                 at,
                                 ...(testCase.maxCertificates !== undefined
                                         ? { maxCertificates: testCase.maxCertificates }
+                                        : {}),
+                                ...(testCase.expectedAlgorithm !== undefined
+                                        ? { expectedAlgorithm: expectedAlgorithmOf(testCase.expectedAlgorithm) }
                                         : {}),
                             });
 
@@ -1152,6 +1200,7 @@ run(process.argv.slice(2), (suite, testCase: VectorCase, checks, directory) => {
         // Messages a third party assembled, because neither side will
         // write them: the same reading path as the cross-feed above.
         case 'cose-x509-messages': runCoseX509Validate(testCase, checks); break;
+        case 'cose-x509-signers': runCoseX509Signers(testCase, checks); break;
         default: throw new Error('Unsupported suite ' + suite);
     }
 });

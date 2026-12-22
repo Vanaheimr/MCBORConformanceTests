@@ -120,6 +120,65 @@ The [validator](docs/validator.md) still uses `@vanaheimr/cose` 0.17.0 and
 accepts 17 certificates. Its harness records that row as `survey` until the
 validator uses 0.18.0 or later.
 
+## 35. A restricted key and a message without an algorithm (added 2026-12-22)
+
+A certificate can restrict its key to RSASSA-PSS (§28). The rows so far
+compared that restriction with the algorithm in the message. If the message
+names none, the caller has to supply it, and the restriction has to hold
+there as well. Four `normative` rows of
+[cose-x509-messages](vectors/cose-x509-messages.json) ask this, with
+`expectedAlgorithm` as the caller's choice.
+
+| Key in the certificate | Signed with, and expected | Expected | All four | COSE.NET 11a01c1 |
+|---|---|---|---|---|
+| `rsaEncryption` | RS256 | accept | accept | accept |
+| id-RSASSA-PSS, SHA-256 | PS256 | accept | accept | accept |
+| id-RSASSA-PSS, SHA-256 | RS256 | reject | reject | **accept** |
+| id-RSASSA-PSS, no parameters | RS256 | reject | reject | **accept** |
+
+COSE.NET refuses both since ea6f821. The last column comes from one run of
+the C# runner against the older library and is not part of the suite.
+
+## 36. Certificate chains of several signers (added 2026-12-22)
+
+In a COSE_Sign every signature can carry an `x5chain` of its own. All four
+libraries now verify one signature against its own chain. The eleven rows of
+[cose-x509-signers](vectors/cose-x509-signers.json) give each signature a
+verdict of its own. Ten are `normative`, and all four implementations pass
+them. The eleventh is a `survey` row.
+
+| What the message carries | Expected |
+|---|---|
+| Two signatures, each with its own chain | accept, accept |
+| The same message, with one of the two roots trusted | accept, reject |
+| The chain unprotected in the signature, its thumbprint protected | accept |
+| The chain unprotected in the signature, and no thumbprint | reject (`survey`) |
+| The chain in the body only | reject |
+| Another party's chain in the body, the signer's own in the signature | accept |
+| Another party's chain in the signature | reject |
+| Another party's chain protected, the signer's own unprotected | reject |
+| The signer's chain with the thumbprint of another certificate | reject |
+| A `crit` in the signature that names its chain | accept |
+| A `crit` in the body that names the chain of the body | reject |
+
+Every certificate is the corpus's and every signature is sound, which
+[tools/X509Cases](tools/X509Cases/generate.mjs) checks before it writes the
+file. So a refusal is about the certificates. The rows were tried once against
+ten faulty copies of COSE.TS, nine of them faulty for COSE_Sign and one for
+§35. Each fault failed at least the row written for it.
+
+Open for the maintainer: **a chain that nothing protects.** RFC 9360 §2 says
+that the end-entity certificate "MUST be integrity protected by COSE", by the
+protected header, a protected thumbprint or the external data. In the `survey`
+row nothing does, and all four libraries accept it. Whoever carries such a
+message can exchange the certificate for another one over the same key. The RFC
+does not say that a verifier has to refuse. A caller who put the certificate
+into the external data would need a way to say so.
+
+A chain in the body names no signer: RFC 9360 §2 defines the parameter for
+COSE_Signature and COSE_Sign1. The [validator](docs/validator.md) does not run
+this suite, because `@vanaheimr/cose` 0.17.0 lacks the operation.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

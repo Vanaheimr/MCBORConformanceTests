@@ -26,7 +26,7 @@ def _record(paths: list[Path]) -> dict:
         if is_cose and cose_mod is None:
             import cose_runner as cose_mod  # type: ignore[import-not-found]
         corpus = None
-        if suite in ("cose-x509", "cose-x509-validate", "cose-x509-messages"):
+        if suite.startswith("cose-x509"):
             assert cose_mod is not None
             parent = path.resolve().parent
             if loaded_corpus is None or loaded_corpus[0] != parent:

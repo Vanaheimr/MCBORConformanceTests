@@ -123,6 +123,31 @@ export function x509({ vectors, impls, exchanges, judgeFor, arbiter, arbiterDisa
 
     }
 
+    // --- suite: cose-x509-signers, one verdict for each signature ---
+
+    for (const testCase of vectors['cose-x509-signers']) {
+
+        const key   = `cose-x509-signers:${testCase.id}`;
+        const judge = judgeFor(key);
+
+        testCase.verdicts.forEach((expected, index) => {
+
+            const items = impls.map(([, results]) => checkOf(results, key, `validate:${index}`));
+
+            impls.forEach(([impl], at) => {
+                judge(testCase.id, `validate signature ${index} (${expected})`, impl, testCase.class,
+                      verdictOf(items[at]) === (expected === 'accept' ? 'verifies' : 'refuses'),
+                      expected === 'accept' ? describe(items[at])
+                                            : `must refuse (${testCase.reason}): ${describe(items[at])}`);
+            });
+
+            judge(testCase.id, `agree on signature ${index}`, pairLabel, testCase.class,
+                  allAgreeVerdict(items), describeAll(items));
+
+        });
+
+    }
+
     // --- suite: cose-x509-messages, a reader outside all implementations ---
 
     for (const testCase of vectors['cose-x509-messages']) {
