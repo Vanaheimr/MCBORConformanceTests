@@ -203,6 +203,9 @@ Two of the COSE_Sign rows carry the messages of §36 byte for byte, so the optio
 is the only difference. With the option on, a message that protects its
 certificate by the external data is refused as well.
 
+The [validator](docs/validator.md) has no such option. It trusts all four
+COSE_Sign1 messages and warns about the two that the option refuses.
+
 The rows were tried once against six faulty copies of COSE.TS. Five failed at
 least the row written for them. The sixth, which always makes the demand, fails
 no `normative` row: the default shows only in the `survey` row of §36, which
