@@ -60,10 +60,16 @@ Each check inside `results["<suite>:<caseId>"]` uses one of three shapes:
 Implementations may start with readings only (`mcbor` + `json`) and add cryptography (`cose` + `x509`) later:
 
 - **`mcbor`**: `values`, `coverage-factors`, `values-invalid`, `default-encoding`, `cbor-robustness`
-- **`json`**: `documents`, `json-to-cbor`, `default-readings`, `json-tags`, `json-escapes`
-- **`cose`**: `cose-sign`, `cose-crit`, `cose-mac0`, `cose-encrypt`, `cose-ecdh`, `cose-sign1-messages`
+- **`json`**: `documents`, `json-to-cbor`, `default-readings`, `json-tags`, `json-escapes`, `json-limits`
+- **`cose`**: `cose-limits`, `cose-sign`, `cose-crit`, `cose-mac0`, `cose-encrypt`, `cose-ecdh`, `cose-sign1-messages`
 - **`x509`**: `cose-x509`, `cose-x509-messages`
 - **Phase-2 cross-feeds**: `json-to-cbor`, `parse-texts`, `cose-verify`, `cose-mac0-verify`, `cose-decrypt`, `cose-x509-validate`
+
+For `json-limits`, decode `cborHex` first and pass `maxOutputLength` to
+the compact JSON writer. Return one `toJson` check with the complete `json`
+string on success. Translate only the native output-limit exception to
+`status: "rejected"`, `phase: "toJson"`, `code: "ERR_JSON_LIMIT_EXCEEDED"`
+and a nonempty message. Decoding failures and other errors must fail the case.
 
 ## 5. Wiring a New Runner into the Harness
 

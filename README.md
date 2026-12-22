@@ -14,22 +14,25 @@ for CBOR tag 44252. It also tests how [COSE.NET](https://github.com/Vanaheimr/CO
 [COSE.RS](https://github.com/Vanaheimr/COSE.RS) sign, encrypt, authenticate and
 verify each other's messages and X.509 certificate chains.
 
-[Repository map](docs/architecture.md) · [COSE feature matrix](docs/cose-features.md) · [Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
+[Repository map](docs/architecture.md) · [Dependencies](docs/dependencies.md) · [COSE feature matrix](docs/cose-features.md) · [Run locally](#running) · [Profiles](#profiles-and-replay) · [Mutation testing](#mutation-testing) · [Findings](FINDINGS.md) · [Roadmap](ROADMAP.md)
 
 ## Results at a glance
 
-The [December 16, 2026 reference run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49862479405)
-used the pinned implementations across all four languages (C#, TypeScript, Python and Rust).
-The badges above track subsequent runs.
+The December 22, 2026 local reference run used the pinned C#, TypeScript,
+Python and Rust implementations on Windows with Node.js 24.11.0. The
+[December 16 CI run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49862479405)
+provides an earlier baseline. The badges track subsequent CI runs.
 
 | Measure | Result |
 |---|---:|
-| Normative checks passed | 5,219 / 5,219 |
+| Normative checks passed | 5,755 / 5,755 |
 | Shared observations that differed | 0 |
 | Active specification sections with evidence | 20 / 20 |
-| Selected COSE and X.509 topics with evidence | 8 / 8 |
+| Selected COSE and X.509 topics including parser limits | 9 / 9 |
+| JSON output limit checks included above | 72 / 72 |
+| Validator checks (separate run) | 314 / 314 |
 | Curated mutations killed | 28 / 28 (100%) |
-| Differential checks per platform in CI | 2,527 |
+| Differential checks in the local run | 2,527 |
 | [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49126428729) per platform | 39,007 |
 
 See [current decisions](FINDINGS.md#current-decisions) for the four resolved
@@ -95,6 +98,24 @@ npm run conformance -- --profile json
 npm run report -- --profile json
 npm test -- --profile mcbor
 ```
+
+The [JSON output vectors](vectors/json-limits.json) check a shared library
+policy for compact JSON text. The default budget is 67,108,864 UTF-16 code
+units. A supplementary character counts as two units. Quotes, escapes,
+separators and nested values all consume the same budget.
+
+| Library | Option | Output limit error |
+| --- | --- | --- |
+| MetrologicalCBOR.NET | `CBORJSONOptions.MaxOutputLength` | `CBORJSONLimitException` |
+| MetrologicalCBOR.TS | `maxOutputLength` | `ERR_JSON_LIMIT_EXCEEDED` |
+| MetrologicalCBOR.PY | `max_output_length` | `ErrorCode.JSON_LIMIT` |
+| MetrologicalCBOR.RS | `ToJsonOptions.max_output_length` | `ErrorCode::JsonLimit` |
+
+Nine exact fits are paired with the same input and one unit less. The
+[adapter contract](docs/runner-sdk.md#4-suite-profiles) requires a specific
+limit error. Tree APIs in .NET and TypeScript count names and string values
+separately from serialization. The validator uses a smaller display budget
+of 2,097,152 units.
 
 The [COSE limits vectors](vectors/cose-limits.json) check the same seven
 per-call budgets on wire bytes and decoded values. Every boundary has a
@@ -403,6 +424,8 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 ## Reading the results
 
+- `results/dependencies.md` — source revisions and installed versions from
+  `npm run docs:resolved` after a full run. See the [repository map](docs/architecture.md#which-revision-did-i-test).
 - `results/report.md` — summary, normative failures, cross-implementation
   divergences, survey observations.
 - `results/report.html` — self-contained interactive HTML report with suite,

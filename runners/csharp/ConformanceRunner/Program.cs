@@ -118,6 +118,7 @@ foreach (var vectorFile in vectorFiles)
                 case "json-escapes":   RunJSONEscapes  (testCase, checks); break;
                 // One-way tag conversions: the same two checks a document
                 // needs, judged against the text the specification prescribes.
+                case "json-limits":    RunJSONLimits   (testCase, checks); break;
                 case "json-tags":      RunDocuments    (testCase, checks); break;
                 case "parse-texts":    RunParseTexts   (testCase, checks); break;
                 case "cose-sign":      RunCoseSign     (testCase, checks); break;
@@ -329,6 +330,23 @@ static void RunDefaultReadings(JsonObject TestCase, JsonObject Checks)
             )
         ));
 
+}
+
+
+static void RunJSONLimits(JsonObject TestCase, JsonObject Checks)
+{
+    var item = CBORValue.Parse(Convert.FromHexString(TestCase["cborHex"]!.GetValue<String>()));
+    var options = new CBORJSONOptions { MaxOutputLength = TestCase["maxOutputLength"]!.GetValue<Int32>() };
+    try
+    {
+        Checks["toJson"] = new JsonObject { ["status"] = "ok", ["json"] = CBORJSON.ToJSONText(item, options) };
+    }
+    catch (CBORJSONLimitException e)
+    {
+        var rejection = Rejected("toJson", e.Message);
+        rejection["code"] = "ERR_JSON_LIMIT_EXCEEDED";
+        Checks["toJson"] = rejection;
+    }
 }
 
 

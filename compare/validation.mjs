@@ -28,6 +28,9 @@ export function validateSuite(name, input, corpus, cross = false) {
             throw new Error(key + ': missing signing key ' + c.signer);
         if (c.direction && c.expect === 'accept' && (c.direction === 'read' ? c.expected : c.expectedJson) === undefined)
             throw new Error(key + ': missing expected conversion');
+        if (name === 'json-limits' && (c.expect === 'accept'
+            ? c.expectedJson?.length !== c.maxOutputLength : c.expectedJson !== undefined))
+            throw new Error(key + ': expected JSON must match the exact UTF-16 budget for accepted cases only');
         if (c.pairBudgets) {
             if (c.shape !== 'sign') throw new Error(key + ': pair budgets require COSE_Sign');
             const probes = new Set();
@@ -70,6 +73,7 @@ function requiredChecks(suite, c, impl, checks) {
         case 'default-encoding': return ['defaultEncoding'];
         case 'default-readings': return ['defaultReadings'];
         case 'parse-texts': return ['parse'];
+        case 'json-limits': return ['toJson'];
         case 'json-to-cbor': return ['toCbor'];
         case 'documents':
         case 'json-tags':

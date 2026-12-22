@@ -87,6 +87,17 @@ flowchart TD
 
 ## Which revision did I test?
 
+The [generated dependency table](dependencies.md) reads project manifests,
+central NuGet properties and npm lockfiles. Run `npm run docs:dependencies`
+to refresh it. CI checks the table with `npm run docs:check`.
+
+For the exact versions on one machine, run `npm run docs:resolved` immediately
+after the full suite with the validator dependencies installed. CI and Nightly
+include `results/dependencies.md` in the run artifacts. This snapshot includes
+the restored NuGet packages, the runner's Cargo lockfile, Python packages,
+npm versions and checkout revisions. Generation uses Python 3.11+ or Python
+3.10 with `tomli`.
+
 [.gitmodules](../.gitmodules) lists repositories and tracking branches.
 The parent Git tree records exact commits. [CI](../.github/workflows/ci.yml)
 checks out those commits recursively. [Nightly](../.github/workflows/nightly.yml)

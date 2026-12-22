@@ -65,6 +65,17 @@ test('cross-feeds include only the selected outputs and preserve the ASCII capab
     assert.deepEqual(crossVectorsFrom({}, source), []);
 });
 
+test('an unrelated JSON refusal cannot satisfy an output budget test', () => {
+    const vectors = Object.fromEntries(groups.json.map(name => [name, []]));
+    vectors['json-limits'].push({ id: 'zero', class: 'normative', maxOutputLength: 0, expect: 'reject' });
+    const data = code => ({ results: { 'json-limits:zero': { toJson: { status: 'rejected', phase: 'toJson', code } } } });
+    const { verdicts } = evaluate({
+        profiles: ['json'], vectors, csharp: data('ERR_JSON_LIMIT_EXCEEDED'), ts: data('ERR_JSON_TYPE'),
+        csharpCross: { results: {} }, tsCross: { results: {} },
+    });
+    assert.deepEqual(verdicts.map(v => [v.impl, v.outcome]), [['csharp', 'pass'], ['typescript', 'fail']]);
+});
+
 test('isolated evaluation and report retain failures and omit unrelated sections', () => {
     const vectors = Object.fromEntries(groups.mcbor.map(name => [name, []]));
     vectors['values-invalid'].push({ id: 'bad', text: 'wrong', reason: 'syntax' });

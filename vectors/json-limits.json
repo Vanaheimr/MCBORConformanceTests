@@ -1,0 +1,24 @@
+{
+    "suite": "json-limits",
+    "description": "Complete compact JSON text in UTF-16 code units. Each exact fit is paired with one unit less.",
+    "cases": [
+        {"id":"zero-exact","class":"normative","cborHex":"00","maxOutputLength":1,"expect":"accept","expectedJson":"0"},
+        {"id":"zero-short","class":"normative","cborHex":"00","maxOutputLength":0,"expect":"reject"},
+        {"id":"null-exact","class":"normative","cborHex":"f6","maxOutputLength":4,"expect":"accept","expectedJson":"null"},
+        {"id":"null-short","class":"normative","cborHex":"f6","maxOutputLength":3,"expect":"reject"},
+        {"id":"supplementary-exact","class":"normative","cborHex":"64f09f9880","maxOutputLength":4,"expect":"accept","expectedJson":"\"😀\""},
+        {"id":"supplementary-short","class":"normative","cborHex":"64f09f9880","maxOutputLength":3,"expect":"reject"},
+        {"id":"accent-exact","class":"normative","cborHex":"62c3a9","maxOutputLength":3,"expect":"accept","expectedJson":"\"é\""},
+        {"id":"accent-short","class":"normative","cborHex":"62c3a9","maxOutputLength":2,"expect":"reject"},
+        {"id":"escapes-exact","class":"normative","cborHex":"630a225c","maxOutputLength":8,"expect":"accept","expectedJson":"\"\\n\\\"\\\\\""},
+        {"id":"escapes-short","class":"normative","cborHex":"630a225c","maxOutputLength":7,"expect":"reject"},
+        {"id":"nested-exact","class":"normative","cborHex":"a161618201f5","maxOutputLength":14,"expect":"accept","expectedJson":"{\"a\":[1,true]}"},
+        {"id":"nested-short","class":"normative","cborHex":"a161618201f5","maxOutputLength":13,"expect":"reject"},
+        {"id":"decimal-exact","class":"normative","cborHex":"c4822201","maxOutputLength":5,"expect":"accept","expectedJson":"0.001"},
+        {"id":"decimal-short","class":"normative","cborHex":"c4822201","maxOutputLength":4,"expect":"reject"},
+        {"id":"reading-exact","class":"normative","cborHex":"d9acdc820504","maxOutputLength":5,"expect":"accept","expectedJson":"\"5 A\""},
+        {"id":"reading-short","class":"normative","cborHex":"d9acdc820504","maxOutputLength":4,"expect":"reject"},
+        {"id":"array-exact","class":"normative","cborHex":"838001820203","maxOutputLength":12,"expect":"accept","expectedJson":"[[],1,[2,3]]"},
+        {"id":"array-short","class":"normative","cborHex":"838001820203","maxOutputLength":11,"expect":"reject"}
+    ]
+}

@@ -2,6 +2,18 @@ import { agreement, checkOf, describe } from '../observations.mjs';
 import { rejected } from '../outcomes.mjs';
 
 export function json({ vectors, exchanges, impls, judgeFor }) {
+    for (const c of vectors['json-limits'] ?? []) {
+        const key = 'json-limits:' + c.id;
+        for (const [impl, results] of impls) {
+            const result = checkOf(results, key, 'toJson');
+            const pass = c.expect === 'accept'
+                ? result?.status === 'ok' && result.json === c.expectedJson
+                : rejected(result, 'toJson') && result.code === 'ERR_JSON_LIMIT_EXCEEDED';
+            judgeFor(key)(c.id, 'JSON output limit', impl, c.class, pass,
+                          `maxOutputLength=${c.maxOutputLength}, expected ${c.expectedJson ?? 'output limit error'}, got ${describe(result)}`);
+        }
+    }
+
     // --- suite: json-tags, the rows of the table nothing had checked ---
 
     /**

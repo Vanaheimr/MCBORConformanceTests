@@ -13,7 +13,7 @@ use metrological_cbor::cbor::{
     from_hex, to_hex_upper, CborValue, DecodeLimits,
 };
 use metrological_cbor::json::{
-    from_json, from_json_with_options, to_json, ReadingMode,
+    from_json, from_json_with_options, to_json, to_json_with_options, ReadingMode, ToJsonOptions,
 };
 use metrological_cbor::model::canonical;
 use metrological_cbor::registry::UnitRegistry;
@@ -509,6 +509,27 @@ fn run_mcbor_suite(suite: &str, case: &Map<String, Value>, checks: &mut Map<Stri
             } else {
                 checks.insert("toCbor".to_string(), error_val("missing json"));
             }
+        }
+        "json-limits" => {
+            let result = (|| -> Result<Value, String> {
+                let hex = case.get("cborHex").and_then(Value::as_str).ok_or("missing cborHex")?;
+                let item = mcbor_decode(&from_hex(hex)?).map_err(|e| e.to_string())?;
+                let options = ToJsonOptions {
+                    max_output_length: case.get("maxOutputLength").and_then(Value::as_u64)
+                        .and_then(|n| usize::try_from(n).ok()).ok_or("invalid maxOutputLength")?,
+                    ..Default::default()
+                };
+                match to_json_with_options(&item, &options, reg) {
+                    Ok(text) => Ok(ok_json(text)),
+                    Err(e) if e.code == metrological_cbor::ErrorCode::JsonLimit => {
+                        let mut result = rejected("toJson", e.to_string());
+                        result["code"] = Value::from("ERR_JSON_LIMIT_EXCEEDED");
+                        Ok(result)
+                    }
+                    Err(e) => Err(e.to_string()),
+                }
+            })();
+            checks.insert("toJson".to_string(), result.unwrap_or_else(error_val));
         }
         "documents" | "json-tags" | "json-escapes" => {
             if suite == "json-escapes"

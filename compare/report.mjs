@@ -98,6 +98,20 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
 
         lines.push('');
 
+        if (vectors['json-limits']?.length) {
+            lines.push('## JSON output limits', '',
+                       'Budgets count UTF-16 code units across the complete compact JSON text.', '',
+                       '| Case | Limit | Expected | C# | TS | Python | Rust |',
+                       '|---|---:|---|---|---|---|---|');
+            for (const c of vectors['json-limits']) {
+                const row = verdicts.filter(v => v.suite === 'json-limits' && v.caseId === c.id);
+                const cells = ['csharp', 'typescript', 'python', 'rust'].map(impl =>
+                    row.find(v => v.impl === impl)?.pass ? 'pass' : '**FAIL**');
+                lines.push(`| ${c.id} | ${c.maxOutputLength} | ${c.expect} | ${cells.join(' | ')} |`);
+            }
+            lines.push('');
+        }
+
         // --- JSON string escapes ---
 
         lines.push('## String escapes in the JSON profile');

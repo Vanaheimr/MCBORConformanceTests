@@ -67,7 +67,7 @@ export const sections = {
         '2.6': [readings(['parse "*', 'cross-text-ascii *']), rule('json-to-cbor', jsonInput, 'ascii-reading-string superscript-compound-reading')],
         '2.7': [readings(['format', 'parse'], examples)],
         '3': [doc(['toJson'], 'meter-reading-sorted transaction-record-sorted nested-reading root-reading scalar-array')],
-        '3.1': [doc(['toJson']), rule('json-tags', ['converts', 'refuses']), rule('json-escapes', ['wrote the recommended spelling'])],
+        '3.1': [doc(['toJson']), rule('json-limits', ['JSON output limit']), rule('json-tags', ['converts', 'refuses']), rule('json-escapes', ['wrote the recommended spelling'])],
         '3.2': [rule('json-to-cbor', jsonInput), rule('json-escapes', ['reads', 'refuses']),
                 rule('default-readings', ['a caller who asked for nothing gets no readings'])],
         '3.3': [doc(['roundtrip', 'cross-json *']), rule('json-escapes', ['reads its own writing back', 'cross-escape *'])],

@@ -139,6 +139,9 @@ jobs:
           MCBOR_SEED: ${{ github.run_number }}
         run: npm test
 
+      - name: Record installed dependencies
+        run: npm run docs:resolved
+
       - name: Test the conformance checks against curated mutations
         timeout-minutes: 5
         run: npm run mutation

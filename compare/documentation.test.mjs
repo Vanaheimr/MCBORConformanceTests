@@ -17,13 +17,15 @@ test('the findings index preserves every historical section exactly once', () =>
 
 test('the repository map covers every top-level submodule', () => {
     const paths = [...read('.gitmodules').matchAll(/^\s*path\s*=\s*(\S+)/gm)].map(m => m[1]);
-    const links = new Set([...read('docs/architecture.md').matchAll(/\]\(\.\.\/(libs\/[^)]+)\)/g)].map(m => m[1]));
     assert.ok(paths.length > 0);
-    assert.deepEqual(links, new Set(paths));
+    for (const file of ['docs/architecture.md', 'docs/dependencies.md']) {
+        const links = new Set([...read(file).matchAll(/\]\(\.\.\/(libs\/[^)]+)\)/g)].map(m => m[1]));
+        assert.deepEqual(links, new Set(paths), file);
+    }
 });
 
 test('local documentation links resolve to files and section anchors', () => {
-    for (const file of ['README.md', 'FINDINGS.md', 'ROADMAP.md', 'docs/architecture.md', 'docs/interop.md', ...archive]) {
+    for (const file of ['README.md', 'FINDINGS.md', 'ROADMAP.md', 'docs/architecture.md', 'docs/dependencies.md', 'docs/interop.md', ...archive]) {
         for (const [, href] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
             if (/^https?:/.test(href)) continue;
             const [path, anchor] = href.split('#');

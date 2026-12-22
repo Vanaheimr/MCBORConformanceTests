@@ -145,8 +145,11 @@ jobs:
         timeout-minutes: 30
         run: npm test
 
-      - name: Check the generated COSE feature matrix
+      - name: Check the generated feature and dependency tables
         run: npm run docs:check
+
+      - name: Record installed dependencies
+        run: npm run docs:resolved
 
       - name: Test the conformance checks against curated mutations
         timeout-minutes: 5

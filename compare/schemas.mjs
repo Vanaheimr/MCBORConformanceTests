@@ -87,6 +87,10 @@ const suites = {
     'cbor-robustness': vector('class hex expect', { hex, expect: expected }),
     'default-encoding': vector('text expected', { text: string, expected: hex }),
     'default-readings': vector('class json expected', { json: string, expected: hex }),
+    'json-limits': vector('class cborHex maxOutputLength expect', {
+        class: { const: 'normative' }, cborHex: hex, maxOutputLength: { ...count, maximum: 2147483647 },
+        expect: expected, expectedJson: string,
+    }),
     'json-tags': vector('class direction expect cborHex', {
         direction: { const: 'write' }, expect: expected, cborHex: hex, expectedJson: string,
     }),

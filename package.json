@@ -15,7 +15,9 @@
         "vectors:bundle": "node compare/bundle-vectors.mjs",
         "vectors:verify": "node compare/bundle-vectors.mjs --verify",
         "docs:features": "node compare/run.mjs --skip-run && node compare/feature-docs.mjs --write",
-        "docs:check": "node compare/feature-docs.mjs --check",
+        "docs:dependencies": "node compare/dependency-docs.mjs write",
+        "docs:resolved": "node compare/dependency-docs.mjs resolved",
+        "docs:check": "node compare/feature-docs.mjs --check && node compare/dependency-docs.mjs check",
         "benchmark": "node compare/benchmark.mjs",
         "report": "node compare/run.mjs --skip-run"
     },

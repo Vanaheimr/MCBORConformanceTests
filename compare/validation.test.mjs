@@ -18,6 +18,19 @@ function recording(runner, results) {
     return { protocolVersion: 1, inputSha256: [digest], runner, implementation: 'fixture', version: '1', results };
 }
 
+test('JSON output limits count UTF-16 units and require the conversion phase', () => {
+    const suite = 'json-limits';
+    const item = { id: 'face', class: 'normative', cborHex: '64f09f9880', maxOutputLength: 4, expect: 'accept', expectedJson: '"😀"' };
+    const validateCase = fields => validateSuite(suite, { suite, cases: [{ ...item, ...fields }] });
+    validateCase({});
+    for (const maxOutputLength of [-1, 0.5, 3, 6, 2147483648])
+        assert.throws(() => validateCase({ maxOutputLength }));
+    const check = toJson => validateRecording('rust', { [suite]: [item] },
+        recording('rust', { 'json-limits:face': { toJson } }), [digest]);
+    assert.throws(() => check({ status: 'ok' }), /missing/);
+    assert.throws(() => check({ status: 'rejected', phase: 'decode', message: 'bad input' }), /wrong rejection phase/);
+});
+
 test('COSE budgets require both parser paths and explicit parse refusals', () => {
     const suite = { 'cose-limits': [{ id: 'payload' }] };
     const refusal = { status: 'rejected', phase: 'parse', message: 'over budget' };
