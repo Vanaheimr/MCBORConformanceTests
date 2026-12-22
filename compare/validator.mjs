@@ -292,7 +292,55 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         }
     }
 
-    // 12. Worked nested signed metrological record (nested COSE_Sign1 + RFC 9338 v2 countersignature + 2 readings)
+    // 12. cose-x509-signers (COSE_Sign, one verdict for each signature)
+    for (const c of vectors['cose-x509-signers']) {
+        const klass = c.class ?? 'normative';
+        const keyText = c.trustAnchors.map(name => corpus.certificates[name]).join('\n\n');
+        const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText });
+        const report = checkReportSchema('cose-x509-signers', c.id, 'decode', res);
+        const entries = 'error' in res ? [] : res.signatures;
+        const diagnostics = (report.diagnostics ?? []).map(d => `${d.code} ${d.path}`);
+        const detail = 'error' in res ? `error: ${res.error}`
+            : `${res.verdict.kind}: ${entries.map(s => s.trust ?? 'no chain').join(', ')} [${diagnostics.join('; ') || 'no diagnostics'}]`;
+        const trusted = s => s.trust === 'trusted' && isVerified(s);
+
+        // As for COSE_Sign1 above: trusted, with a warning at exactly the signatures
+        // that a caller who demands the protection is refused.
+        if (c.requireProtectedCertificate) {
+            const warnings = c.verdicts.flatMap((verdict, i) =>
+                verdict === 'reject' ? [`WARN_COSE_CERTIFICATE_UNPROTECTED $.signatures[${i}]`] : []);
+            const ok = entries.length === c.verdicts.length && entries.every(trusted) &&
+                res.verdict.kind === (warnings.length ? 'warn' : 'ok') &&
+                diagnostics.join() === warnings.join();
+            record('cose-x509-signers', c.id, ok, detail, klass);
+            continue;
+        }
+
+        // A refused signature has a chain that failed, or none at all: a chain in the
+        // body must not be shown as the signer's, although trust would fail anyway.
+        const refusedTrust = c.id === 'a-chain-in-the-body-only' ? undefined : 'failed';
+        const accepted = c.verdicts.every(verdict => verdict === 'accept');
+        const ok = entries.length === c.verdicts.length &&
+            entries.every((s, i) => c.verdicts[i] === 'accept' ? trusted(s) : isFailed(s) && s.trust === refusedTrust) &&
+            res.verdict.kind === (accepted ? 'ok' : 'error');
+        record('cose-x509-signers', c.id, ok, detail, klass);
+        if (!accepted) continue;
+
+        // Without a trust anchor every chain stays unchecked. A crit that names x5chain
+        // makes the validator report the signature as invalid instead, because it then
+        // verifies with the bare key. That is never trust, so the outcome is recorded only.
+        const noAnchor = handleRequest({ ...baseRequest, mode: 'decode', text: c.message });
+        checkReportSchema('cose-x509-signers', `${c.id}:no-anchor`, 'decode', noAnchor);
+        const unchecked = !('error' in noAnchor) && noAnchor.verdict.kind === 'warn' &&
+            noAnchor.signatures.length === c.verdicts.length &&
+            noAnchor.signatures.every(s => s.trust === 'unchecked' && !isVerified(s) && !isFailed(s));
+        record('cose-x509-signers', `${c.id}:no-anchor`, unchecked,
+            'error' in noAnchor ? `error: ${noAnchor.error}`
+                                : `${noAnchor.verdict.kind}: ${noAnchor.verdict.message.en}`,
+            c.id === 'a-chain-the-signer-made-critical' ? 'survey' : klass);
+    }
+
+    // 13. Worked nested signed metrological record (nested COSE_Sign1 + RFC 9338 v2 countersignature + 2 readings)
     const fixtureUrl = pathToFileURL(join(root, 'libs', 'MetrologicalCBORValidator', 'tests', 'fixtures', 'signed-record.mjs')).href;
     const { signedRecord, publicKeys } = await import(fixtureUrl);
     const keyBundle = Object.values(publicKeys).join('\n\n');

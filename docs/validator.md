@@ -30,7 +30,8 @@ exported report is validated against the validator's Draft 2020-12 schema
 | JSON → deterministic CBOR conversion | `mode: 'encode'`, `detect: true` / `false` | `json-to-cbor`, `default-readings`, `json-escapes` (read) | Converts reading-like strings to tag 44252 when `detect: true`, preserves all strings verbatim when `detect: false`, and enforces RFC 8259 syntax and duplicate-key rejection. |
 | `COSE_Sign1` & `COSE_Sign` signature verification | `mode: 'decode'`, `keyText` (COSE_Key / X.509 DER or PEM) | `cose-sign1-messages`, `validator-nested-record` | Follows nested COSE payloads recursively and verifies RFC 9338 v2 (`label 11`) and RFC 8152 v1 (`label 7`) countersignatures. |
 | `COSE_Sign1` X.509 certificate chain validation (`x5chain`, `x5t`) | `mode: 'decode'`, `keyText` (DER/PEM trust anchors) | `cose-x509-messages` | Validates strict DER, RFC 5280 paths, and `x5t` binding against supplied trust anchors at the current wall-clock time (`new Date()`). Without a supplied anchor, an embedded `x5chain` yields `trust: 'unchecked'` and `verdict.kind === 'warn'` (never trusted). A trusted message whose certificate COSE does not protect gets the warning `WARN_COSE_CERTIFICATE_UNPROTECTED`. The rows with `requireProtectedCertificate` check that it appears exactly where that demand is refused. |
-| Versioned JSON validation report export | `validationReport(...)` | All 12 suites above | Every generated report (pass, warning, and error cases) is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
+| `COSE_Sign` X.509 certificate chain validation | `mode: 'decode'`, `keyText` (DER/PEM trust anchors) | `cose-x509-signers` | Every signature is judged by its own chain, with the same checks and warnings as `COSE_Sign1`. A chain in the header of the message body is ignored. |
+| Versioned JSON validation report export | `validationReport(...)` | All 13 suites above | Every generated report (pass, warning, and error cases) is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
 
 ## Unsupported operations (outside scope)
 
@@ -40,5 +41,12 @@ The validator is an inspection and conversion tool, not a signing or decryption 
 - **COSE MACs & encryption** (`cose-mac0`, `cose-encrypt`, `cose-ecdh`, `cose-decrypt`, `cose-mac0-verify`): symmetric MAC verification and AEAD/ECDH-ES decryption are out of scope for the browser validator.
 - **Historical X.509 validation timestamps & revocation**: certificate chains are validated at the current wall-clock time without CRL/OCSP network fetches; cases requiring a custom historical `validateAt` instant are checked by the four library runners instead.
 - **A caller's own certificate limit or algorithm** (`maxCertificates` and `expectedAlgorithm` in `cose-x509-messages`): the validator has neither option, so those rows are skipped.
-- **Certificate chains of COSE_Sign signers** (`cose-x509-signers`): the validator verifies the signatures of a COSE_Sign with supplied keys only and does not validate their chains.
 - **Standalone bare metrological text parsing** (`parse-texts`, `default-encoding`, text-only cases of `values-invalid`): text readings enter the validator wrapped inside JSON strings (`mode: 'encode'`), not as bare text input.
+
+## Known deviation
+
+When a `crit` header names `x5chain` and no supplied certificate validates the
+chain, the validator reports the signature as invalid. It should report it as
+valid with unchecked trust. With a trust anchor that validates the chain the
+result is right, and the deviation never leads to trust. The harness records it
+as a `survey` observation (`a-chain-the-signer-made-critical:no-anchor`).

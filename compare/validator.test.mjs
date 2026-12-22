@@ -26,6 +26,7 @@ test('MetrologicalCBORValidator passes shared conformance suites and report sche
         'default-readings',
         'cose-sign1-messages',
         'cose-x509-messages',
+        'cose-x509-signers',
         'validator-nested-record',
     ]) {
         assert.ok(report.suites[suite], `Missing validator suite ${suite}`);

@@ -170,9 +170,8 @@ In the `survey` row nothing protects the certificate, and all four libraries
 accept it. §37 records the decision about that.
 
 A chain in the body names no signer: RFC 9360 §2 defines the parameter for
-COSE_Signature and COSE_Sign1. The [validator](docs/validator.md) does not run
-this suite, because it verifies the signatures of a COSE_Sign with supplied keys
-only and does not validate their chains.
+COSE_Signature and COSE_Sign1. The [validator](docs/validator.md) checks the
+chain of each signer since b9dfaf3 and gives the same verdicts on the rows above.
 
 ## 37. A certificate that COSE has to protect (added 2026-12-22)
 
@@ -203,8 +202,8 @@ Two of the COSE_Sign rows carry the messages of §36 byte for byte, so the optio
 is the only difference. With the option on, a message that protects its
 certificate by the external data is refused as well.
 
-The [validator](docs/validator.md) has no such option. It trusts all four
-COSE_Sign1 messages and warns about the two that the option refuses.
+The [validator](docs/validator.md) has no such option. It trusts all nine
+messages and warns about the five that the option refuses.
 
 The rows were tried once against six faulty copies of COSE.TS. Five failed at
 least the row written for them. The sixth, which always makes the demand, fails
