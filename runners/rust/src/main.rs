@@ -1666,14 +1666,27 @@ fn run_cose_x509_validate(
                 }
             }
             let parsed = CoseSign1::parse_bytes(&hex_bytes(req_str(case, "message")?)?)?;
-            let v = parsed.verify_with_certificate_chain(
-                &anchors,
-                &VerifyOptions::default(),
-                &ChainValidationOptions {
-                    at: Some(corpus.validate_at),
-                    ..Default::default()
-                },
-            );
+            let mut options = ChainValidationOptions {
+                at: Some(corpus.validate_at),
+                ..Default::default()
+            };
+            if let Some(maximum) = case.get("maxCertificates") {
+                options.max_certificates =
+                    maximum
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or_else(|| CoseError::new("maxCertificates must be a count"))?;
+            }
+            options.require_protected_certificate = protection_demanded(case)?;
+            let mut verify_options = VerifyOptions::default();
+            if case.contains_key("expectedAlgorithm") {
+                let name = req_str(case, "expectedAlgorithm")?;
+                verify_options.expected_algorithm = Some(
+                    CoseAlgorithm::from_name(name)
+                        .ok_or_else(|| CoseError::new(format!("Unknown algorithm '{name}'")))?,
+                );
+            }
+            let v = parsed.verify_with_certificate_chain(&anchors, &verify_options, &options);
             Ok(ok_chain_verification(&v))
         }),
     );
@@ -1706,6 +1719,65 @@ fn run_cose_x509_validate(
                     &pub_key,
                     &VerifyOptions::default(),
                 )))
+            }),
+        );
+    }
+}
+
+/// Whether the caller demands that COSE protect the end-entity certificate.
+fn protection_demanded(case: &Map<String, Value>) -> Result<bool, CoseError> {
+    match case.get("requireProtectedCertificate") {
+        None => Ok(false),
+        Some(demand) => demand
+            .as_bool()
+            .ok_or_else(|| CoseError::new("requireProtectedCertificate must be a boolean")),
+    }
+}
+
+/// Verify every signature of a COSE_Sign message against the chain it carries.
+fn run_cose_x509_signers(
+    case: &Map<String, Value>,
+    corpus: &Corpus,
+    checks: &mut Map<String, Value>,
+) {
+    let count = case
+        .get("verdicts")
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    for index in 0..count {
+        checks.insert(
+            format!("validate:{index}"),
+            capture(None, || {
+                let mut anchors = Vec::new();
+                for name in case
+                    .get("trustAnchors")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    anchors.push(corpus.certificate(
+                        name.as_str()
+                            .ok_or_else(|| CoseError::new("trustAnchor name must be string"))?,
+                    )?);
+                }
+                let parsed = CoseSign::parse_bytes(&hex_bytes(req_str(case, "message")?)?)?;
+                if parsed.signatures.len() != count {
+                    return Err(CoseError::new(format!(
+                        "The message carries {} signatures, not {count}!",
+                        parsed.signatures.len()
+                    )));
+                }
+                let v = parsed.verify_with_certificate_chain(
+                    &parsed.signatures[index],
+                    &anchors,
+                    &VerifyOptions::default(),
+                    &ChainValidationOptions {
+                        at: Some(corpus.validate_at),
+                        require_protected_certificate: protection_demanded(case)?,
+                        ..Default::default()
+                    },
+                );
+                Ok(ok_chain_verification(&v))
             }),
         );
     }
@@ -1789,6 +1861,10 @@ fn run_conformance(output: PathBuf, inputs: Vec<PathBuf>) -> Result<(), String> 
                 "cose-x509-validate" | "cose-x509-messages" => {
                     let (_, corpus) = loaded_corpus.as_ref().expect("corpus loaded");
                     run_cose_x509_validate(case, corpus, &mut checks);
+                }
+                "cose-x509-signers" => {
+                    let (_, corpus) = loaded_corpus.as_ref().expect("corpus loaded");
+                    run_cose_x509_signers(case, corpus, &mut checks);
                 }
                 _ => run_mcbor_suite(suite, case, &mut checks),
             }

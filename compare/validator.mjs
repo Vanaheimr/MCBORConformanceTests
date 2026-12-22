@@ -233,6 +233,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
 
     // 11. cose-x509-messages (COSE_Sign1 x5chain/x5t validation with supplied DER trust anchors)
     for (const c of vectors['cose-x509-messages']) {
+        // The validator has neither of these options.
+        if ([c.maxCertificates, c.expectedAlgorithm].some(o => o !== undefined)) continue;
         const klass = c.class ?? 'normative';
         const anchorHexes = [
             ...(c.trustAnchors ?? []).map(name => corpus.certificates[name]),
@@ -240,7 +242,24 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
             ...(c.countersignature?.signer ? [corpus.certificates[c.countersignature.signer]] : []),
         ].filter(Boolean);
         const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText: anchorHexes.join('\n\n') });
-        checkReportSchema('cose-x509-messages', c.id, 'decode', res);
+        const report = checkReportSchema('cose-x509-messages', c.id, 'decode', res);
+
+        // The validator does not refuse a certificate that COSE does not protect. It
+        // trusts the message and warns, exactly where a caller who demands the
+        // protection is refused (FINDINGS.md, section 37).
+        if (c.requireProtectedCertificate) {
+            const trusted = !('error' in res) && res.signatures.length === 1 &&
+                res.signatures[0].trust === 'trusted' && isVerified(res.signatures[0]);
+            const codes = (report.diagnostics ?? []).map(d => d.code);
+            const ok = trusted && (c.expected === 'accept'
+                ? res.verdict.kind === 'ok' && codes.length === 0
+                : res.verdict.kind === 'warn' && codes.join() === 'WARN_COSE_CERTIFICATE_UNPROTECTED');
+            record('cose-x509-messages', c.id, ok,
+                'error' in res ? `error: ${res.error}`
+                               : `${res.verdict.kind}: ${res.verdict.message.en} [${codes.join() || 'no diagnostics'}]`, klass);
+            continue;
+        }
+
         if (c.expected === 'accept') {
             const ok = !('error' in res) && res.verdict.kind === 'ok' &&
                 res.signatures.length >= 1 && res.signatures[0].trust === 'trusted' && isVerified(res.signatures[0]);

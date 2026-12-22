@@ -217,6 +217,19 @@ static List<(Int32 Label, Int32 Position, Byte[] Bytes)> CertificatesIn(Byte[] m
     var headers = Headers(header);
     var found   = new List<(Int32, Int32, Byte[])>();
 
+    Collect(header, headers, found);
+
+    // The unprotected bucket is a map in the message itself. A chain may travel
+    // there as well [RFC 9360, Section 2].
+    Collect(message, HeadersAt(message, bucket.Next + (Int32) bucket.Value), found);
+
+    return found;
+
+}
+
+static void Collect(Byte[] header, Dictionary<Int64, Int32> headers, List<(Int32, Int32, Byte[])> found)
+{
+
     foreach (var label in new[] { 32, 33 })
     {
 
@@ -248,18 +261,19 @@ static List<(Int32 Label, Int32 Position, Byte[] Bytes)> CertificatesIn(Byte[] m
 
     }
 
-    return found;
-
 }
 
 /// <summary>Where each header parameter's value begins, by label.</summary>
 static Dictionary<Int64, Int32> Headers(Byte[] bucket)
+    => HeadersAt(bucket, 0);
+
+static Dictionary<Int64, Int32> HeadersAt(Byte[] bucket, Int32 start)
 {
 
-    var map = Head(bucket, 0);
+    var map = Head(bucket, start);
 
     if (map.Major != 5)
-        throw new Exception("the protected bucket does not hold a map");
+        throw new Exception("a header bucket does not hold a map");
 
     var headers = new Dictionary<Int64, Int32>();
     var at      = map.Next;

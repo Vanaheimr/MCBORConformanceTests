@@ -448,7 +448,11 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
   to connect a new language implementation.
 - **Generated mutations**: `npm run mutation:generated` systematically mutates
   operators across `compare/` modules in an isolated copy and reports surviving
-  mutants in `results/mutations/generated-summary.md`.
+  mutants in `results/mutations/generated-summary.md`. Nightly runs
+  `npm run mutation:generated -- --limit 40 --min-score 100` and requires
+  detection of all 40 mutants in discovery order. This sample currently
+  covers verdict handling in `outcomes.mjs` and the first suite checks in
+  `validation.mjs`. The unrestricted run reports on all target modules.
 
 ## Layout
 

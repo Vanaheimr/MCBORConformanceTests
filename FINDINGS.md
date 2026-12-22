@@ -92,6 +92,125 @@ Open for the maintainer:
   extension is a MUST in RFC 5280 §4.2, and the path length and name
   constraint rows follow §6.1 directly.
 
+## 34. How long a certificate chain may be (added 2026-12-22)
+
+All four COSE libraries accept at most 16 certificates in an `x5chain`
+unless the caller sets another limit. A longer chain is refused before any
+certificate is parsed. Without the limit, a short message can make a
+verifier check thousands of signatures.
+
+RFC 5280 sets no such limit. The three rows are `normative` because the four
+libraries document the same default and the same option, like the parser
+budgets in [cose-limits](vectors/cose-limits.json). They are the ninth
+family of [tools/X509Cases](tools/X509Cases/generate.mjs), in
+[cose-x509-messages](vectors/cose-x509-messages.json).
+
+| Certificates in the message | Limit | Expected | All four |
+|---|---|---|---|
+| 16 | default | accept | accept |
+| 17 | default | reject | reject |
+| 17, the same message | `maxCertificates` 17 | accept | accept |
+
+The trust anchor is not in the message and does not count. All four name the
+limit as the reason for the refusal. OpenSSL 4.1 and COSE.TS 0.17.0, which had
+no limit yet, accept all three chains, so only the length separates the rows.
+Both were asked once and are not part of the suite.
+
+The [validator](docs/validator.md) refuses 17 certificates as well since it uses
+`@vanaheimr/cose` 0.20.0. It has no option for another limit.
+
+## 35. A restricted key and a message without an algorithm (added 2026-12-22)
+
+A certificate can restrict its key to RSASSA-PSS (§28). The rows so far
+compared that restriction with the algorithm in the message. If the message
+names none, the caller has to supply it, and the restriction has to hold
+there as well. Four `normative` rows of
+[cose-x509-messages](vectors/cose-x509-messages.json) ask this, with
+`expectedAlgorithm` as the caller's choice.
+
+| Key in the certificate | Signed with, and expected | Expected | All four | COSE.NET 11a01c1 |
+|---|---|---|---|---|
+| `rsaEncryption` | RS256 | accept | accept | accept |
+| id-RSASSA-PSS, SHA-256 | PS256 | accept | accept | accept |
+| id-RSASSA-PSS, SHA-256 | RS256 | reject | reject | **accept** |
+| id-RSASSA-PSS, no parameters | RS256 | reject | reject | **accept** |
+
+COSE.NET refuses both since ea6f821. The last column comes from one run of
+the C# runner against the older library and is not part of the suite.
+
+## 36. Certificate chains of several signers (added 2026-12-22)
+
+In a COSE_Sign every signature can carry an `x5chain` of its own. All four
+libraries now verify one signature against its own chain. The first eleven rows
+of [cose-x509-signers](vectors/cose-x509-signers.json) give each signature a
+verdict of its own. Ten are `normative`, and all four implementations pass
+them. The eleventh is a `survey` row.
+
+| What the message carries | Expected |
+|---|---|
+| Two signatures, each with its own chain | accept, accept |
+| The same message, with one of the two roots trusted | accept, reject |
+| The chain unprotected in the signature, its thumbprint protected | accept |
+| The chain unprotected in the signature, and no thumbprint | reject (`survey`) |
+| The chain in the body only | reject |
+| Another party's chain in the body, the signer's own in the signature | accept |
+| Another party's chain in the signature | reject |
+| Another party's chain protected, the signer's own unprotected | reject |
+| The signer's chain with the thumbprint of another certificate | reject |
+| A `crit` in the signature that names its chain | accept |
+| A `crit` in the body that names the chain of the body | reject |
+
+Every certificate is the corpus's and every signature is sound, which
+[tools/X509Cases](tools/X509Cases/generate.mjs) checks before it writes the
+file. So a refusal is about the certificates. The rows were tried once against
+ten faulty copies of COSE.TS, nine of them faulty for COSE_Sign and one for
+§35. Each fault failed at least the row written for it.
+
+In the `survey` row nothing protects the certificate, and all four libraries
+accept it. §37 records the decision about that.
+
+A chain in the body names no signer: RFC 9360 §2 defines the parameter for
+COSE_Signature and COSE_Sign1. The [validator](docs/validator.md) does not run
+this suite, because it verifies the signatures of a COSE_Sign with supplied keys
+only and does not validate their chains.
+
+## 37. A certificate that COSE has to protect (added 2026-12-22)
+
+RFC 9360 §2 says that the end-entity certificate "MUST be integrity protected
+by COSE", by the protected header, a protected thumbprint or the external data.
+If nothing protects it, whoever carries the message can exchange it for another
+certificate over the same key. The RFC does not say that a verifier has to
+refuse, and a library cannot see whether the external data covers the
+certificate.
+
+By the maintainer's decision the default stays as it was, and a caller can
+demand the protection. COSE.TS a198b0c, COSE.NET a2f36c9, COSE.PY 1c6f883 and
+COSE.RS a14cb1f add the option. Nine `normative` rows set it with
+`requireProtectedCertificate`: four in
+[cose-x509-messages](vectors/cose-x509-messages.json) for COSE_Sign1 and five in
+[cose-x509-signers](vectors/cose-x509-signers.json) for COSE_Sign. All four
+libraries pass them.
+
+| `x5chain` | `x5t` | COSE_Sign1 | COSE_Sign |
+|---|---|---|---|
+| protected | absent | accept | accept |
+| unprotected | protected | accept | accept |
+| unprotected | absent | reject | reject |
+| unprotected | unprotected | reject | reject |
+| unprotected, and protected in the body | protected in the body only | — | reject |
+
+Two of the COSE_Sign rows carry the messages of §36 byte for byte, so the option
+is the only difference. With the option on, a message that protects its
+certificate by the external data is refused as well.
+
+The [validator](docs/validator.md) has no such option. It trusts all four
+COSE_Sign1 messages and warns about the two that the option refuses.
+
+The rows were tried once against six faulty copies of COSE.TS. Five failed at
+least the row written for them. The sixth, which always makes the demand, fails
+no `normative` row: the default shows only in the `survey` row of §36, which
+such a library would refuse.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

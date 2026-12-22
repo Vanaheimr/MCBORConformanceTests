@@ -154,7 +154,7 @@ jobs:
 
       - name: Run generated mutation sampling on compare/
         timeout-minutes: 10
-        run: npm run mutation:generated -- --limit 40
+        run: npm run mutation:generated -- --limit 40 --min-score 100
 
       - name: Measure runtime and peak working set
         run: npm run benchmark

@@ -15,7 +15,7 @@ The harness invokes every runner as a subprocess:
 - `--protocol 1`: declares the recording schema version (`protocolVersion: 1`). Runners should refuse unknown protocol versions with a non-zero exit code.
 - `<output-json-path>`: absolute path where the runner writes its UTF-8 JSON recording.
 - `<vector-file-*>`: one or more vector JSON files (`suite` + `cases`). The order matters: `inputSha256` must contain the lowercase hex SHA-256 digest of each input file in the exact order received.
-- When running X.509 suites (`cose-x509`, `cose-x509-messages`, `cose-x509-validate`), the shared certificate corpus `cose-x509-corpus.json` sits in the same directory as the vector file.
+- When running X.509 suites (`cose-x509`, `cose-x509-messages`, `cose-x509-signers`, `cose-x509-validate`), the shared certificate corpus `cose-x509-corpus.json` sits in the same directory as the vector file.
 
 ## 2. Recording Envelope Schema
 
@@ -62,8 +62,13 @@ Implementations may start with readings only (`mcbor` + `json`) and add cryptogr
 - **`mcbor`**: `values`, `coverage-factors`, `values-invalid`, `default-encoding`, `cbor-robustness`
 - **`json`**: `documents`, `json-to-cbor`, `default-readings`, `json-tags`, `json-escapes`, `json-limits`
 - **`cose`**: `cose-limits`, `cose-sign`, `cose-crit`, `cose-mac0`, `cose-encrypt`, `cose-ecdh`, `cose-sign1-messages`
-- **`x509`**: `cose-x509`, `cose-x509-messages`
+- **`x509`**: `cose-x509`, `cose-x509-messages`, `cose-x509-signers`
 - **Phase-2 cross-feeds**: `json-to-cbor`, `parse-texts`, `cose-verify`, `cose-mac0-verify`, `cose-decrypt`, `cose-x509-validate`
+
+For `cose-x509-messages`, pass `maxCertificates` and `expectedAlgorithm` to the
+verifier where a case has them, and `requireProtectedCertificate` there and in
+`cose-x509-signers`. For `cose-x509-signers`, return one check
+`validate:<n>` for each signature, counted from 0 in wire order.
 
 For `json-limits`, decode `cborHex` first and pass `maxOutputLength` to
 the compact JSON writer. Return one `toJson` check with the complete `json`

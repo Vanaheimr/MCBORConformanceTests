@@ -504,7 +504,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
             };
             const carries  = testCase.thumbprintAlgorithm !== undefined
                                  ? `x5t ${testCase.thumbprintAlgorithm}`
-                                 : testCase.headers ??
+                                 : testCase.headers ?? testCase.parameters ?? testCase.keyType ??
+                                   testCase.authority ?? testCase.constraint ?? testCase.chainLength ??
                                    testCase.encoding +
                                    (testCase.thumbprintOver !== undefined
                                         ? `, x5t over ${testCase.thumbprintOver}`
@@ -522,6 +523,27 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
                        `${carries} | ${third} | ${cell('csharp', csharp)} | ${cell('typescript', ts)} | ${cell('python', python)} | ${cell('rust', rust)} | ` +
                        `${agreed === undefined ? '—' : mark(agreed.pass ? 'agree' : 'differ', agreed.pass)} |`);
 
+        }
+
+        lines.push('');
+
+        lines.push('## Certificate chains of several signers');
+        lines.push('');
+        lines.push('COSE_Sign messages in which every signature is verified against the chain it');
+        lines.push('carries. Every signature is sound, so a refusal is about the certificates.');
+        lines.push('');
+        lines.push('| Case | Class | Signature | Expected | What it carries | C# | TS | Python | Rust |');
+        lines.push('|---|---|---|---|---|---|---|---|---|');
+
+        for (const testCase of vectors['cose-x509-signers']) {
+            testCase.verdicts.forEach((expected, index) => {
+                const cells = [csharp, ts, python, rust].map(results => {
+                    if (!results) return '—';
+                    const word = verdictOf(checkOf(results, `cose-x509-signers:${testCase.id}`, `validate:${index}`));
+                    return word === (expected === 'accept' ? 'verifies' : 'refuses') ? word : `**${word}**`;
+                });
+                lines.push(`| ${testCase.id} | ${testCase.class} | ${index} | ${expected} | ${testCase.carries} | ${cells.join(' | ')} |`);
+            });
         }
 
         lines.push('');

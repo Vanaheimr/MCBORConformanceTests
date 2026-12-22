@@ -73,6 +73,7 @@ export function featureMatrix(vectors, verdicts) {
     row('Critical headers', cases.filter(c => c.suite === 'cose-crit'));
     row('X.509 chain validation', cases.filter(c => c.suite === 'cose-x509'));
     row('X.509 message validation', cases.filter(c => c.suite === 'cose-x509-messages'));
+    row('X.509 chains of COSE_Sign signers', cases.filter(c => c.suite === 'cose-x509-signers'));
 
     section('Multi-key verification');
     for (const [method, name] of Object.entries({

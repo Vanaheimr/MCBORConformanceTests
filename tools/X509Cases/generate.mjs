@@ -124,6 +124,24 @@
  *    5280 does not process and both implementations do. Twelve rows, all
  *    `survey`. §33 of FINDINGS.md.
  *
+ * 9. A chain as long as a verifier reads by default, and one certificate
+ *    longer. All four libraries stop at 16 certificates unless the caller
+ *    says otherwise. The third row carries the message of the second one and
+ *    `maxCertificates`, the limit the runner is to pass, so that nothing but
+ *    the limit can tell the two apart. §34 of FINDINGS.md.
+ *
+ * 10. A message that names no algorithm, so that the caller has to. The
+ *    restriction of the fifth family has to hold there as well, although no
+ *    header states what it is to be compared with. §35 of FINDINGS.md.
+ *
+ * 11. A caller who demands that COSE protect the end-entity certificate, which
+ *    `requireProtectedCertificate` has the runner do, over messages that carry
+ *    the chain and its thumbprint in either bucket. §37 of FINDINGS.md.
+ *
+ * A second file, vectors/cose-x509-signers.json, asks about certificate chains
+ * in a COSE_Sign, where every signature carries a chain of its own and gets a
+ * verdict of its own. §36 of FINDINGS.md.
+ *
  * The certificates and the signing key are not written here: the chain, the
  * anchor and the end-entity key come from vectors/cose-x509-corpus.json, which
  * tools/CertificateCorpus owns, so that a certificate has one owner rather
@@ -387,11 +405,11 @@ const PS256  = -37;
  * algorithms is a free choice, and the fifth family is about what the
  * certificate has to say about it.
  */
-function sign1({ payload, chain, signingKey, algorithm = ESB256,
-                 thumbprint, bag, uri, critical, countersigner, countersigner8152 }) {
+function sign1({ payload, chain, signingKey, algorithm = ESB256, unnamed = false,
+                 thumbprint, bag, uri, critical, countersigner, countersigner8152, unprotected }) {
 
     const protectedBucket = bstr(map([
-        [int(1),  int(algorithm)],
+        ...(unnamed ? [] : [[int(1), int(algorithm)]]),
         ...(critical
                 ? [[int(2),  array(critical.map(int))]]
                 : []),
@@ -451,6 +469,14 @@ function sign1({ payload, chain, signingKey, algorithm = ESB256,
                                                                 key: countersigner }))]])
       : countersigner8152 ? map([[int(7),  countersign8152({ protectedBucket, payload,
                                                               key: countersigner8152 })]])
+      : unprotected       ? map([
+            ...(unprotected.chain
+                    ? [[int(33), array(unprotected.chain.map(bstr))]]
+                    : []),
+            ...(unprotected.thumbprint
+                    ? [[int(34), array([int(unprotected.thumbprint.algorithm), bstr(unprotected.thumbprint.digest)])]]
+                    : []),
+        ])
       :                     map([]);
 
     // COSE_Sign1 is tag 18 around [protected, unprotected, payload, signature].
@@ -2578,6 +2604,176 @@ const CONSTRAINTS = [
 ];
 
 
+/**
+ * The ninth family: how many certificates a chain may hold. The meter is
+ * issued by the last of a line of numbered authorities, each issued by the one
+ * before it and the first by `rsaManufacturerCA`, which stays the corpus's.
+ * Like `subAuthority` they all hold its key: a link is a name and a signature.
+ * The trust anchor, `rsaRoot`, does not travel and does not count.
+ *
+ * `normative`, like the rows of cose-limits: RFC 5280 sets no such limit, but
+ * the four libraries document the same default and the same option.
+ */
+const LINE_NAME = number => commonNameOf(number === 0 ? 'RSA Meter Manufacturer CA'
+                                                      : `RSA Meter Sub CA ${String(number)}`);
+
+const lineAuthorities = [];
+
+function lineAuthority(number) {
+    return lineAuthorities[number] ??= reissue('rsaManufacturerCA', {
+        signatureAlgorithm: SHA256_WITH_RSA,
+        sign:               signed => pkcs1Sign(signed, issuerKey),
+        serial:             tlv(0x02, Uint8Array.from([0x05, number])),
+        issuer:             LINE_NAME(number - 1),
+        subject:            LINE_NAME(number),
+        extensions:         authorityExtensions(),
+    });
+}
+
+/** A chain of `count` certificates: the meter, `count - 2` numbered authorities, `rsaManufacturerCA`. */
+const chainOf = count => [
+    constrainedMeter(endEntityExtensions(), LINE_NAME(count - 2)),
+    ...Array.from({ length: count - 2 }, (_, at) => lineAuthority(count - 2 - at)),
+    rsaAuthority,
+];
+
+const LENGTHS = [
+    {
+        id:          'a-chain-of-sixteen-certificates',
+        length:      16,
+        expected:    'accept',
+        limit:       '16 certificates, no limit given',
+        description: 'The longest chain the libraries read by default. The path has ' +
+                     'seventeen certificates with the trust anchor, which does not travel, ' +
+                     'so a verifier that counted the anchor would refuse this row.',
+    },
+    {
+        id:          'a-chain-of-seventeen-certificates',
+        length:      17,
+        expected:    'reject',
+        reason:      'the chain holds one certificate more than the default limit of 16',
+        limit:       '17 certificates, no limit given',
+        description: 'One more authority of the same kind. Every link is sound, which the ' +
+                     'row below shows with the same message, so the length is the only thing ' +
+                     'to refuse. Without a limit, a short message can make a verifier check ' +
+                     'thousands of signatures.',
+    },
+    {
+        id:          'a-chain-of-seventeen-certificates-with-a-limit-of-seventeen',
+        length:      17,
+        maximum:     17,
+        expected:    'accept',
+        limit:       '17 certificates, limit 17',
+        description: 'The message of the row above, byte for byte, with `maxCertificates` ' +
+                     'raised to 17. It says that the limit is the caller\'s to set, and that ' +
+                     'the row above is refused for its length and not for its path.',
+    },
+];
+
+
+/**
+ * The tenth family: the fifth one's question on a message without `alg`. The
+ * caller supplies the algorithm, which `expectedAlgorithm` has the runner do,
+ * and a certificate that restricts its key to RSASSA-PSS has to hold against
+ * that as well. A verifier that compares the restriction with the header only
+ * finds nothing to compare and verifies.
+ */
+const UNNAMED = [
+    {
+        id:          'no-algorithm-and-an-unrestricted-key',
+        key:         'rsaEncryption',
+        algorithm:   RS256,
+        expected:    'accept',
+        description: 'The control: the corpus\'s own certificate, whose key is for either RSA ' +
+                     'scheme. It says that a message without an algorithm verifies when the ' +
+                     'caller names the right one, RS256, so that the rows below are refused ' +
+                     'for the restriction and not for the missing header.',
+    },
+    {
+        id:          'no-algorithm-and-the-scheme-the-key-is-for',
+        key:         'id-RSASSA-PSS, with parameters naming SHA-256',
+        algorithm:   PS256,
+        expected:    'accept',
+        description: 'The second control: the key is restricted to RSASSA-PSS with SHA-256, ' +
+                     'the message is signed with PS256 and the caller expects PS256.',
+    },
+    {
+        id:          'no-algorithm-and-the-other-rsa-scheme',
+        key:         'id-RSASSA-PSS, with parameters naming SHA-256',
+        algorithm:   RS256,
+        expected:    'reject',
+        reason:      'the certificate restricts the key to RSASSA-PSS, and the caller expects ' +
+                     'RSASSA-PKCS1-v1_5',
+        description: 'The same certificate, with the message signed RS256 and the caller ' +
+                     'expecting RS256. The signature is good arithmetic, and only the ' +
+                     'certificate forbids it. COSE.NET verified this message until 11a01c1 ' +
+                     'and refuses it since ea6f821.',
+    },
+    {
+        id:          'no-algorithm-and-the-other-scheme-for-a-key-that-names-no-hash',
+        key:         'id-RSASSA-PSS, with no parameters',
+        algorithm:   RS256,
+        expected:    'reject',
+        reason:      'the certificate restricts the key to RSASSA-PSS, naming no hash, and the ' +
+                     'caller expects RSASSA-PKCS1-v1_5',
+        description: 'The row above with the parameters gone. Such a key names a scheme and no ' +
+                     'COSE algorithm, so a verifier that attaches an algorithm to the key and ' +
+                     'compares that has nothing to attach.',
+    },
+];
+
+
+/**
+ * The eleventh family: "The end-entity certificate MUST be integrity protected
+ * by COSE" [RFC 9360, Section 2]. The four libraries verify without that by
+ * default, because a certificate may also be protected by the external data,
+ * which they cannot see. A caller can demand it, and then x5chain or x5t has
+ * to stand in the protected header. `chain` and `thumbprint` say where each
+ * of the two travels.
+ */
+const DEMANDED = [
+    {
+        id:          'protection-demanded-and-the-chain-protected',
+        chain:       'protected',
+        expected:    'accept',
+        description: 'The control: the chain travels where every other row carries it, so the ' +
+                     'demand changes nothing.',
+    },
+    {
+        id:          'protection-demanded-and-the-thumbprint-protected',
+        chain:       'unprotected',
+        thumbprint:  'protected',
+        expected:    'accept',
+        description: 'The chain is unprotected, but the thumbprint in the protected header ' +
+                     'names its end-entity certificate, so nobody can exchange that ' +
+                     'certificate. RFC 9360 lists this as a way to protect it.',
+    },
+    {
+        id:          'protection-demanded-and-nothing-protected',
+        chain:       'unprotected',
+        expected:    'reject',
+        reason:      'the caller demands a protected end-entity certificate, and nothing in ' +
+                     'the message protects it',
+        description: 'The chain and the signature are sound, and the message would verify ' +
+                     'without the demand. Whoever carries it can exchange the certificate for ' +
+                     'another one over the same key.',
+    },
+    {
+        id:          'protection-demanded-and-the-thumbprint-unprotected-too',
+        chain:       'unprotected',
+        thumbprint:  'unprotected',
+        expected:    'reject',
+        reason:      'the caller demands a protected end-entity certificate, and the ' +
+                     'thumbprint is as unprotected as the chain',
+        description: 'A thumbprint that can be exchanged together with the certificate ' +
+                     'protects nothing. A verifier that only asked whether there is one would ' +
+                     'accept.',
+    },
+];
+
+const DEMANDED_THUMBPRINT = { algorithm: -16, digest };
+
+
 const cases = [
 
     ...LABELS.map(entry => ({
@@ -2775,6 +2971,73 @@ const cases = [
         constraint:    entry.constraint,
         computedBy:    'tools/X509Cases',
         description:   entry.description,
+    })),
+
+    ...LENGTHS.map(entry => ({
+        id:            entry.id,
+        class:         'normative',
+        message:       upper(sign1({
+                           payload:    source.payload,
+                           chain:      chainOf(entry.length),
+                           signingKey: rsaKey,
+                           algorithm:  RS256,
+                       })),
+        trustAnchors:  ['rsaRoot'],
+        ...(entry.maximum !== undefined ? { maxCertificates: entry.maximum } : {}),
+        expected:      entry.expected,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+        certificates:  entry.length,
+        der:           true,
+        chainLength:   entry.limit,
+        computedBy:    'tools/X509Cases',
+        description:   entry.description,
+    })),
+
+    ...UNNAMED.map(entry => ({
+        id:                entry.id,
+        // Normative like the fifth family, whose decision this is.
+        class:             'normative',
+        message:           upper(sign1({
+                               payload:    source.payload,
+                               chain:      [remintKey(KEY_ALGORITHMS[entry.key]), rsaAuthority],
+                               signingKey: rsaKey,
+                               algorithm:  entry.algorithm,
+                               unnamed:    true,
+                           })),
+        trustAnchors:      ['rsaRoot'],
+        expectedAlgorithm: entry.algorithm === PS256 ? 'PS256' : 'RS256',
+        expected:          entry.expected,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+        certificates:      2,
+        der:               true,
+        keyType:           `${entry.key}, over a message that names no algorithm and is signed ` +
+                           `with ${entry.algorithm === PS256 ? 'PS256' : 'RS256'}, as the caller expects`,
+        computedBy:        'tools/X509Cases',
+        description:       entry.description,
+    })),
+
+    ...DEMANDED.map(entry => ({
+        id:                          entry.id,
+        class:                       'normative',
+        message:                     upper(sign1({
+            ...source,
+            chain:       entry.chain === 'protected' ? source.chain : undefined,
+            thumbprint:  entry.thumbprint === 'protected' ? DEMANDED_THUMBPRINT : undefined,
+            unprotected: {
+                chain:      entry.chain === 'unprotected' ? source.chain : undefined,
+                thumbprint: entry.thumbprint === 'unprotected' ? DEMANDED_THUMBPRINT : undefined,
+            },
+        })),
+        trustAnchors:                ['metrologyRoot'],
+        requireProtectedCertificate: true,
+        expected:                    entry.expected,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+        certificates:                2,
+        der:                         true,
+        headers:                     `x5chain ${entry.chain}, x5t ${entry.thumbprint ?? 'absent'}, ` +
+                                     'and a caller who demands protection',
+        computedBy:                  'tools/X509Cases',
+        description:                 entry.description,
     })),
 
 ];
@@ -3038,10 +3301,91 @@ for (const entry of cases) {
 
     }
 
+    // The eleventh family: the chain and the thumbprint stand in the bucket
+    // the row names and in no other, both are the signer's own, and nothing
+    // else is in either bucket. The signature was verified when it was made.
+    const demanded = DEMANDED.find(candidate => candidate.id === entry.id);
+
+    if (demanded !== undefined) {
+
+        const buckets = { protected: protectedHeaders(message), unprotected: sign1Parts(message).unprotected };
+
+        for (const [bucket, headers] of Object.entries(buckets)) {
+
+            const labels = [...(bucket === 'protected' ? [1] : []),
+                            ...(demanded.chain      === bucket ? [33] : []),
+                            ...(demanded.thumbprint === bucket ? [34] : [])];
+
+            if ([...headers.keys()].join() !== labels.join())
+                throw new Error(`${entry.id} carries the labels ${[...headers.keys()].join()} ${bucket}`);
+
+            if (demanded.chain === bucket &&
+                upper(headers.get(33)) !== upper(array(source.chain.map(bstr))))
+                throw new Error(`${entry.id} does not carry the chain as it was minted`);
+
+            if (demanded.thumbprint === bucket &&
+                upper(headers.get(34)) !== upper(array([int(-16), bstr(sha256(source.chain[0]))])))
+                throw new Error(`${entry.id} does not carry the thumbprint of its own certificate`);
+
+        }
+
+        if (entry.requireProtectedCertificate !== true)
+            throw new Error(`${entry.id} does not make the demand it is about`);
+
+        continue;
+
+    }
+
+    // The ninth family: as many certificates as the row says, no two alike,
+    // each naming the next one as its issuer, and the last one the corpus's.
+    const measured = LENGTHS.find(candidate => candidate.id === entry.id);
+
+    if (measured !== undefined) {
+
+        if (chain === null || chain.length !== measured.length ||
+            new Set(chain.map(upper)).size !== measured.length)
+            throw new Error(`${entry.id} does not carry ${String(measured.length)} different certificates`);
+
+        if (upper(chain.at(-1)) !== upper(rsaAuthority))
+            throw new Error(`${entry.id} does not end in the corpus's authority`);
+
+        // The name of the issuer stands once in a certificate, and once more in
+        // the certificate it is the subject of.
+        chain.slice(0, -1).forEach((certificate, at) => {
+            const name = upper(LINE_NAME(measured.length - 2 - at));
+            if (upper(certificate).split(name).length !== 2 || !upper(chain[at + 1]).includes(name))
+                throw new Error(`${entry.id} breaks between certificates ${String(at)} and ${String(at + 1)}`);
+        });
+
+        if (!upper(chain[0]).includes(upper(hex(rsaKey.n))))
+            throw new Error(`${entry.id} does not certify the key its message is signed with`);
+
+        // The same message twice, or the pair would compare two chains.
+        if (cases.some(other => other.chainLength !== undefined &&
+                                other.certificates === entry.certificates &&
+                                other.message !== entry.message))
+            throw new Error(`${entry.id} is not the message of the other row of its length`);
+
+        if (entry.maxCertificates !== measured.maximum)
+            throw new Error(`${entry.id} does not state the limit its case is about`);
+
+        if (thumbprint !== null || criticalIn(message) !== null)
+            throw new Error(`${entry.id} carries a thumbprint or a crit, which this family does not`);
+
+        continue;
+
+    }
+
     if (chain === null || chain.length !== 2)
         throw new Error(`${entry.id} does not carry a chain of two certificates`);
 
-    const restricted = KEY_TYPES.find(candidate => candidate.id === entry.id);
+    // The tenth family is read back like the fifth, and names no algorithm.
+    const unnamed = UNNAMED.find(candidate => candidate.id === entry.id);
+
+    if (protectedHeaders(message).has(1) === (unnamed !== undefined))
+        throw new Error(`${entry.id} names an algorithm it must not, or names none`);
+
+    const restricted = KEY_TYPES.find(candidate => candidate.id === entry.id) ?? unnamed;
 
     if (restricted !== undefined) {
 
@@ -3189,8 +3533,16 @@ writeFileSync(join(root, 'vectors', 'cose-x509-messages.json'),
                                'root (§28, normative), and a certificate on the path that ' +
                                'restricts the path: a pathLenConstraint, name constraints, an ' +
                                'extendedKeyUsage, or a critical extension nobody recognises (§33, ' +
-                               'survey). A row may carry `anchorCertificates`, ' +
-                               'trust anchors that are not in the corpus, as DER in hex. ' +
+                               'survey), and a chain at the default limit of 16 certificates ' +
+                               'or one beyond it (§34, normative), and a key restricted to ' +
+                               'RSASSA-PSS under a message that names no algorithm (§35, ' +
+                               'normative), and a caller who demands that COSE protect the ' +
+                               'end-entity certificate (§37, normative). A row may carry ' +
+                               '`anchorCertificates`, trust anchors that are not in the ' +
+                               'corpus, as DER in hex, `maxCertificates`, the limit to ' +
+                               'verify it with instead of the default, ' +
+                               '`expectedAlgorithm`, the algorithm the caller names, and ' +
+                               '`requireProtectedCertificate`, the demand of §37. ' +
                                'Generated by tools/X509Cases from the noble primitives and the ' +
                                'RSA written out in it; the chain, the signing key and the ' +
                                'issuing key come from cose-x509-corpus.json, and three ' +
@@ -3212,7 +3564,7 @@ for (const entry of cases)
                 `${entry.thumbprintAlgorithm !== undefined
                        ? `x5t ${entry.thumbprintAlgorithm}`
                        : entry.encoding ?? entry.headers ?? entry.parameters ?? entry.keyType ??
-                         entry.authority ?? entry.constraint}` +
+                         entry.authority ?? entry.constraint ?? entry.chainLength}` +
                 `${entry.thumbprintOver !== undefined
                        ? `, x5t over ${entry.thumbprintOver}`
                        : ''}`);
@@ -3220,3 +3572,384 @@ for (const entry of cases)
 for (const [id, pinned] of Object.entries(CONTROLS))
     console.log(`  the control ${id} reproduces a message both implementations produce ` +
                 `(sha256 ${pinned.slice(0, 16)}…)`);
+
+
+// ------------------------------------------------- the signers of a COSE_Sign --
+
+/**
+ * vectors/cose-x509-signers.json: certificate chains in a COSE_Sign. "In these
+ * objects, the parameters identify the certificate to be used for validating
+ * the signature", RFC 9360 §2 says of COSE_Signature and COSE_Sign1, so every
+ * signature brings its own chain, and one in the body of a COSE_Sign names
+ * nobody. Every certificate is the corpus's, unchanged, and every signature is
+ * sound under the key `signer` names. What is asked is only which certificate
+ * a verifier holds it to.
+ */
+const SIGNERS = {
+    meter:         { chain: ['meter',         'manufacturerCA'],    algorithm: ESB256 },
+    strangerMeter: { chain: ['strangerMeter', 'manufacturerCA'],    algorithm: ESB256 },
+    rsaMeter:      { chain: ['rsaMeter',      'rsaManufacturerCA'], algorithm: RS256  },
+};
+
+const chainOfSigner = name => SIGNERS[name].chain.map(each => hex(corpus.certificates[each]));
+
+/** A header map. `chain` and `thumbprint` name the signer whose they are. */
+const headerMap = ({ algorithm, critical, chain, thumbprint }) => map([
+    ...(algorithm  !== undefined ? [[int(1),  int(algorithm)]]                       : []),
+    ...(critical   !== undefined ? [[int(2),  array(critical.map(int))]]             : []),
+    ...(chain      !== undefined ? [[int(33), array(chainOfSigner(chain).map(bstr))]] : []),
+    ...(thumbprint !== undefined ? [[int(34), array([int(-16), bstr(sha256(chainOfSigner(thumbprint)[0]))])]] : []),
+]);
+
+/** An empty protected bucket is a byte string of length zero [RFC 9052, Section 3]. */
+const protectedBucketOf = headers =>
+    bstr(Object.keys(headers).length === 0 ? new Uint8Array(0) : headerMap(headers));
+
+/** Sig_structure of one signer [RFC 9052, Section 4.4], out of the encoded buckets. */
+const signerStructure = (body, signer, payload) =>
+    array([tstr('Signature'), body, signer, bstr(new Uint8Array(0)), bstr(payload)]);
+
+/** Signs, or checks, what `name` signs. Both algorithms are deterministic here. */
+function signatureOf(name, toBeSigned) {
+    const key = corpus.privateKeys[name];
+    return SIGNERS[name].algorithm === RS256
+               ? pkcs1Sign(toBeSigned, key.keyRsa)
+               : brainpoolP256r1.sign(sha256(toBeSigned), hex(key.keyD), { prehash: false, lowS: false });
+}
+
+/** COSE_Sign is tag 98 around [protected, unprotected, payload, [+ COSE_Signature]]. */
+function coseSign({ body = {}, signatures }) {
+    const bodyBucket = protectedBucketOf(body);
+    return concat(Uint8Array.from([0xD8, 0x62]), array([
+        bodyBucket, map([]), bstr(source.payload),
+        array(signatures.map(({ signer, protectedHeader, unprotectedHeader = {} }) => {
+            const bucket = protectedBucketOf({ algorithm: SIGNERS[signer].algorithm, ...protectedHeader });
+            return array([bucket, headerMap(unprotectedHeader),
+                          bstr(signatureOf(signer, signerStructure(bodyBucket, bucket, source.payload)))]);
+        })),
+    ]));
+}
+
+const two = [{ signer: 'meter',    protectedHeader: { chain: 'meter' } },
+             { signer: 'rsaMeter', protectedHeader: { chain: 'rsaMeter' } }];
+
+const SIGNER_CASES = [
+    {
+        id:           'each-signer-brings-its-own-chain',
+        signatures:   two,
+        anchors:      ['metrologyRoot', 'rsaRoot'],
+        verdicts:     ['accept', 'accept'],
+        carries:      'two signatures, each with its own chain',
+        description:  'The control. Two parties sign, one with ESB256 and one with RS256, each ' +
+                      'under its own authority and root, and each signature verifies against ' +
+                      'the chain in its own protected header.',
+    },
+    {
+        id:           'one-of-two-signers-under-a-trusted-anchor',
+        signatures:   two,
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['accept', 'reject'],
+        reason:       'the chain of the second signature ends at a root nobody trusts',
+        carries:      'the same message, with one of its two roots trusted',
+        description:  'The message of the row above, byte for byte, with one trust anchor ' +
+                      'less. The verdict belongs to a signature and not to the message: the ' +
+                      'first one keeps its own, and lends the second one nothing.',
+    },
+    {
+        id:           'an-unprotected-chain-beside-a-protected-thumbprint',
+        signatures:   [{ signer: 'meter', protectedHeader:   { thumbprint: 'meter' },
+                                          unprotectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['accept'],
+        carries:      'the chain unprotected in the signature, its thumbprint protected',
+        description:  'x5chain "can be in either the protected or unprotected header bucket" ' +
+                      '[RFC 9360, Section 2], and the thumbprint in the protected one is a way ' +
+                      'the RFC names to protect the end-entity certificate all the same.',
+    },
+    {
+        id:           'an-unprotected-chain-and-nothing-that-protects-it',
+        class:        'survey',
+        signatures:   [{ signer: 'meter', protectedHeader: {}, unprotectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'nothing in the message protects the end-entity certificate',
+        carries:      'the chain unprotected in the signature, and no thumbprint',
+        description:  'The row above without the thumbprint. "The end-entity certificate MUST ' +
+                      'be integrity protected by COSE" [RFC 9360, Section 2], and here it is ' +
+                      'not: whoever carries the message can exchange it for another ' +
+                      'certificate over the same key. The RFC does not say what a verifier has ' +
+                      'to do about that, so the row records. `verdicts` is the strict reading. ' +
+                      'By the maintainer\'s decision of 2026-12-22 the libraries accept it ' +
+                      'unless the caller demands protection, which the rows at the end ask.',
+    },
+    {
+        id:           'a-chain-in-the-body-only',
+        body:         { chain: 'meter' },
+        signatures:   [{ signer: 'meter', protectedHeader: {} }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the signature carries no chain, and one in the body names no signer',
+        carries:      'the chain in the protected header of the body, none in the signature',
+        description:  'The right chain in the wrong place. A verifier that fell back on the ' +
+                      'body would verify, and would attribute one party\'s certificate to ' +
+                      'whichever signature it was asked about.',
+    },
+    {
+        id:           'a-strangers-chain-in-the-body-beside-the-signers-own',
+        body:         { chain: 'strangerMeter' },
+        signatures:   [{ signer: 'meter', protectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['accept'],
+        carries:      'another party\'s chain in the body, the signer\'s own in the signature',
+        description:  'A header nobody reads must not cost a sound signature its verification ' +
+                      '[RFC 9052, Section 3]. A verifier that looked into the body first would ' +
+                      'refuse.',
+    },
+    {
+        id:           'the-chain-of-somebody-else',
+        signatures:   [{ signer: 'meter', protectedHeader: { chain: 'strangerMeter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the chain certifies a key that did not make the signature',
+        carries:      'a valid chain of another party under the same root',
+        description:  'The chain is sound and trusted, and the signature is sound, but the one ' +
+                      'does not certify the key of the other. A verifier that checked the two ' +
+                      'apart would verify in the name of the wrong party.',
+    },
+    {
+        id:           'another-chain-protected-and-the-right-one-unprotected',
+        signatures:   [{ signer: 'meter', protectedHeader:   { chain: 'strangerMeter' },
+                                          unprotectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the same label stands in both buckets, and the protected one does not ' +
+                      'certify the key',
+        carries:      'another party\'s chain protected, the signer\'s own unprotected',
+        description:  'A label in both buckets makes a message malformed, or, where a verifier ' +
+                      'does not check that, the protected value is the one that counts [RFC ' +
+                      '9052, Section 3]. Either way this is refused. A verifier that read the ' +
+                      'unprotected bucket first, or tried both, would verify.',
+    },
+    {
+        id:           'the-thumbprint-of-somebody-else',
+        signatures:   [{ signer: 'meter', protectedHeader: { chain: 'meter', thumbprint: 'strangerMeter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the thumbprint names another certificate than the chain begins with',
+        carries:      'the signer\'s own chain and the thumbprint of another certificate',
+        description:  'x5t "identifies the end-entity X.509 certificate by a hash value" [RFC ' +
+                      '9360, Section 2], and this one identifies another. The chain alone would ' +
+                      'verify, so only a verifier that compares the two refuses.',
+    },
+    {
+        id:           'a-chain-the-signer-made-critical',
+        signatures:   [{ signer: 'meter', protectedHeader: { critical: [33], chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['accept'],
+        carries:      'a crit in the signature that names its x5chain',
+        description:  'The signer demands that the chain be processed, and this operation ' +
+                      'processes it [RFC 9052, Section 3.1].',
+    },
+    {
+        id:           'a-chain-the-body-made-critical',
+        body:         { critical: [33], chain: 'meter' },
+        signatures:   [{ signer: 'meter', protectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the body demands that its own x5chain be processed, and nobody does',
+        carries:      'a crit in the body that names the body\'s x5chain, beside a sound signature',
+        description:  'The same demand one level up. The chain in the body is not processed, so ' +
+                      'the demand is not met, although the verifier knows the label and has ' +
+                      'just processed it for the signature.',
+    },
+
+    // From here on the caller demands that COSE protect the certificate, as in
+    // the eleventh family of cose-x509-messages. §37 of FINDINGS.md.
+    {
+        id:           'signer-protection-demanded-and-the-chain-protected',
+        demand:       true,
+        signatures:   [{ signer: 'meter', protectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['accept'],
+        carries:      'the chain protected, and a caller who demands protection',
+        description:  'The control: the chain stands in the protected header of the signature.',
+    },
+    {
+        id:           'signer-protection-demanded-and-the-thumbprint-protected',
+        demand:       true,
+        sameAs:       'an-unprotected-chain-beside-a-protected-thumbprint',
+        signatures:   [{ signer: 'meter', protectedHeader:   { thumbprint: 'meter' },
+                                          unprotectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['accept'],
+        carries:      'the chain unprotected, its thumbprint protected, and a caller who demands protection',
+        description:  'The message of `an-unprotected-chain-beside-a-protected-thumbprint`, ' +
+                      'byte for byte. The protected thumbprint is protection enough.',
+    },
+    {
+        id:           'signer-protection-demanded-and-nothing-protected',
+        demand:       true,
+        sameAs:       'an-unprotected-chain-and-nothing-that-protects-it',
+        signatures:   [{ signer: 'meter', protectedHeader: {}, unprotectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the caller demands a protected end-entity certificate, and nothing protects it',
+        carries:      'the chain unprotected, no thumbprint, and a caller who demands protection',
+        description:  'The message of `an-unprotected-chain-and-nothing-that-protects-it`, byte ' +
+                      'for byte, so that the demand is the only difference between the two.',
+    },
+    {
+        id:           'signer-protection-demanded-and-the-thumbprint-unprotected-too',
+        demand:       true,
+        signatures:   [{ signer: 'meter', protectedHeader: {},
+                         unprotectedHeader: { chain: 'meter', thumbprint: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the thumbprint is as unprotected as the chain',
+        carries:      'chain and thumbprint unprotected, and a caller who demands protection',
+        description:  'Both can be exchanged together, so the thumbprint protects nothing.',
+    },
+    {
+        id:           'signer-protection-demanded-and-only-the-body-protects',
+        demand:       true,
+        body:         { chain: 'meter', thumbprint: 'meter' },
+        signatures:   [{ signer: 'meter', protectedHeader: {}, unprotectedHeader: { chain: 'meter' } }],
+        anchors:      ['metrologyRoot'],
+        verdicts:     ['reject'],
+        reason:       'the protected chain and thumbprint stand in the body, which names no signer',
+        carries:      'the chain unprotected in the signature, chain and thumbprint protected in the ' +
+                      'body, and a caller who demands protection',
+        description:  'What the body carries says nothing about a signer, so it cannot protect ' +
+                      'the certificate of one either.',
+    },
+];
+
+const signerCases = SIGNER_CASES.map(entry => ({
+    id:           entry.id,
+    class:        entry.class ?? 'normative',
+    message:      upper(coseSign(entry)),
+    trustAnchors: entry.anchors,
+    ...(entry.demand ? { requireProtectedCertificate: true } : {}),
+    verdicts:     entry.verdicts,
+    ...(entry.reason ? { reason: entry.reason } : {}),
+    carries:      entry.carries,
+    computedBy:   'tools/X509Cases',
+    description:  entry.description,
+}));
+
+/** The header parameters of an encoded map, by label. */
+function headersOf(bytes) {
+    const headers = new Map();
+    if (bytes.length === 0) return headers;
+    const outer = readHead(bytes, 0);
+    if (outer.major !== 5) throw new Error('a header bucket is not a map');
+    let at = outer.next;
+    for (let n = 0; n < outer.value; n++) {
+        const key = readHead(bytes, at);
+        const end = skip(bytes, key.next);
+        headers.set(key.major === 1 ? -1 - key.value : key.value, bytes.subarray(key.next, end));
+        at = end;
+    }
+    return headers;
+}
+
+/** The items of an encoded array, each as it lies in the message. */
+function itemsOf(bytes, from = 0) {
+    const outer = readHead(bytes, from);
+    if (outer.major !== 4) throw new Error('not an array');
+    const items = [];
+    let   at    = outer.next;
+    for (let n = 0; n < outer.value; n++) {
+        const end = skip(bytes, at);
+        items.push(bytes.subarray(at, end));
+        at = end;
+    }
+    return items;
+}
+
+// Read back out of the bytes: every bucket holds what its row claims and
+// nothing else, and every signature is sound over the structure rebuilt from
+// the message. So a refusal can only be about the certificates.
+for (const entry of SIGNER_CASES) {
+
+    const message = hex(signerCases.find(each => each.id === entry.id).message);
+
+    if (message[0] !== 0xD8 || message[1] !== 0x62)
+        throw new Error(`${entry.id} is not a tagged COSE_Sign`);
+
+    const [bodyBucket, bodyUnprotected, payload, list] = itemsOf(message, 2);
+    const signatures = itemsOf(list);
+
+    const holds = (bytes, claimed, where) => {
+        const found  = headersOf(bytes);
+        const labels = [claimed.algorithm, claimed.critical, claimed.chain, claimed.thumbprint]
+                           .flatMap((value, n) => value === undefined ? [] : [[1, 2, 33, 34][n]]);
+        if ([...found.keys()].join() !== labels.join())
+            throw new Error(`${entry.id} carries the labels ${[...found.keys()].join()} ${where}`);
+        if (claimed.critical && itemsOf(found.get(2)).map(each => readHead(each, 0).value).join() !== '33')
+            throw new Error(`${entry.id} makes something else critical ${where}`);
+        if (claimed.chain && itemsOf(found.get(33)).map(each => upper(byteString(each))).join() !==
+                             SIGNERS[claimed.chain].chain.map(each => corpus.certificates[each].toUpperCase()).join())
+            throw new Error(`${entry.id} does not carry the chain it claims ${where}`);
+        if (claimed.thumbprint && upper(byteString(itemsOf(found.get(34))[1])) !==
+                                  upper(sha256(hex(corpus.certificates[claimed.thumbprint]))))
+            throw new Error(`${entry.id} does not carry the thumbprint it claims ${where}`);
+    };
+
+    holds(byteString(bodyBucket), entry.body ?? {}, 'in the body');
+    holds(bodyUnprotected, {}, 'unprotected in the body');
+
+    if (signatures.length !== entry.signatures.length || entry.verdicts.length !== signatures.length)
+        throw new Error(`${entry.id} does not carry one signature for every verdict`);
+
+    signatures.forEach((each, n) => {
+
+        const claimed = entry.signatures[n];
+        const [bucket, unprotected, value] = itemsOf(each);
+
+        holds(byteString(bucket), { algorithm: SIGNERS[claimed.signer].algorithm, ...claimed.protectedHeader },
+              `in signature ${String(n)}`);
+        holds(unprotected, claimed.unprotectedHeader ?? {}, `unprotected in signature ${String(n)}`);
+
+        const toBeSigned = signerStructure(bodyBucket, bucket, byteString(payload));
+        const sound      = SIGNERS[claimed.signer].algorithm === RS256
+                               ? upper(byteString(value)) === upper(signatureOf(claimed.signer, toBeSigned))
+                               : brainpoolP256r1.verify(byteString(value), sha256(toBeSigned),
+                                     brainpoolP256r1.getPublicKey(hex(corpus.privateKeys[claimed.signer].keyD), false),
+                                     { prehash: false, lowS: false });
+
+        if (!sound)
+            throw new Error(`signature ${String(n)} of ${entry.id} does not verify under ${claimed.signer}`);
+
+    });
+
+}
+
+if (signerCases[0].message !== signerCases[1].message)
+    throw new Error('the first two rows do not carry the same message');
+
+for (const entry of SIGNER_CASES.filter(each => each.sameAs !== undefined)) {
+    const [one, other] = [entry.id, entry.sameAs].map(id => signerCases.find(each => each.id === id));
+    if (one.message !== other?.message)
+        throw new Error(`${entry.id} is not the message of ${entry.sameAs}`);
+}
+
+writeFileSync(join(root, 'vectors', 'cose-x509-signers.json'),
+              JSON.stringify({
+                  suite:       'cose-x509-signers',
+                  description: 'COSE_Sign messages whose signatures are verified against the ' +
+                               'certificate chain each of them carries (§36). `verdicts` has one ' +
+                               'entry for each signature, in wire order. Only the chain in the ' +
+                               'signature\'s own headers counts, and every signature is sound ' +
+                               'under its signer\'s key, so a refusal is about the certificates. ' +
+                               'Generated by tools/X509Cases; certificates and keys come ' +
+                               'from cose-x509-corpus.json.',
+                  cases:       signerCases,
+              }, null, 4) + '\n',
+              'utf8');
+
+console.log(`vectors/cose-x509-signers.json: ${signerCases.length} cases`);
+
+for (const entry of signerCases)
+    console.log(`  ${entry.verdicts.join(', ').padEnd(14)}  ` +
+                `${String(entry.message.length / 2).padStart(4)} bytes  ${entry.carries}`);

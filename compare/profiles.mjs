@@ -8,7 +8,7 @@ export const groups = {
     mcbor: ['values', 'coverage-factors', 'values-invalid', 'default-encoding', 'cbor-robustness'],
     json: ['documents', 'json-to-cbor', 'default-readings', 'json-tags', 'json-escapes', 'json-limits'],
     cose: ['cose-limits', 'cose-sign', 'cose-crit', 'cose-mac0', 'cose-encrypt', 'cose-ecdh', 'cose-sign1-messages'],
-    x509: ['cose-x509', 'cose-x509-messages'],
+    x509: ['cose-x509', 'cose-x509-messages', 'cose-x509-signers'],
 };
 
 export function options(args) {
