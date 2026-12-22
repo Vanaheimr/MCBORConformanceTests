@@ -47,14 +47,14 @@ the pathLenConstraint, name constraints, extendedKeyUsage, and critical
 extensions it does not recognise. Styx 0376ca90 adds the same checks
 and was written against the same tests. The eighth family of
 [tools/X509Cases](tools/X509Cases/generate.mjs) asks both about it in
-twelve `survey` rows of [cose-x509-messages](vectors/cose-x509-messages.json).
+twelve rows of [cose-x509-messages](vectors/cose-x509-messages.json).
 Each row issues the corpus's RSA chain again with one extension added or
 changed, and has a control beside it that differs in that one extension.
 Before it writes anything, the generator checks that the corpus's root,
 authority and meter come out byte for byte when issued again with their
 extensions written out.
 
-| Row | Expected | Styx 0376ca90 and COSE.TS 0.17.0 | OpenSSL 3.5 |
+| Row | Expected | All four | OpenSSL 4.1 |
 |---|---|---|---|
 | pathLenConstraint 0 on the authority, over the meter | accept | accept | accept |
 | pathLenConstraint 0 on the authority, over a second authority | reject | reject | reject |
@@ -69,28 +69,28 @@ extensions written out.
 | The same extension, not critical | accept | accept | accept |
 | Unknown critical extension on the authority | reject | reject | reject |
 
-Both implementations refuse for the reason each row is about, with the
-same message. The DER arbiter counts and frames all twelve. Against the
-previous Styx pin, seven rows diverged: Styx accepted everything COSE.TS
-refused. OpenSSL is not part of the suite. It was asked once, as a third
-opinion, with `openssl verify -attime` and no `-purpose`.
+All four implementations refuse for the reason each row is about, with the
+same message but for the spelling of an option. The DER arbiter counts and
+frames all twelve. Against the previous Styx pin, seven rows diverged: Styx
+accepted everything COSE.TS refused. OpenSSL is not part of the suite. It was
+asked separately, as another opinion, with `openssl verify -attime` and no
+`-purpose`.
 
-Open for the maintainer:
+By the maintainer's decision of 2026-12-22 ten rows are `normative`. They follow
+from RFC 5280: the unknown critical extension is a MUST in §4.2, and the path
+length and name constraint rows follow §6.1 directly. Two rows stay `survey`,
+because a verifier may answer them either way:
 
 - **The trust anchor's own constraints.** RFC 5280 does not process the
   trust anchor. The path starts below it, and max_path_length starts at the
   length of the path (§6.1.2). So as RFC 5280 reads, that row verifies.
-  Both implementations include the anchor in the path and apply its
+  The four libraries include the anchor in the path and apply its
   pathLenConstraint and name constraints, and so does OpenSSL. RFC 5937
-  permits that. `expected` currently states RFC 5280's answer.
+  permits that. `expected` states RFC 5280's answer.
 - **An extendedKeyUsage when the caller asks for no purpose.** RFC 5280
   §4.2.1.12 says a certificate with the extension "MUST only be used for one
-  of the purposes indicated". Both implementations refuse unless the caller
+  of the purposes indicated". The four libraries refuse unless the caller
   names a purpose. OpenSSL checks a purpose only when asked for one.
-- **The class of the other ten rows.** Under Styx 0376ca90 and COSE.TS
-  0.17.0 they are acceptance tests that both pass. The unknown critical
-  extension is a MUST in RFC 5280 §4.2, and the path length and name
-  constraint rows follow §6.1 directly.
 
 ## 34. How long a certificate chain may be (added 2026-12-22)
 

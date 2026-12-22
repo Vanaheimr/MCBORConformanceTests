@@ -121,8 +121,8 @@
  *    pathLenConstraint, name constraints, an extendedKeyUsage, and a critical
  *    extension no verifier can recognise, each beside a control that differs
  *    in that one extension. One row asks it of the trust anchor, which RFC
- *    5280 does not process and both implementations do. Twelve rows, all
- *    `survey`. §33 of FINDINGS.md.
+ *    5280 does not process and the implementations do. Twelve rows, ten of
+ *    them `normative`. §33 of FINDINGS.md.
  *
  * 9. A chain as long as a verifier reads by default, and one certificate
  *    longer. All four libraries stop at 16 certificates unless the caller
@@ -2421,9 +2421,10 @@ const AUTHORITIES = [
  * certificates: [position in the chain, or 'anchor', the extension in DER].
  * `absent` lists what a control must carry nowhere on its path.
  *
- * `survey`, all twelve: COSE.TS 0.17.0 and Styx 0376ca90 check the path the
- * same way, so the rows are written as acceptance tests for both, and the
- * class waits for the maintainer.
+ * Ten rows are `normative` by the maintainer's decision of 2026-12-22: they
+ * follow from RFC 5280, and all four libraries pass them. The two with a class
+ * of their own are `survey`, because a verifier may answer them either way:
+ * the constraint of a trust anchor, and a purpose no caller asked for.
  */
 const CONSTRAINTS = [
     {
@@ -2472,6 +2473,7 @@ const CONSTRAINTS = [
     },
     {
         id:          'an-anchor-limited-to-no-further-authority',
+        class:       'survey',
         chain:       () => [constrainedMeter(endEntityExtensions()),
                             constrainedAuthority(authorityExtensions())],
         anchor:      () => constrainedRoot(authorityExtensions(LIMITED_TO(0))),
@@ -2483,10 +2485,10 @@ const CONSTRAINTS = [
                      'does not process the trust anchor: the path starts below it, and ' +
                      'max_path_length begins at the length of the path [Section 6.1.2 (k)], ' +
                      'so as RFC 5280 reads, this chain is valid. RFC 5937 lets a relying ' +
-                     'party enforce the constraints an anchor carries, and both ' +
-                     'implementations do: their path includes the anchor, and its ' +
+                     'party enforce the constraints an anchor carries, and the four ' +
+                     'libraries do: their path includes the anchor, and its ' +
                      'pathLenConstraint and nameConstraints apply. `expected` is RFC 5280\'s ' +
-                     'answer; which answer the suite wants is the maintainer\'s call.',
+                     'answer. Both answers are allowed, so the row records.',
     },
     {
         id:          'a-meter-the-authority-excludes-by-name',
@@ -2535,6 +2537,7 @@ const CONSTRAINTS = [
     },
     {
         id:          'a-meter-for-tls-client-authentication-only',
+        class:       'survey',
         chain:       () => [constrainedMeter(endEntityExtensions(
                                 extension(OID.extendedKeyUsage, false, extendedKeyUsage(OID.clientAuth)))),
                             constrainedAuthority(authorityExtensions())],
@@ -2547,8 +2550,9 @@ const CONSTRAINTS = [
                      'id-kp-clientAuth alone, not critical. "If the extension is present, ' +
                      'then the certificate MUST only be used for one of the purposes ' +
                      'indicated" [RFC 5280, Section 4.2.1.12]. The suite asks for no purpose, ' +
-                     'and both implementations refuse a certificate that restricts its ' +
-                     'purpose unless the caller names one.',
+                     'and the four libraries refuse a certificate that restricts its ' +
+                     'purpose unless the caller names one. OpenSSL accepts it unless asked ' +
+                     'for a purpose, so the row records.',
     },
     {
         id:          'a-meter-for-any-purpose',
@@ -2954,8 +2958,7 @@ const cases = [
 
     ...CONSTRAINTS.map(entry => ({
         id:            entry.id,
-        // Every row is a survey: see CONSTRAINTS above.
-        class:         'survey',
+        class:         entry.class ?? 'normative',
         message:       upper(sign1({
                            payload:    source.payload,
                            chain:      entry.chain(),
@@ -3533,7 +3536,8 @@ writeFileSync(join(root, 'vectors', 'cose-x509-messages.json'),
                                'root (§28, normative), and a certificate on the path that ' +
                                'restricts the path: a pathLenConstraint, name constraints, an ' +
                                'extendedKeyUsage, or a critical extension nobody recognises (§33, ' +
-                               'survey), and a chain at the default limit of 16 certificates ' +
+                               'normative, survey for the constraint of a trust anchor and for ' +
+                               'a purpose no caller asked for), and a chain at the default limit of 16 certificates ' +
                                'or one beyond it (§34, normative), and a key restricted to ' +
                                'RSASSA-PSS under a message that names no algorithm (§35, ' +
                                'normative), and a caller who demands that COSE protect the ' +
