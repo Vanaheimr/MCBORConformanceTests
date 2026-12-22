@@ -5,7 +5,7 @@ Source versions, direct runtime requirements and pinned npm versions. NuGet vers
 | Project | Version | Target | Direct dependencies |
 | --- | --- | --- | --- |
 | MCBORConformanceTests | private | Node.js `>=24.11.0` | `ajv` `^8.20.0` → `8.20.0` |
-| TypeScript runner | private | Node.js `>=24.11.0` | `tsx` `^4.20.3` → `4.23.15` |
+| TypeScript runner | private | Node.js `>=24.11.0` | `tsx` `^4.20.3` → `4.23.16` |
 | [COSE.NET](../libs/COSE.NET) | SDK default | `net11.0` | `BouncyCastle.Cryptography` `2.7.0`<br>`MetrologicalCBOR.NET` |
 | [COSE.PY](../libs/COSE.PY) | 0.1.0 | Python `>=3.10` | `cryptography>=41.0` |
 | [COSE.RS](../libs/COSE.RS) | 0.1.0 | Rust `1.89` | `metrological-cbor` `MetrologicalCBOR.RS (master)`<br>`sha2` `0.11`<br>`hmac` `0.13`<br>`hkdf` `0.13`<br>`aes-gcm` `0.11`<br>`aes-kw` `0.3`<br>`chacha20poly1305` `0.11`<br>`ed25519-dalek` `3`<br>`x25519-dalek` `3`<br>`ed448-goldilocks-plus` `0.18`<br>`fips204` `0.5`<br>`num-bigint` `0.5`<br>`num-traits` `0.2`<br>`subtle` `2`<br>`zeroize` `1` |
