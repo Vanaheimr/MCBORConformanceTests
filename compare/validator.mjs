@@ -232,14 +232,10 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
     }
 
     // 11. cose-x509-messages (COSE_Sign1 x5chain/x5t validation with supplied DER trust anchors)
-    // Its COSE release limits chains to 16 certificates only since 0.18.0. Until
-    // the validator uses that release, a longer chain is recorded, not required.
-    const [major, minor] = versions.cose.split('.').map(Number);
-    const limitsChains = major > 0 || minor >= 18;
     for (const c of vectors['cose-x509-messages']) {
         // The validator has none of these options.
         if ([c.maxCertificates, c.expectedAlgorithm, c.requireProtectedCertificate].some(o => o !== undefined)) continue;
-        const klass = c.certificates > 16 && !limitsChains ? 'survey' : c.class ?? 'normative';
+        const klass = c.class ?? 'normative';
         const anchorHexes = [
             ...(c.trustAnchors ?? []).map(name => corpus.certificates[name]),
             ...(c.anchorCertificates ?? []),

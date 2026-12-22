@@ -116,9 +116,8 @@ limit as the reason for the refusal. OpenSSL 4.1 and COSE.TS 0.17.0, which had
 no limit yet, accept all three chains, so only the length separates the rows.
 Both were asked once and are not part of the suite.
 
-The [validator](docs/validator.md) still uses `@vanaheimr/cose` 0.17.0 and
-accepts 17 certificates. Its harness records that row as `survey` until the
-validator uses 0.18.0 or later.
+The [validator](docs/validator.md) refuses 17 certificates as well since it uses
+`@vanaheimr/cose` 0.20.0. It has no option for another limit.
 
 ## 35. A restricted key and a message without an algorithm (added 2026-12-22)
 
@@ -172,7 +171,8 @@ accept it. §37 records the decision about that.
 
 A chain in the body names no signer: RFC 9360 §2 defines the parameter for
 COSE_Signature and COSE_Sign1. The [validator](docs/validator.md) does not run
-this suite, because `@vanaheimr/cose` 0.17.0 lacks the operation.
+this suite, because it verifies the signatures of a COSE_Sign with supplied keys
+only and does not validate their chains.
 
 ## 37. A certificate that COSE has to protect (added 2026-12-22)
 

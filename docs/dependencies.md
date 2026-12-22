@@ -14,7 +14,7 @@ Source versions, direct runtime requirements and pinned npm versions. NuGet vers
 | [MetrologicalCBOR.PY](../libs/MetrologicalCBOR.PY) | 0.1.0 | Python `>=3.10` | — |
 | [MetrologicalCBOR.RS](../libs/MetrologicalCBOR.RS) | 0.1.0 | Rust `1.75` | — |
 | [MetrologicalCBOR.TS](../libs/MetrologicalCBOR.TS) | 0.15.0 | Node.js `>=24.11.0` | — |
-| [MetrologicalCBORValidator](../libs/MetrologicalCBORValidator) | 1.0.0 | Node.js `>=24.11.0` | `@vanaheimr/cose` `^0.17.0` → `0.17.0`<br>`@vanaheimr/metrological-cbor` `^0.14.0` → `0.14.0`<br>`@vanaheimr/cose` overrides `@vanaheimr/metrological-cbor@^0.13.0` → `0.14.0` |
+| [MetrologicalCBORValidator](../libs/MetrologicalCBORValidator) | 1.0.0 | Node.js `>=24.11.0` | `@vanaheimr/cose` `^0.20.0` → `0.20.0`<br>`@vanaheimr/metrological-cbor` `^0.15.0` → `0.15.0` |
 | [specification](../libs/specification) | Whitepapers | Test input | — |
 
 Regenerate the project table with `npm run docs:dependencies`. Run `npm run docs:resolved` after a full build for the installed versions in `results/dependencies.md`.
