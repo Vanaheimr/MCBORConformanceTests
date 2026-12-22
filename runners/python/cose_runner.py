@@ -883,6 +883,13 @@ def _run_cose_x509(case: dict[str, Any], corpus: Corpus) -> dict[str, Any]:
     return checks
 
 
+def _protection(case: dict[str, Any]) -> dict[str, bool]:
+    """The caller's demand that COSE protect the end-entity certificate, if a case makes it."""
+    if "requireProtectedCertificate" not in case:
+        return {}
+    return {"require_protected_certificate": case["requireProtectedCertificate"]}
+
+
 def _run_cose_x509_validate(case: dict[str, Any], corpus: Corpus) -> dict[str, Any]:
     checks: dict[str, Any] = {}
 
@@ -901,7 +908,10 @@ def _run_cose_x509_validate(case: dict[str, Any], corpus: Corpus) -> dict[str, A
                 raise CoseError(f"Unknown algorithm '{case['expectedAlgorithm']}'")
         return _ok_chain_verification(
             parsed.verify_with_certificate_chain(
-                anchors, options, ChainValidationOptions(at=corpus.validate_at, **limit)
+                anchors,
+                options,
+                ChainValidationOptions(at=corpus.validate_at, **limit),
+                **_protection(case),
             )
         )
 
@@ -941,6 +951,7 @@ def _run_cose_x509_signers(case: dict[str, Any], corpus: Corpus) -> dict[str, An
                 anchors,
                 VerifyOptions(),
                 ChainValidationOptions(at=corpus.validate_at),
+                **_protection(case),
             )
         )
 

@@ -122,6 +122,7 @@ const suites = {
         thumbprintAlgorithm: string, computedBy: name, encoding: string, thumbprintOver: string,
         headers: string, parameters: string, keyType: string, authority: string, constraint: string,
         chainLength: string, maxCertificates: { ...count, maximum: 2147483647 }, expectedAlgorithm: name,
+        requireProtectedCertificate: bool,
         anchorCertificates: list(hex),
         countersignature: object('label signer expected class', {
             label: integer, signer: id, expected: { enum: ['verifies', 'refuses'] }, class: klass,
@@ -129,6 +130,7 @@ const suites = {
     }),
     'cose-x509-signers': vector('class message trustAnchors verdicts carries', {
         message: hex, trustAnchors: list(id), verdicts: list(expected, 1), carries: name, computedBy: name,
+        requireProtectedCertificate: bool,
     }),
 };
 const cross = {

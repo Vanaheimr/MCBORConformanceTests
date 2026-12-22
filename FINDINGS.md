@@ -142,8 +142,8 @@ the C# runner against the older library and is not part of the suite.
 ## 36. Certificate chains of several signers (added 2026-12-22)
 
 In a COSE_Sign every signature can carry an `x5chain` of its own. All four
-libraries now verify one signature against its own chain. The eleven rows of
-[cose-x509-signers](vectors/cose-x509-signers.json) give each signature a
+libraries now verify one signature against its own chain. The first eleven rows
+of [cose-x509-signers](vectors/cose-x509-signers.json) give each signature a
 verdict of its own. Ten are `normative`, and all four implementations pass
 them. The eleventh is a `survey` row.
 
@@ -167,17 +167,46 @@ file. So a refusal is about the certificates. The rows were tried once against
 ten faulty copies of COSE.TS, nine of them faulty for COSE_Sign and one for
 §35. Each fault failed at least the row written for it.
 
-Open for the maintainer: **a chain that nothing protects.** RFC 9360 §2 says
-that the end-entity certificate "MUST be integrity protected by COSE", by the
-protected header, a protected thumbprint or the external data. In the `survey`
-row nothing does, and all four libraries accept it. Whoever carries such a
-message can exchange the certificate for another one over the same key. The RFC
-does not say that a verifier has to refuse. A caller who put the certificate
-into the external data would need a way to say so.
+In the `survey` row nothing protects the certificate, and all four libraries
+accept it. §37 records the decision about that.
 
 A chain in the body names no signer: RFC 9360 §2 defines the parameter for
 COSE_Signature and COSE_Sign1. The [validator](docs/validator.md) does not run
 this suite, because `@vanaheimr/cose` 0.17.0 lacks the operation.
+
+## 37. A certificate that COSE has to protect (added 2026-12-22)
+
+RFC 9360 §2 says that the end-entity certificate "MUST be integrity protected
+by COSE", by the protected header, a protected thumbprint or the external data.
+If nothing protects it, whoever carries the message can exchange it for another
+certificate over the same key. The RFC does not say that a verifier has to
+refuse, and a library cannot see whether the external data covers the
+certificate.
+
+By the maintainer's decision the default stays as it was, and a caller can
+demand the protection. COSE.TS a198b0c, COSE.NET a2f36c9, COSE.PY 1c6f883 and
+COSE.RS a14cb1f add the option. Nine `normative` rows set it with
+`requireProtectedCertificate`: four in
+[cose-x509-messages](vectors/cose-x509-messages.json) for COSE_Sign1 and five in
+[cose-x509-signers](vectors/cose-x509-signers.json) for COSE_Sign. All four
+libraries pass them.
+
+| `x5chain` | `x5t` | COSE_Sign1 | COSE_Sign |
+|---|---|---|---|
+| protected | absent | accept | accept |
+| unprotected | protected | accept | accept |
+| unprotected | absent | reject | reject |
+| unprotected | unprotected | reject | reject |
+| unprotected, and protected in the body | protected in the body only | — | reject |
+
+Two of the COSE_Sign rows carry the messages of §36 byte for byte, so the option
+is the only difference. With the option on, a message that protects its
+certificate by the external data is refused as well.
+
+The rows were tried once against six faulty copies of COSE.TS. Five failed at
+least the row written for them. The sixth, which always makes the demand, fails
+no `normative` row: the default shows only in the `survey` row of §36, which
+such a library would refuse.
 
 ## Historical investigations
 

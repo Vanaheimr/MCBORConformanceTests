@@ -1643,7 +1643,8 @@ static void RunCoseX509Validate(JsonObject TestCase, JsonObject Checks, JsonObje
                              TestCase["maxCertificates"]?.GetValue<Int32>(),
                              TestCase["expectedAlgorithm"] is JsonNode expected
                                  ? COSEAlgorithm.Parse(expected.GetValue<String>())
-                                 : null);
+                                 : null,
+                             TestCase["requireProtectedCertificate"]?.GetValue<Boolean>() ?? false);
 
     });
 
@@ -1688,7 +1689,8 @@ static void RunCoseX509Signers(JsonObject TestCase, JsonObject Checks, JsonObjec
                                                      anchors,
                                                      out var signer,
                                                      out var errorResponse,
-                                                     At: ValidateAt(Corpus))
+                                                     At: ValidateAt(Corpus),
+                                                     RequireProtectedCertificate: TestCase["requireProtectedCertificate"]?.GetValue<Boolean>() ?? false)
 
                        ? new JsonObject { ["status"] = "ok", ["verified"] = true,
                                           ["text"] = signer.SubjectDN.ToString() }
@@ -1730,7 +1732,8 @@ static JsonObject VerifyCountersignatureOf(Byte[] Message, Int32 Label, Asymmetr
 
 
 static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, DateTimeOffset At,
-                                Int32? MaxCertificates = null, COSEAlgorithm? ExpectedAlgorithm = null)
+                                Int32? MaxCertificates = null, COSEAlgorithm? ExpectedAlgorithm = null,
+                                Boolean RequireProtectedCertificate = false)
 {
 
     if (!COSESign1.TryParse(Message, out var parsed, out var parseError))
@@ -1743,7 +1746,8 @@ static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, 
                                              null,
                                              ExpectedAlgorithm,
                                              At,
-                                             MaxCertificates: MaxCertificates ?? COSECertificateChain.DefaultMaxCertificates)
+                                             MaxCertificates: MaxCertificates ?? COSECertificateChain.DefaultMaxCertificates,
+                                             RequireProtectedCertificate: RequireProtectedCertificate)
 
                ? new JsonObject { ["status"] = "ok", ["verified"] = true,
                                   ["text"] = signer.SubjectDN.ToString() }

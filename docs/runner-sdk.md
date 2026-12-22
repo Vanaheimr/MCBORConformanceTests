@@ -66,7 +66,8 @@ Implementations may start with readings only (`mcbor` + `json`) and add cryptogr
 - **Phase-2 cross-feeds**: `json-to-cbor`, `parse-texts`, `cose-verify`, `cose-mac0-verify`, `cose-decrypt`, `cose-x509-validate`
 
 For `cose-x509-messages`, pass `maxCertificates` and `expectedAlgorithm` to the
-verifier where a case has them. For `cose-x509-signers`, return one check
+verifier where a case has them, and `requireProtectedCertificate` there and in
+`cose-x509-signers`. For `cose-x509-signers`, return one check
 `validate:<n>` for each signature, counted from 0 in wire order.
 
 For `json-limits`, decode `cborHex` first and pass `maxOutputLength` to

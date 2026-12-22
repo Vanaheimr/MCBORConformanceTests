@@ -237,8 +237,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
     const [major, minor] = versions.cose.split('.').map(Number);
     const limitsChains = major > 0 || minor >= 18;
     for (const c of vectors['cose-x509-messages']) {
-        // The validator has neither option.
-        if (c.maxCertificates !== undefined || c.expectedAlgorithm !== undefined) continue;
+        // The validator has none of these options.
+        if ([c.maxCertificates, c.expectedAlgorithm, c.requireProtectedCertificate].some(o => o !== undefined)) continue;
         const klass = c.certificates > 16 && !limitsChains ? 'survey' : c.class ?? 'normative';
         const anchorHexes = [
             ...(c.trustAnchors ?? []).map(name => corpus.certificates[name]),

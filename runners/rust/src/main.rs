@@ -1677,6 +1677,7 @@ fn run_cose_x509_validate(
                         .and_then(|n| usize::try_from(n).ok())
                         .ok_or_else(|| CoseError::new("maxCertificates must be a count"))?;
             }
+            options.require_protected_certificate = protection_demanded(case)?;
             let mut verify_options = VerifyOptions::default();
             if case.contains_key("expectedAlgorithm") {
                 let name = req_str(case, "expectedAlgorithm")?;
@@ -1723,6 +1724,16 @@ fn run_cose_x509_validate(
     }
 }
 
+/// Whether the caller demands that COSE protect the end-entity certificate.
+fn protection_demanded(case: &Map<String, Value>) -> Result<bool, CoseError> {
+    match case.get("requireProtectedCertificate") {
+        None => Ok(false),
+        Some(demand) => demand
+            .as_bool()
+            .ok_or_else(|| CoseError::new("requireProtectedCertificate must be a boolean")),
+    }
+}
+
 /// Verify every signature of a COSE_Sign message against the chain it carries.
 fn run_cose_x509_signers(
     case: &Map<String, Value>,
@@ -1762,6 +1773,7 @@ fn run_cose_x509_signers(
                     &VerifyOptions::default(),
                     &ChainValidationOptions {
                         at: Some(corpus.validate_at),
+                        require_protected_certificate: protection_demanded(case)?,
                         ..Default::default()
                     },
                 );

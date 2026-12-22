@@ -108,6 +108,9 @@ interface VectorCase extends ReadingCase {
     // cose-x509-messages: the algorithm the caller names, for a message that names none
     expectedAlgorithm?: string;
 
+    // cose-x509-messages, cose-x509-signers: whether COSE has to protect the end-entity certificate
+    requireProtectedCertificate?: boolean;
+
     // cose-x509-signers: one verdict for each signature, in wire order
     verdicts?:         string[];
 
@@ -539,7 +542,12 @@ function runCoseX509Signers(testCase: VectorCase, checks: Record<string, Check>)
             if (message.signatures.length !== count)
                 throw new Error(`The message carries ${String(message.signatures.length)} signatures, not ${String(count)}!`);
 
-            const result  = message.verifyWithCertificateChain(message.signatures[index]!, anchors, { at });
+            const result  = message.verifyWithCertificateChain(message.signatures[index]!, anchors, {
+                                at,
+                                ...(testCase.requireProtectedCertificate !== undefined
+                                        ? { requireProtectedCertificate: testCase.requireProtectedCertificate }
+                                        : {}),
+                            });
 
             return result.verified
                        ? { status: 'ok', verified: true, text: result.signer.subject.toString() }
@@ -569,6 +577,9 @@ function runCoseX509Validate(testCase: VectorCase, checks: Record<string, Check>
                                         : {}),
                                 ...(testCase.expectedAlgorithm !== undefined
                                         ? { expectedAlgorithm: expectedAlgorithmOf(testCase.expectedAlgorithm) }
+                                        : {}),
+                                ...(testCase.requireProtectedCertificate !== undefined
+                                        ? { requireProtectedCertificate: testCase.requireProtectedCertificate }
                                         : {}),
                             });
 
