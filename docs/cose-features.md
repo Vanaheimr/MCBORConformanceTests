@@ -25,7 +25,7 @@ See `results/verdicts.json` for the individual checks and `results/manifest.json
 | External AAD | Pass · 9 | Pass · 9 | Pass · 9 | Pass · 9 | [encrypt](../vectors/cose-encrypt.json), [mac0](../vectors/cose-mac0.json), [sign](../vectors/cose-sign.json) |
 | Critical headers | Pass · 7 | Pass · 7 | Pass · 7 | Pass · 7 | [crit](../vectors/cose-crit.json) |
 | X.509 chain validation | Pass · 80 | Pass · 80 | Pass · 80 | Pass · 80 | [x509](../vectors/cose-x509.json) |
-| X.509 message validation | Pass · 37 | Pass · 37 | Pass · 37 | Pass · 37 | [x509-messages](../vectors/cose-x509-messages.json) |
+| X.509 message validation | Pass · 40 | Pass · 40 | Pass · 40 | Pass · 40 | [x509-messages](../vectors/cose-x509-messages.json) |
 
 ## Multi-key verification
 

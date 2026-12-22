@@ -504,7 +504,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
             };
             const carries  = testCase.thumbprintAlgorithm !== undefined
                                  ? `x5t ${testCase.thumbprintAlgorithm}`
-                                 : testCase.headers ??
+                                 : testCase.headers ?? testCase.parameters ?? testCase.keyType ??
+                                   testCase.authority ?? testCase.constraint ?? testCase.chainLength ??
                                    testCase.encoding +
                                    (testCase.thumbprintOver !== undefined
                                         ? `, x5t over ${testCase.thumbprintOver}`

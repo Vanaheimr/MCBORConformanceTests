@@ -121,6 +121,7 @@ const suites = {
         message: hex, trustAnchors: list(id), expected, certificates: count, der: bool,
         thumbprintAlgorithm: string, computedBy: name, encoding: string, thumbprintOver: string,
         headers: string, parameters: string, keyType: string, authority: string, constraint: string,
+        chainLength: string, maxCertificates: { ...count, maximum: 2147483647 },
         anchorCertificates: list(hex),
         countersignature: object('label signer expected class', {
             label: integer, signer: id, expected: { enum: ['verifies', 'refuses'] }, class: klass,

@@ -102,6 +102,9 @@ interface VectorCase extends ReadingCase {
     // cose-x509-messages: trust anchors the corpus does not hold, as DER in hex
     anchorCertificates?: string[];
 
+    // cose-x509-messages: the longest chain to accept, instead of the library's default
+    maxCertificates?:  number;
+
     // cose-x509-messages: a countersignature to verify under a corpus certificate
     countersignature?: { label: number; signer: string; expected: string; class: string };
 }
@@ -514,7 +517,12 @@ function runCoseX509Validate(testCase: VectorCase, checks: Record<string, Check>
                          ...(testCase.anchorCertificates ?? []).map(each => X509Certificate.parse(hexToBytes(each)))];
 
         const result  = CoseSign1.parse(hexToBytes(testCase.message!))
-                            .verifyWithCertificateChain(anchors, { at });
+                            .verifyWithCertificateChain(anchors, {
+                                at,
+                                ...(testCase.maxCertificates !== undefined
+                                        ? { maxCertificates: testCase.maxCertificates }
+                                        : {}),
+                            });
 
         return result.verified
                    ? { status: 'ok', verified: true, text: result.signer.subject.toString() }

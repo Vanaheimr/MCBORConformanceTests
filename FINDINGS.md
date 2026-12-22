@@ -92,6 +92,34 @@ Open for the maintainer:
   extension is a MUST in RFC 5280 §4.2, and the path length and name
   constraint rows follow §6.1 directly.
 
+## 34. How long a certificate chain may be (added 2026-12-22)
+
+All four COSE libraries accept at most 16 certificates in an `x5chain`
+unless the caller sets another limit. A longer chain is refused before any
+certificate is parsed. Without the limit, a short message can make a
+verifier check thousands of signatures.
+
+RFC 5280 sets no such limit. The three rows are `normative` because the four
+libraries document the same default and the same option, like the parser
+budgets in [cose-limits](vectors/cose-limits.json). They are the ninth
+family of [tools/X509Cases](tools/X509Cases/generate.mjs), in
+[cose-x509-messages](vectors/cose-x509-messages.json).
+
+| Certificates in the message | Limit | Expected | All four |
+|---|---|---|---|
+| 16 | default | accept | accept |
+| 17 | default | reject | reject |
+| 17, the same message | `maxCertificates` 17 | accept | accept |
+
+The trust anchor is not in the message and does not count. All four name the
+limit as the reason for the refusal. OpenSSL 4.1 and COSE.TS 0.17.0, which had
+no limit yet, accept all three chains, so only the length separates the rows.
+Both were asked once and are not part of the suite.
+
+The [validator](docs/validator.md) still uses `@vanaheimr/cose` 0.17.0 and
+accepts 17 certificates. Its harness records that row as `survey` until the
+validator uses 0.18.0 or later.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

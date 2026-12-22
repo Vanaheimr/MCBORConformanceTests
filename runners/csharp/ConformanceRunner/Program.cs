@@ -1634,7 +1634,8 @@ static void RunCoseX509Validate(JsonObject TestCase, JsonObject Checks, JsonObje
 
         return ValidateChain(Convert.FromHexString(TestCase["message"]!.GetValue<String>()),
                              anchors,
-                             ValidateAt(Corpus));
+                             ValidateAt(Corpus),
+                             TestCase["maxCertificates"]?.GetValue<Int32>());
 
     });
 
@@ -1676,7 +1677,7 @@ static JsonObject VerifyCountersignatureOf(Byte[] Message, Int32 Label, Asymmetr
 }
 
 
-static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, DateTimeOffset At)
+static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, DateTimeOffset At, Int32? MaxCertificates = null)
 {
 
     if (!COSESign1.TryParse(Message, out var parsed, out var parseError))
@@ -1688,7 +1689,8 @@ static JsonObject ValidateChain(Byte[] Message, X509Certificate[] TrustAnchors, 
                                              null,
                                              null,
                                              null,
-                                             At)
+                                             At,
+                                             MaxCertificates: MaxCertificates ?? COSECertificateChain.DefaultMaxCertificates)
 
                ? new JsonObject { ["status"] = "ok", ["verified"] = true,
                                   ["text"] = signer.SubjectDN.ToString() }

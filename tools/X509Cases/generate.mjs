@@ -124,6 +124,12 @@
  *    5280 does not process and both implementations do. Twelve rows, all
  *    `survey`. §33 of FINDINGS.md.
  *
+ * 9. A chain as long as a verifier reads by default, and one certificate
+ *    longer. All four libraries stop at 16 certificates unless the caller
+ *    says otherwise. The third row carries the message of the second one and
+ *    `maxCertificates`, the limit the runner is to pass, so that nothing but
+ *    the limit can tell the two apart. §34 of FINDINGS.md.
+ *
  * The certificates and the signing key are not written here: the chain, the
  * anchor and the end-entity key come from vectors/cose-x509-corpus.json, which
  * tools/CertificateCorpus owns, so that a certificate has one owner rather
@@ -2578,6 +2584,73 @@ const CONSTRAINTS = [
 ];
 
 
+/**
+ * The ninth family: how many certificates a chain may hold. The meter is
+ * issued by the last of a line of numbered authorities, each issued by the one
+ * before it and the first by `rsaManufacturerCA`, which stays the corpus's.
+ * Like `subAuthority` they all hold its key: a link is a name and a signature.
+ * The trust anchor, `rsaRoot`, does not travel and does not count.
+ *
+ * `normative`, like the rows of cose-limits: RFC 5280 sets no such limit, but
+ * the four libraries document the same default and the same option.
+ */
+const LINE_NAME = number => commonNameOf(number === 0 ? 'RSA Meter Manufacturer CA'
+                                                      : `RSA Meter Sub CA ${String(number)}`);
+
+const lineAuthorities = [];
+
+function lineAuthority(number) {
+    return lineAuthorities[number] ??= reissue('rsaManufacturerCA', {
+        signatureAlgorithm: SHA256_WITH_RSA,
+        sign:               signed => pkcs1Sign(signed, issuerKey),
+        serial:             tlv(0x02, Uint8Array.from([0x05, number])),
+        issuer:             LINE_NAME(number - 1),
+        subject:            LINE_NAME(number),
+        extensions:         authorityExtensions(),
+    });
+}
+
+/** A chain of `count` certificates: the meter, `count - 2` numbered authorities, `rsaManufacturerCA`. */
+const chainOf = count => [
+    constrainedMeter(endEntityExtensions(), LINE_NAME(count - 2)),
+    ...Array.from({ length: count - 2 }, (_, at) => lineAuthority(count - 2 - at)),
+    rsaAuthority,
+];
+
+const LENGTHS = [
+    {
+        id:          'a-chain-of-sixteen-certificates',
+        length:      16,
+        expected:    'accept',
+        limit:       '16 certificates, no limit given',
+        description: 'The longest chain the libraries read by default. The path has ' +
+                     'seventeen certificates with the trust anchor, which does not travel, ' +
+                     'so a verifier that counted the anchor would refuse this row.',
+    },
+    {
+        id:          'a-chain-of-seventeen-certificates',
+        length:      17,
+        expected:    'reject',
+        reason:      'the chain holds one certificate more than the default limit of 16',
+        limit:       '17 certificates, no limit given',
+        description: 'One more authority of the same kind. Every link is sound, which the ' +
+                     'row below shows with the same message, so the length is the only thing ' +
+                     'to refuse. Without a limit, a short message can make a verifier check ' +
+                     'thousands of signatures.',
+    },
+    {
+        id:          'a-chain-of-seventeen-certificates-with-a-limit-of-seventeen',
+        length:      17,
+        maximum:     17,
+        expected:    'accept',
+        limit:       '17 certificates, limit 17',
+        description: 'The message of the row above, byte for byte, with `maxCertificates` ' +
+                     'raised to 17. It says that the limit is the caller\'s to set, and that ' +
+                     'the row above is refused for its length and not for its path.',
+    },
+];
+
+
 const cases = [
 
     ...LABELS.map(entry => ({
@@ -2773,6 +2846,26 @@ const cases = [
         certificates:  entry.chain().length,
         der:           true,
         constraint:    entry.constraint,
+        computedBy:    'tools/X509Cases',
+        description:   entry.description,
+    })),
+
+    ...LENGTHS.map(entry => ({
+        id:            entry.id,
+        class:         'normative',
+        message:       upper(sign1({
+                           payload:    source.payload,
+                           chain:      chainOf(entry.length),
+                           signingKey: rsaKey,
+                           algorithm:  RS256,
+                       })),
+        trustAnchors:  ['rsaRoot'],
+        ...(entry.maximum !== undefined ? { maxCertificates: entry.maximum } : {}),
+        expected:      entry.expected,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+        certificates:  entry.length,
+        der:           true,
+        chainLength:   entry.limit,
         computedBy:    'tools/X509Cases',
         description:   entry.description,
     })),
@@ -3038,6 +3131,46 @@ for (const entry of cases) {
 
     }
 
+    // The ninth family: as many certificates as the row says, no two alike,
+    // each naming the next one as its issuer, and the last one the corpus's.
+    const measured = LENGTHS.find(candidate => candidate.id === entry.id);
+
+    if (measured !== undefined) {
+
+        if (chain === null || chain.length !== measured.length ||
+            new Set(chain.map(upper)).size !== measured.length)
+            throw new Error(`${entry.id} does not carry ${String(measured.length)} different certificates`);
+
+        if (upper(chain.at(-1)) !== upper(rsaAuthority))
+            throw new Error(`${entry.id} does not end in the corpus's authority`);
+
+        // The name of the issuer stands once in a certificate, and once more in
+        // the certificate it is the subject of.
+        chain.slice(0, -1).forEach((certificate, at) => {
+            const name = upper(LINE_NAME(measured.length - 2 - at));
+            if (upper(certificate).split(name).length !== 2 || !upper(chain[at + 1]).includes(name))
+                throw new Error(`${entry.id} breaks between certificates ${String(at)} and ${String(at + 1)}`);
+        });
+
+        if (!upper(chain[0]).includes(upper(hex(rsaKey.n))))
+            throw new Error(`${entry.id} does not certify the key its message is signed with`);
+
+        // The same message twice, or the pair would compare two chains.
+        if (cases.some(other => other.chainLength !== undefined &&
+                                other.certificates === entry.certificates &&
+                                other.message !== entry.message))
+            throw new Error(`${entry.id} is not the message of the other row of its length`);
+
+        if (entry.maxCertificates !== measured.maximum)
+            throw new Error(`${entry.id} does not state the limit its case is about`);
+
+        if (thumbprint !== null || criticalIn(message) !== null)
+            throw new Error(`${entry.id} carries a thumbprint or a crit, which this family does not`);
+
+        continue;
+
+    }
+
     if (chain === null || chain.length !== 2)
         throw new Error(`${entry.id} does not carry a chain of two certificates`);
 
@@ -3189,8 +3322,11 @@ writeFileSync(join(root, 'vectors', 'cose-x509-messages.json'),
                                'root (§28, normative), and a certificate on the path that ' +
                                'restricts the path: a pathLenConstraint, name constraints, an ' +
                                'extendedKeyUsage, or a critical extension nobody recognises (§33, ' +
-                               'survey). A row may carry `anchorCertificates`, ' +
-                               'trust anchors that are not in the corpus, as DER in hex. ' +
+                               'survey), and a chain at the default limit of 16 certificates ' +
+                               'or one beyond it (§34, normative). A row may carry ' +
+                               '`anchorCertificates`, trust anchors that are not in the ' +
+                               'corpus, as DER in hex, and `maxCertificates`, the limit to ' +
+                               'verify it with instead of the default. ' +
                                'Generated by tools/X509Cases from the noble primitives and the ' +
                                'RSA written out in it; the chain, the signing key and the ' +
                                'issuing key come from cose-x509-corpus.json, and three ' +
@@ -3212,7 +3348,7 @@ for (const entry of cases)
                 `${entry.thumbprintAlgorithm !== undefined
                        ? `x5t ${entry.thumbprintAlgorithm}`
                        : entry.encoding ?? entry.headers ?? entry.parameters ?? entry.keyType ??
-                         entry.authority ?? entry.constraint}` +
+                         entry.authority ?? entry.constraint ?? entry.chainLength}` +
                 `${entry.thumbprintOver !== undefined
                        ? `, x5t over ${entry.thumbprintOver}`
                        : ''}`);

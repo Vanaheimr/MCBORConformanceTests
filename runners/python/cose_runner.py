@@ -891,9 +891,10 @@ def _run_cose_x509_validate(case: dict[str, Any], corpus: Corpus) -> dict[str, A
         for hex_str in case.get("anchorCertificates") or []:
             anchors.append(X509Certificate.parse(_hex(hex_str)))
         parsed = CoseSign1.parse_bytes(_hex(_req_str(case, "message")))
+        limit = {"max_certificates": case["maxCertificates"]} if "maxCertificates" in case else {}
         return _ok_chain_verification(
             parsed.verify_with_certificate_chain(
-                anchors, VerifyOptions(), ChainValidationOptions(at=corpus.validate_at)
+                anchors, VerifyOptions(), ChainValidationOptions(at=corpus.validate_at, **limit)
             )
         )
 

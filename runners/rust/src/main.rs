@@ -1666,14 +1666,19 @@ fn run_cose_x509_validate(
                 }
             }
             let parsed = CoseSign1::parse_bytes(&hex_bytes(req_str(case, "message")?)?)?;
-            let v = parsed.verify_with_certificate_chain(
-                &anchors,
-                &VerifyOptions::default(),
-                &ChainValidationOptions {
-                    at: Some(corpus.validate_at),
-                    ..Default::default()
-                },
-            );
+            let mut options = ChainValidationOptions {
+                at: Some(corpus.validate_at),
+                ..Default::default()
+            };
+            if let Some(maximum) = case.get("maxCertificates") {
+                options.max_certificates =
+                    maximum
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or_else(|| CoseError::new("maxCertificates must be a count"))?;
+            }
+            let v =
+                parsed.verify_with_certificate_chain(&anchors, &VerifyOptions::default(), &options);
             Ok(ok_chain_verification(&v))
         }),
     );
