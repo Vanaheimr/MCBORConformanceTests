@@ -326,9 +326,7 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         record('cose-x509-signers', c.id, ok, detail, klass);
         if (!accepted) continue;
 
-        // Without a trust anchor every chain stays unchecked. A crit that names x5chain
-        // makes the validator report the signature as invalid instead, because it then
-        // verifies with the bare key. That is never trust, so the outcome is recorded only.
+        // Without a trust anchor every chain stays unchecked, also where a crit names it.
         const noAnchor = handleRequest({ ...baseRequest, mode: 'decode', text: c.message });
         checkReportSchema('cose-x509-signers', `${c.id}:no-anchor`, 'decode', noAnchor);
         const unchecked = !('error' in noAnchor) && noAnchor.verdict.kind === 'warn' &&
@@ -336,8 +334,7 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
             noAnchor.signatures.every(s => s.trust === 'unchecked' && !isVerified(s) && !isFailed(s));
         record('cose-x509-signers', `${c.id}:no-anchor`, unchecked,
             'error' in noAnchor ? `error: ${noAnchor.error}`
-                                : `${noAnchor.verdict.kind}: ${noAnchor.verdict.message.en}`,
-            c.id === 'a-chain-the-signer-made-critical' ? 'survey' : klass);
+                                : `${noAnchor.verdict.kind}: ${noAnchor.verdict.message.en}`, klass);
     }
 
     // 13. Worked nested signed metrological record (nested COSE_Sign1 + RFC 9338 v2 countersignature + 2 readings)
