@@ -18,22 +18,22 @@ verify each other's messages and X.509 certificate chains.
 
 ## Results at a glance
 
-The December 22, 2026 local reference run used the pinned C#, TypeScript,
-Python and Rust implementations on Windows with Node.js 24.11.0. The
+The December 23, 2026 local reference run used the pinned C#, TypeScript,
+Python and Rust implementations on Windows with Node.js 26.12.1. The
 [December 16 CI run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49862479405)
 provides an earlier baseline. The badges track subsequent CI runs.
 
 | Measure | Result |
 |---|---:|
-| Normative checks passed | 5,755 / 5,755 |
+| Normative checks passed | 5,967 / 5,967 |
 | Shared observations that differed | 0 |
 | Active specification sections with evidence | 20 / 20 |
-| Selected COSE and X.509 topics including parser limits | 9 / 9 |
+| Selected COSE and X.509 topics including parser limits | 10 / 10 |
 | JSON output limit checks included above | 72 / 72 |
-| Validator checks (separate run) | 314 / 314 |
+| Validator checks (separate run) | 350 / 350 |
 | Curated mutations killed | 28 / 28 (100%) |
 | Differential checks in the local run | 2,527 |
-| [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49126428729) per platform | 39,007 |
+| [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/51322047144) per platform | 39,007 |
 
 See [current decisions](FINDINGS.md#current-decisions) for the four resolved
 coverage-factor differences. Use the [interoperability guide](docs/interop.md)
