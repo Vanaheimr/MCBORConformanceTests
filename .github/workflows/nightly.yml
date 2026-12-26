@@ -48,9 +48,13 @@ jobs:
       - name: Install prerequisites (Debian container)
         if: runner.os == 'Linux'
         run: |
-          apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc git libc6-dev libicu76 libssl3t64 libstdc++6 tzdata python3 python3-cryptography
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc git libc6-dev libicu76 libssl3t64 libstdc++6 tzdata python3 python3-venv
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          # COSE.PY needs a newer cryptography than Debian 13 packages, so it
+          # comes from PyPI. Debian allows pip only inside a virtual environment.
+          python3 -m venv /opt/python
+          echo "/opt/python/bin" >> "$GITHUB_PATH"
 
       - uses: actions/checkout@v7
         with:
@@ -112,7 +116,6 @@ jobs:
         run: npm test
 
       - name: Install Python COSE dependencies
-        if: runner.os == 'Windows'
         run: python -m pip install -e libs/COSE.PY
 
       - name: Test the Python COSE implementation
