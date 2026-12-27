@@ -414,7 +414,9 @@ def _run_cose_sign(case: dict[str, Any]) -> dict[str, Any]:
 
     detach = case.get("detached") is True
     tagged = case.get("tagged") is not False
-    options = Sign1Options(external_aad=external_aad, detach_payload=detach, tagged=tagged)
+    options = Sign1Options(
+        external_aad=external_aad, detach_payload=detach, tagged=tagged, deterministic=True
+    )
     checks["thumbprint"] = _capture(None, lambda: _ok_hex(key.thumbprint(DigestAlgorithm.SHA256)))
 
     shape = case.get("shape", "")
@@ -606,7 +608,7 @@ def _run_cose_crit(case: dict[str, Any]) -> dict[str, Any]:
         else:
             protected = protected.with_param(HeaderLabel.CRITICAL, crit)
             unprotected = None
-        msg = CoseSign1.sign_with_headers(payload, key, protected, unprotected)
+        msg = CoseSign1.sign_with_headers(payload, key, protected, unprotected, Sign1Options(deterministic=True))
         wire = msg.to_bytes()
         built.append(msg)
         return _ok_hex(wire)
@@ -861,7 +863,9 @@ def _run_cose_x509(case: dict[str, Any], corpus: Corpus) -> dict[str, Any]:
             params.append((HeaderLabel.X5_T, CoseCertificateHash.from_certificate(cert, tp_alg).to_cbor()))
 
         protected = CoseHeaders(params)
-        message = CoseSign1.sign_with_headers(payload, key, protected)
+        message = CoseSign1.sign_with_headers(
+            payload, key, protected, options=Sign1Options(deterministic=True)
+        )
         wire = message.to_bytes()
         checks["message"] = _ok_hex(wire)
         checks["thumbprint"] = _capture(
