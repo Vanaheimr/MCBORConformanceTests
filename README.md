@@ -230,7 +230,9 @@ the implementations again.
 
 ### Regression policy
 
-The [divergence baseline](compare/expected-divergences.json) starts empty.
+The [divergence baseline](compare/expected-divergences.json) lists the
+divergences that are known, today the seven EdDSA rows of
+[§38](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
 Each exception needs the full recorded observation, a reason and a reference.
 New or changed observations fail the run. A resolved exception triggers a
 review warning on a full run. An exception never cancels a normative failure.

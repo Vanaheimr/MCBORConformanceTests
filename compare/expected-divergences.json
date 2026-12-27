@@ -1,1 +1,86 @@
-[]
+[
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed25519-a-small-order-component-in-r",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "NOT verified: The signature is not valid for this payload and this key!",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed25519-a-small-order-component-in-the-key",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "NOT verified: The signature is not valid for this payload and this key!",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed25519-r-is-the-neutral-element",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "verified",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "Both equations of RFC 8032 hold. Rust also refuses an R of small order.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed448-a-small-order-component-in-r",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "NOT verified: The signature is not valid for this payload and this key!",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed448-a-small-order-component-in-the-key",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "NOT verified: The signature is not valid for this payload and this key!",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed448-a-small-order-component-in-the-key-cancelled",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "verified",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "Both equations of RFC 8032 hold. Rust also refuses an Ed448 key with a component of small order.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-sign1-messages:ed448-r-is-the-neutral-element",
+            "check": "verify",
+            "csharp": "verified",
+            "typescript": "verified",
+            "python": "verified",
+            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+        },
+        "reason": "Both equations of RFC 8032 hold. Rust also refuses an R of small order.",
+        "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    }
+]

@@ -7,7 +7,7 @@
 The [December 13 baseline](https://github.com/Vanaheimr/MCBORConformanceTests/commit/cc39be01e90c3c4587ffa3d39f4a81f5fbd06a98)
 passed 3,032 normative checks. All three readers agreed on the shared mCBOR
 and JSON checks. The [exception list](compare/expected-divergences.json)
-is empty. No specification decision is pending for the four former
+was empty then and now holds the seven EdDSA rows of [§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27). No specification decision is pending for the four former
 coverage-factor differences.
 
 | Input | Typed CBOR round trip | Canonical text and JSON strings |
@@ -209,6 +209,51 @@ The rows were tried once against six faulty copies of COSE.TS. Five failed at
 least the row written for them. The sixth, which always makes the demand, fails
 no `normative` row: the default shows only in the `survey` row of §36, which
 such a library would refuse.
+
+## 38. One EdDSA signature, two verdicts (added 2026-12-27)
+
+RFC 8032 §5.1.7 and §5.2.7 verify with the equation `[h][S]B = [h]R + [h][k]A`,
+where h is the cofactor, 8 on Ed25519 and 4 on Ed448. They call the same equation
+without h sufficient, but not required. The two differ when R or the public key
+A holds a component of small order. No signer makes such a value, but the owner
+of a key can.
+
+Fifteen `survey` rows in
+[cose-sign1-messages](vectors/cose-sign1-messages.json) ask all four libraries.
+[tools/EddsaCases](tools/EddsaCases/generate.mjs) generates them without using
+any of the libraries. The libraries disagree on seven rows:
+
+| Row | C# | TypeScript | Python | Rust |
+|---|---|---|---|---|
+| Ed25519, small-order component in R | verifies | verifies | refuses | refuses |
+| Ed25519, small-order component in the key | verifies | verifies | refuses | refuses |
+| Ed25519, R is the neutral element | verifies | verifies | verifies | refuses |
+| Ed448, small-order component in R | verifies | verifies | refuses | refuses |
+| Ed448, small-order component in the key | verifies | verifies | refuses | refuses |
+| Ed448, the same key, component cancelled | verifies | verifies | verifies | refuses |
+| Ed448, R is the neutral element | verifies | verifies | verifies | refuses |
+
+C# and TypeScript verify with the cofactor, Python and Rust without. In the
+third, sixth and seventh row both equations hold. Rust refuses them because of
+an R of small order, or on Ed448 a key with a small-order component. RFC 8032
+does not ask for either check.
+
+All four agree on the other eight rows. They verify the ordinary Ed448 signature
+and the Ed25519 key whose component cancels. They refuse a key that is the
+neutral element, one written with y = p + 1 or with the sign bit set, and an S
+that is not smaller than the group order.
+
+The [validator](docs/validator.md) uses COSE.TS and gives its verdicts on all
+fifteen rows.
+
+Nobody can forge a signature this way. The owner of a key can sign a message
+that one receiver accepts and another refuses, which matters where several
+parties have to agree about one record.
+
+No decision has been made about which rule the libraries should follow. Until
+then the seven observations are in the
+[exception list](compare/expected-divergences.json), so any change in them fails
+the run.
 
 ## Historical investigations
 

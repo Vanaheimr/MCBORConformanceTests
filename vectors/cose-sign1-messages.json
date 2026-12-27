@@ -1,6 +1,6 @@
 {
     "suite": "cose-sign1-messages",
-    "description": "COSE_Sign1 messages written down byte for byte and verified by both implementations under the raw public key beside them, for questions no signer would ever produce an answer to: signatures that are not made but chosen. Today, three Ed25519 rows on the decoding of points (RFC 8032 Section 5.1.3) and on keys of small order, with the working group's own signature as the control. Each message is CBOR written by hand: tag 18, the protected bucket {1: -8, 3: 0}, an empty unprotected bucket, the payload \"This is the content.\" and a 64-byte signature.",
+    "description": "COSE_Sign1 messages written down byte for byte and verified by each implementation under the raw public key beside them, for questions no signer would ever produce an answer to: signatures that are not made but chosen. The first three rows are about the decoding of Ed25519 points (RFC 8032 Section 5.1.3) and a key of small order, with the working group's own signature as the control. tools/EddsaCases generates the others, on Ed25519 and Ed448: components of small order in R and in the key, a neutral R, the sign bit of the neutral element and an S that is too large. Each message is tag 18, the protected bucket {1: -8, 3: 0}, an empty unprotected bucket, the payload \"This is the content.\" and a signature of 64 bytes, or 114 on Ed448.",
     "cases": [
         {
             "id": "ed25519-as-the-working-group-signed-it",
@@ -33,6 +33,162 @@
             "expected": "reject",
             "reason": "the public key is of small order, the neutral element, and R is too, so the signature says nothing about who signed",
             "description": "The row above with the neutral element written canonically, y = 1: 01 00 .. 00, as the public key and as R, and S zero. This one decodes under RFC 8032, and its equation [S]B = R + [k]A holds for every message, so RFC 8032 Section 5.1.7 read to the letter verifies it. What refuses it is a check RFC 8032 does not state: that the public key is not of small order, which noble makes since COSE.TS 6d9a9e6 verifies strictly. A signature under a key of small order binds nobody, so `reject` is what a careful verifier answers; `survey`, because the RFC does not require it and the row records what each implementation does."
+        },
+        {
+            "id": "ed25519-a-small-order-component-in-r",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E584061DC78935F115847BA68C05D87F47E04523EE224BF6BFFCD3A84E4D4366F9FA2D772F08E16EAC19EF6D42F8A3BAA81C69558B76F00ED37D1CB67A44C8D7A6C0F",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
+            "expected": "accept",
+            "description": "The owner of the key added a point of order 8 to R before hashing it. [S]B = R + [k]A fails, and the same equation multiplied by the cofactor 8 holds. RFC 8032 Section 5.1.7 states the multiplied equation and calls the other one sufficient but not required, so it allows both verdicts and this row requires neither. `accept` is the answer of the equation it states."
+        },
+        {
+            "id": "ed25519-a-small-order-component-in-the-key",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58407142FD2FF96D56DB85BEE905A76BA1D0B7321A95C8C4D3607C5781932B7AFB87861F3181F8667EAD86CD68631E3487BEC0DC16BC2FA74CD4AA6ACD4B14307B0E",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "9158312A9A8D6E3B34C891D6D61444F8B8211C5117EBAD15BDB0BD68B07E0245",
+            "expected": "accept",
+            "description": "The public key is the honest one plus a point of order 8, so it is not of small order itself. The challenge k is no multiple of 8: [S]B = R + [k]A fails, and the equation multiplied by the cofactor holds. As in the row before, RFC 8032 allows both verdicts."
+        },
+        {
+            "id": "ed25519-a-small-order-component-in-the-key-cancelled",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58402AFCA044C5F94DCBFE8B2442CEA695999E2F175B09042B1B23000A0F6E7C1572C980067CD78118C6BFB7212186F34FDBA270B06F76B1D0FF2514A439F47F9C03",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "9158312A9A8D6E3B34C891D6D61444F8B8211C5117EBAD15BDB0BD68B07E0245",
+            "expected": "accept",
+            "description": "The same public key, with a nonce for which the challenge k is a multiple of 8. The added point disappears and both equations of RFC 8032 Section 5.1.7 hold. A reader that refuses this row refuses the key, which the RFC does not ask for."
+        },
+        {
+            "id": "ed25519-r-is-the-neutral-element",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58400100000000000000000000000000000000000000000000000000000000000000DF98AE85263813A133E31F6C4F1DC75C984986A63EF755B8C0A9F8055EBD2D08",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
+            "expected": "accept",
+            "description": "An honest key and the nonce zero, so R is the neutral element, written canonically, and S = k * a. Both equations hold and RFC 8032 Section 5.1.7 has no rule against it. Such a signature gives the private key away, so only its owner could make it. A reader that refuses it refuses R for being of small order."
+        },
+        {
+            "id": "ed25519-the-neutral-element-with-the-sign-bit-set",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58407142FD2FF96D56DB85BEE905A76BA1D0B7321A95C8C4D3607C5781932B7AFB87738E0584C494924ADE6AE4D638E10ED97E30870E562148F5C37A53C1FAEB1603",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "0100000000000000000000000000000000000000000000000000000000000080",
+            "expected": "reject",
+            "reason": "the public key has x = 0 and the sign bit set, which RFC 8032 Section 5.1.3 says to refuse",
+            "description": "The public key is the neutral element with the sign bit of x set, although x is 0. RFC 8032 Section 5.1.3 says that decoding fails then. A reader that ignores the bit gets a key of small order."
+        },
+        {
+            "id": "ed25519-s-plus-the-group-order",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58407142FD2FF96D56DB85BEE905A76BA1D0B7321A95C8C4D3607C5781932B7AFB87FE1C7357907E06642E50B46602FA8F5D7F3DB34085EEF013BF08F4A44D6FEF1D",
+            "algorithm": "EdDSA",
+            "curve": "Ed25519",
+            "publicKey": "D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
+            "expected": "reject",
+            "reason": "S is not smaller than L, which RFC 8032 Section 5.1.7 says to refuse",
+            "description": "The honest signature with the group order L added to S. The equation still holds, so without the range check anybody could turn one valid signature into another. RFC 8032 Section 5.1.7 says that decoding S fails when it is not smaller than L."
+        },
+        {
+            "id": "ed448-signed-as-rfc-8032-says",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E587216C00009FF55792831AC0F601D428BD85804FD400907A9B6DFE8235FE6E698C7601669A73E67B401172BE9B88EE2DBEAF5FC48E9FF79707500D026FA1488964831B7F22D608F9B378A465BC8B8F0326016D61AB228BAB3FB4017D413CEE99DBD780CA76EBACEAEC479BAA50665EE31E12200",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "5FD7449B59B461FD2CE787EC616AD46A1DA1342485A70E1F8A0EA75D80E96778EDF124769B46C7061BD6783DF1E50F6CD1FA1ABEAFE8256180",
+            "expected": "accept",
+            "description": "The control for the Ed448 rows: the message of this file, signed with the first key of RFC 8032 Section 7.4 as Section 5.2.6 says. Every reader has to verify it, or the rows below say nothing."
+        },
+        {
+            "id": "ed448-a-small-order-component-in-r",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E58723975CF3BFC36A9315C7E5C9A833ED3F8B0927017AB7223B593068F22929CDBA997BF0321CC0FB35181EF1990BEDC2A0B0A1FECF900FE7BAC00C0B3C6A023797AD89C0AC3D52C280A043509D6D916A8377339D980F75FD24E047985417548CA872C093F060498AF5D81030D90183380081E00",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "5FD7449B59B461FD2CE787EC616AD46A1DA1342485A70E1F8A0EA75D80E96778EDF124769B46C7061BD6783DF1E50F6CD1FA1ABEAFE8256180",
+            "expected": "accept",
+            "description": "The owner of the key added a point of order 4 to R before hashing it. [S]B = R + [k]A fails, and the same equation multiplied by the cofactor 4 holds. RFC 8032 Section 5.2.7 states the multiplied equation and calls the other one sufficient but not required, so it allows both verdicts and this row requires neither. `accept` is the answer of the equation it states."
+        },
+        {
+            "id": "ed448-a-small-order-component-in-the-key",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E587216C00009FF55792831AC0F601D428BD85804FD400907A9B6DFE8235FE6E698C7601669A73E67B401172BE9B88EE2DBEAF5FC48E9FF79707500F1EEB12FFE13A073D530735CE72CCB2F15A7C887F2ED5321A23DAA4D71E1BC6B81AE4E89A1B22D5E447CC66AFE0D696AB445AF756D15C32500",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "78DD7D85F166050E43F9FF0D918D50F4FE8B937572B131B8BB593B6E35C9C8D73D2F7BE150F0FF4F66CB0BB83271030C7771027FFA82D04F80",
+            "expected": "accept",
+            "description": "The public key is the honest one plus a point of order 4, so it is not of small order itself. The challenge k is no multiple of 4: [S]B = R + [k]A fails, and the equation multiplied by the cofactor holds. As in the row before, RFC 8032 allows both verdicts."
+        },
+        {
+            "id": "ed448-a-small-order-component-in-the-key-cancelled",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E5872DB1DDB20602A2B24EA48563B4BE512E2761FF9599E89B341E55C0E22352A77D74D42512EBBD1055345EB7A93BA733DC12E62E018D534636100761E161C77A3FEED4F30C6D3E1C657EF9980092EA8B93FF8EBCB6BEA7EF497ECB0EF89E35ED578DA293410F0662B51EB4FD51B8B4134191200",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "78DD7D85F166050E43F9FF0D918D50F4FE8B937572B131B8BB593B6E35C9C8D73D2F7BE150F0FF4F66CB0BB83271030C7771027FFA82D04F80",
+            "expected": "accept",
+            "description": "The same public key, with a nonce for which the challenge k is a multiple of 4. The added point disappears and both equations of RFC 8032 Section 5.2.7 hold. A reader that refuses this row refuses the key, which the RFC does not ask for."
+        },
+        {
+            "id": "ed448-r-is-the-neutral-element",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E5872010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000C03FFBD39B17170BF775EB6112A79B7C21773C5A0020438D3E27409E980D41D2DFBF58F243A134B5D9238176C55E8AEF4B1EF2C607F7A00900",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "5FD7449B59B461FD2CE787EC616AD46A1DA1342485A70E1F8A0EA75D80E96778EDF124769B46C7061BD6783DF1E50F6CD1FA1ABEAFE8256180",
+            "expected": "accept",
+            "description": "An honest key and the nonce zero, so R is the neutral element, written canonically, and S = k * a. Both equations hold and RFC 8032 Section 5.2.7 has no rule against it. Such a signature gives the private key away, so only its owner could make it. A reader that refuses it refuses R for being of small order."
+        },
+        {
+            "id": "ed448-the-neutral-element",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E587216C00009FF55792831AC0F601D428BD85804FD400907A9B6DFE8235FE6E698C7601669A73E67B401172BE9B88EE2DBEAF5FC48E9FF7970750077728702D11F22A6D11B78B69011C400F60774CDC99B42930FDDF96E2D6A311F7552FE14C3EC99D7BC043C9E17D88315A7DBCB427F07703200",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "expected": "reject",
+            "reason": "the public key is of small order, so the signature says nothing about who signed",
+            "description": "The public key is the neutral element, y = 1, written canonically, and S is the nonce of R. Both equations hold for every message. As with the Ed25519 row on this key, RFC 8032 does not state the check that refuses it."
+        },
+        {
+            "id": "ed448-the-neutral-element-written-as-p-plus-one",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E587216C00009FF55792831AC0F601D428BD85804FD400907A9B6DFE8235FE6E698C7601669A73E67B401172BE9B88EE2DBEAF5FC48E9FF7970750077728702D11F22A6D11B78B69011C400F60774CDC99B42930FDDF96E2D6A311F7552FE14C3EC99D7BC043C9E17D88315A7DBCB427F07703200",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "00000000000000000000000000000000000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00",
+            "expected": "reject",
+            "reason": "the public key is written with y = p + 1, which RFC 8032 Section 5.2.3 says to refuse",
+            "description": "The row before with y = p + 1 for the public key. RFC 8032 Section 5.2.3 refuses to decode a y that is not smaller than p."
+        },
+        {
+            "id": "ed448-the-neutral-element-with-the-sign-bit-set",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E587216C00009FF55792831AC0F601D428BD85804FD400907A9B6DFE8235FE6E698C7601669A73E67B401172BE9B88EE2DBEAF5FC48E9FF7970750077728702D11F22A6D11B78B69011C400F60774CDC99B42930FDDF96E2D6A311F7552FE14C3EC99D7BC043C9E17D88315A7DBCB427F07703200",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080",
+            "expected": "reject",
+            "reason": "the public key has x = 0 and the sign bit set, which RFC 8032 Section 5.2.3 says to refuse",
+            "description": "The public key is the neutral element with the sign bit of x set, although x is 0. RFC 8032 Section 5.2.3 says that decoding fails then. A reader that ignores the bit gets a key of small order."
+        },
+        {
+            "id": "ed448-s-plus-the-group-order",
+            "class": "survey",
+            "message": "D28445A201270300A054546869732069732074686520636F6E74656E742E587216C00009FF55792831AC0F601D428BD85804FD400907A9B6DFE8235FE6E698C7601669A73E67B401172BE9B88EE2DBEAF5FC48E9FF79707500C36B52C01A59C1540C82F3ED015EA4ABD6919E673A0EAFDABF3E7CA5B9B3FB4017D413CEE99DBD780CA76EBACEAEC479BAA50665EE31E16200",
+            "algorithm": "EdDSA",
+            "curve": "Ed448",
+            "publicKey": "5FD7449B59B461FD2CE787EC616AD46A1DA1342485A70E1F8A0EA75D80E96778EDF124769B46C7061BD6783DF1E50F6CD1FA1ABEAFE8256180",
+            "expected": "reject",
+            "reason": "S is not smaller than L, which RFC 8032 Section 5.2.7 says to refuse",
+            "description": "The honest signature with the group order L added to S. The equation still holds, so without the range check anybody could turn one valid signature into another. RFC 8032 Section 5.2.7 says that decoding S fails when it is not smaller than L."
         }
     ]
 }
