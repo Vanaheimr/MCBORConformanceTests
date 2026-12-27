@@ -45,9 +45,9 @@ updates:
     open-pull-requests-limit: 5
 
   # **nuget.** `runners/csharp/ConformanceRunner` and `tools/CertificateCorpus`
-  # declare no PackageReference whatsoever — one ProjectReference each, onto
-  # `libs/Styx`. There is nothing for Dependabot to update, and whatever Styx
-  # itself depends on is Styx's to track.
+  # declare no PackageReference whatsoever — two ProjectReferences each, onto
+  # `libs/MetrologicalCBOR.NET` and `libs/COSE.NET`. There is nothing for
+  # Dependabot to update, and what those two depend on is theirs to track.
   #
   # **`tools/EcdhCases` and `tools/X509Cases`.** Two npm projects with
   # committed lock files and `@noble` dependencies, and the one place in this

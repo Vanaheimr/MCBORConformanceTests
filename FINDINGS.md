@@ -4,11 +4,12 @@
 
 ## Current decisions
 
-The [December 13 baseline](https://github.com/Vanaheimr/MCBORConformanceTests/commit/cc39be01e90c3c4587ffa3d39f4a81f5fbd06a98)
-passed 3,032 normative checks. All three readers agreed on the shared mCBOR
-and JSON checks. The [exception list](compare/expected-divergences.json)
-was empty then and now holds the seven EdDSA rows of [§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27). No specification decision is pending for the four former
-coverage-factor differences.
+On 2026-12-27 all four implementations passed the 5,967 normative checks and
+agreed on every shared mCBOR and JSON check. The
+[exception list](compare/expected-divergences.json) holds the seven EdDSA rows of
+[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27), and by the
+maintainer's decision they stay for now. No specification decision is pending
+for the four former coverage-factor differences.
 
 | Input | Typed CBOR round trip | Canonical text and JSON strings |
 |---|---|---|
@@ -19,12 +20,13 @@ coverage-factor differences.
 
 ### What the checks establish
 
-- Python, TypeScript and C# exchange text and JSON in all six directions.
-  Vector expectations also catch shared errors.
-- C# and TypeScript exercise COSE and X.509. The independent DER reader
-  checks certificate counts and framing. It does not decide trust.
+- C#, TypeScript, Python and Rust exchange text and JSON in all twelve
+  directions. Vector expectations also catch shared errors.
+- All four exercise COSE and X.509 and verify each other's messages. The
+  independent DER reader checks certificate counts and framing. It does not
+  decide trust.
 - The [coverage matrix](README.md#specification-coverage) links verdicts to
-  20 active specification sections and eight selected RFC topics. Individual
+  20 active specification sections and ten selected COSE and X.509 topics. Individual
   clauses can still lack tests.
 - A [mutation experiment](README.md#mutation-testing) found a missing
   reference byte check for the integer `-1`. The current regression checks
@@ -38,7 +40,8 @@ unity in four cases. Canonical text and its JSON string omit numerical
 unity (text §2.5), so a round trip through text can lose this distinction.
 The decoder retains an absent key even if a distribution requires a map.
 See [coverage factors](vectors/coverage-factors.json) and the regression
-[corpus](regressions/). Shared checks now agree without exceptions.
+[corpus](regressions/). Shared checks now agree without exceptions. The Rust
+reader was added later and passes the same rows.
 
 ## 33. Certificates that restrict the path (added 2026-12-13)
 
@@ -250,8 +253,8 @@ Nobody can forge a signature this way. The owner of a key can sign a message
 that one receiver accepts and another refuses, which matters where several
 parties have to agree about one record.
 
-No decision has been made about which rule the libraries should follow. Until
-then the seven observations are in the
+By the maintainer's decision of 2026-12-27 the libraries stay as they are for
+now. The seven observations are in the
 [exception list](compare/expected-divergences.json), so any change in them fails
 the run.
 

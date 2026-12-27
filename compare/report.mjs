@@ -235,8 +235,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
 
         lines.push('## COSE cross-signing');
         lines.push('');
-        lines.push('Each case is signed by both implementations and then handed to the other one to');
-        lines.push('verify. Both sides sign deterministically, which is the only mode in which two');
+        lines.push('Each case is signed by all four implementations and then handed to the others to');
+        lines.push('verify. All of them sign deterministically, which is the only mode in which');
         lines.push('implementations can be compared byte for byte at all — [RFC 6979](https://www.rfc-editor.org/rfc/rfc6979)');
         lines.push('for ECDSA, nothing at all to arrange for EdDSA, and the zero-randomness variant of');
         lines.push('FIPS 204 for ML-DSA.');
@@ -270,7 +270,7 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('string. Nothing had to be arranged for these bytes to be comparable: a MAC is');
         lines.push('deterministic by construction, so a differing tag is a genuine disagreement.');
         lines.push('');
-        lines.push('A passing row says the two implementations authenticate alike. It does *not* say');
+        lines.push('A passing row says the four implementations authenticate alike. It does *not* say');
         lines.push('a tag is evidence: whoever can verify one can produce one, which is why the');
         lines.push('metrological record is signed and a MAC belongs on the link beneath it.');
         lines.push('');
@@ -299,13 +299,13 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('');
         lines.push('`COSE_Encrypt0` (tag 16), `COSE_Encrypt` (tag 96) and `COSE_Mac` (tag 97), with');
         lines.push('AES-GCM or ChaCha20/Poly1305, AES key wrap and the `direct` recipient algorithm.');
-        lines.push('Each is produced by both implementations and then handed to the other one to');
+        lines.push('Each is produced by all four implementations and then handed to the others to');
         lines.push('open. *Published* counts the values printed by RFC 9052 or the COSE working');
-        lines.push('group that both reproduced. Where that is the whole message it pins recipient');
+        lines.push('group that all four reproduced. Where that is the whole message it pins recipient');
         lines.push('order and header key order too, so a red cell can mean a spelling changed');
         lines.push('rather than a cipher broke.');
         lines.push('');
-        lines.push('A passing row says the two agree. It does *not* say the message proves who sent');
+        lines.push('A passing row says the four agree. It does *not* say the message proves who sent');
         lines.push('it: with several recipients they all hold the same content key, so any of them');
         lines.push('could have produced it. That is why the metrological record is signed, and why a');
         lines.push('signed payload inside an encrypted envelope is how one gets both.');
@@ -342,8 +342,8 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('agreed secret, the encoded `COSE_KDF_Context` and the derived key, because the');
         lines.push('context is derived rather than transmitted and a field built wrongly on both sides');
         lines.push('still opens (FINDINGS §12). *Published* counts the values of the COSE working');
-        lines.push('group\'s examples both implementations reproduced — or, marked *computed*, the');
-        lines.push('values tools/EcdhCases computed where no example exists: independent of both');
+        lines.push('group\'s examples all four implementations reproduced — or, marked *computed*, the');
+        lines.push('values tools/EcdhCases computed where no example exists: independent of the');
         lines.push('implementations, but nobody\'s publication. *Refused* means each');
         lines.push('implementation declined, on its own, a message built to open for one that skipped');
         lines.push('the check.');
@@ -383,12 +383,12 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('');
         lines.push('`crit` (RFC 9052 §3.1) is the one mechanism by which a sender makes a verifier');
         lines.push('refuse a message it would otherwise accept. Every case is signed and then verified');
-        lines.push('by both implementations, and the expected verdict comes from the RFC rather than');
-        lines.push('from either of them.');
+        lines.push('by all four implementations, and the expected verdict comes from the RFC rather than');
+        lines.push('from any of them.');
         lines.push('');
         lines.push('Refusing to *build* a message the RFC forbids counts as refusing it: the column');
         lines.push('says which answer each implementation gave, because the difference is worth');
-        lines.push('knowing even though neither is wrong.');
+        lines.push('knowing even though none is wrong.');
         lines.push('');
         lines.push('| Case | Expected | C# | TS | Python | Rust | Bytes agree |');
         lines.push('|---|---|---|---|---|---|---|');
@@ -424,12 +424,12 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('## X.509 certificate chains');
         lines.push('');
         lines.push('Each case signs a meter reading, puts a certificate chain in the protected header');
-        lines.push('bucket, and asks both implementations to trace it to a trust anchor — first on');
-        lines.push('their own message, then on the message the other one produced. The');
-        lines.push('certificates come from a corpus minted by Bouncy Castle rather than by either');
-        lines.push('party being tested, because a DER parser checked against certificates its own');
+        lines.push('bucket, and asks all four implementations to trace it to a trust anchor — first on');
+        lines.push('their own message, then on the messages the others produced. The');
+        lines.push('certificates come from a corpus minted by Bouncy Castle rather than by a');
+        lines.push('parser being tested, because a DER parser checked against certificates its own');
         lines.push('package produced would agree with itself about any misreading. That holds for');
-        lines.push('COSE.TS and not for Styx, whose parser *is* Bouncy Castle, which is why the');
+        lines.push('COSE.TS, COSE.PY and COSE.RS and not for COSE.NET, whose parser *is* Bouncy Castle, which is why the');
         lines.push('encodings that are not DER are in cose-x509-messages below, written by a third');
         lines.push('encoder (tools/X509Cases) rather than by this corpus.');
         lines.push('');
@@ -453,24 +453,24 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
 
         lines.push('');
 
-        // --- what neither implementation will write ---
+        // --- what no implementation will write ---
 
-        lines.push('## What neither implementation will write');
+        lines.push('## What no implementation will write');
         lines.push('');
         lines.push('Messages tools/X509Cases assembled from the noble primitives, because each of');
-        lines.push('them breaks a rule both implementations enforce when they write a message, or');
-        lines.push('carries a header neither of them writes at all. Three families: a certificate');
+        lines.push('them breaks a rule the implementations enforce when they write a message, or');
+        lines.push('carries a header none of them writes at all. Three families: a certificate');
         lines.push('thumbprint labelled with an algorithm that is not a hash algorithm or with one');
-        lines.push('that is and that neither of them computes, a certificate written down in an');
-        lines.push('encoding that is not DER, and a certificate source neither side reads - x5bag');
-        lines.push('(label 32) and x5u (label 35), whose names both of them carry and whose readers');
-        lines.push('neither has. The first two families open with a control that is byte for byte');
-        lines.push('a message both implementations produce above, and the generator refuses to');
+        lines.push('that is and that none of them computes, a certificate written down in an');
+        lines.push('encoding that is not DER, and a certificate source no side reads - x5bag');
+        lines.push('(label 32) and x5u (label 35), whose names all of them carry and whose readers');
+        lines.push('none has. The first two families open with a control that is byte for byte');
+        lines.push('a message all four implementations produce above, and the generator refuses to');
         lines.push('write the file unless it reproduces them; the third needs none, because two of');
         lines.push('its rows are that control with one header added and have to verify all the');
         lines.push('same.');
         lines.push('');
-        lines.push('There is nothing to agree on byte for byte, since neither side wrote the bytes,');
+        lines.push('There is nothing to agree on byte for byte, since no side wrote the bytes,');
         lines.push('so what is recorded is the verdict: a refusal counts whether it comes back as a');
         lines.push('verdict or as a failure to read the message at all, and no error text is judged.');
         lines.push('The class is per row and the table names it. Normative where the rule holds');
@@ -479,11 +479,11 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
         lines.push('than fatal (RFC 9052 §3), a label listed in crit is processed or the message is');
         lines.push('refused (RFC 9052 §3.1), and a certificate that is not DER is refused. The last');
         lines.push('two of those are required rather than recorded since 2026-11-02: the DER rows');
-        lines.push('because the two implementations no longer disagree and a third reader agrees');
-        lines.push('with both, the crit rows because what they rest on turned out to be a rule and');
-        lines.push('not a property of these two (FINDINGS.md §25, §26). Survey where the premise is');
+        lines.push('because the implementations no longer disagree and an independent reader agrees');
+        lines.push('with them, the crit rows because what they rest on turned out to be a rule and');
+        lines.push('not a property of these four (FINDINGS.md §25, §26). Survey where the premise is');
         lines.push('a property of them rather than a rule: a message whose only certificate source');
-        lines.push('is a label neither of them reads, which a verifier that read it would be right');
+        lines.push('is a label none of them reads, which a verifier that read it would be right');
         lines.push('to answer differently about. A verdict against its own expectation is');
         lines.push('emphasised below whichever class it belongs to; for a survey row that is the');
         lines.push('only place it shows, since it fails nothing.');
@@ -548,18 +548,18 @@ export function renderReport({ profiles, vectors, csharp, ts, python, rust, arbi
 
         lines.push('');
 
-        lines.push('## A reader outside both implementations');
+        lines.push('## A reader outside the implementations');
         lines.push('');
-        lines.push('§25\'s rows require both implementations to refuse a certificate that is not');
-        lines.push('DER, which is what catches the two of them going lenient together - recording');
+        lines.push('§25\'s rows require all four implementations to refuse a certificate that is not');
+        lines.push('DER, which is what catches them going lenient together - recording');
         lines.push('alone never could, since agreement is all the divergence pass above can see.');
         lines.push('What no decision can settle is whether a certificate in this file is DER in the');
         lines.push('first place, and that is what tools/DerArbiter answers, with System.Formats.Asn1:');
-        lines.push('neither of the two under test, under test for nothing itself. Its answers below');
+        lines.push('none of the four under test, under test for nothing itself. Its answers below');
         lines.push('are normative about the *vectors* - that a tampering really is not DER, and that');
         lines.push('every other certificate in the file really is - because a tampering that had');
         lines.push('quietly become valid DER would leave eight rows asking nothing, whatever their');
-        lines.push('class. They require nothing of either implementation; §25\'s rows do that now.');
+        lines.push('class. They require nothing of the implementations; §25\'s rows do that now.');
         lines.push('');
         lines.push('| Case | Third reader | Why |');
         lines.push('|---|---|---|');

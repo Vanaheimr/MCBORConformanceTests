@@ -18,22 +18,23 @@ verify each other's messages and X.509 certificate chains.
 
 ## Results at a glance
 
-The December 23, 2026 local reference run used the pinned C#, TypeScript,
+The December 27, 2026 local reference run used the pinned C#, TypeScript,
 Python and Rust implementations on Windows with Node.js 26.12.1. The
-[December 16 CI run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/49862479405)
-provides an earlier baseline. The badges track subsequent CI runs.
+[CI run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52095567684)
+of the same day passed on Windows, Ubuntu and Debian 13. The badges track
+subsequent runs.
 
 | Measure | Result |
 |---|---:|
 | Normative checks passed | 5,967 / 5,967 |
-| Shared observations that differed | 0 |
+| Shared observations that differed, all [known](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27) | 7 |
 | Active specification sections with evidence | 20 / 20 |
 | Selected COSE and X.509 topics including parser limits | 10 / 10 |
 | JSON output limit checks included above | 72 / 72 |
 | Validator checks (separate run) | 350 / 350 |
 | Curated mutations killed | 28 / 28 (100%) |
 | Differential checks in the local run | 2,527 |
-| [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/51322047144) per platform | 39,007 |
+| [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52099920550) per platform | 39,007 |
 
 See [current decisions](FINDINGS.md#current-decisions) for the four resolved
 coverage-factor differences. Use the [interoperability guide](docs/interop.md)
@@ -156,7 +157,7 @@ Under [Section 2.5](https://github.com/OpenChargingTechnology/Whitepapers/blob/m
 `(5 ±1) V, k=1.00` becomes `(5 ±1) V`. The JSON string and ASCII
 output follow the same rule. A factor of 2.00 retains its scale.
 For these inputs `hex` is the original CBOR and `textHex` is the expected
-encoding after parsing text. All three readers preserve an explicit factor and its
+encoding after parsing text. All four readers preserve an explicit factor and its
 decimal scale in typed CBOR under tag §3.4. Keep the original bytes for signature verification.
 
 ### Running an individual profile
@@ -213,9 +214,9 @@ A section passes when each reader has normative evidence, all selected
 rules have evidence and no mapped check failed. A check can support several
 sections. Do not sum the rows or interpret them as percentages of clauses
 implemented. For instance, tests for registered unit IDs do not prove
-coverage of every private registry. The matrix also maps eight selected RFC topics for COSE
-and X.509. It requires evidence per case from C# and TypeScript and, for
-certificate message framing, the independent DER reader. A dash indicates
+coverage of every private registry. The matrix also maps ten selected COSE and
+X.509 topics, nine from RFCs and the parser limits. It requires evidence per case
+from all four implementations and, for certificate message framing, the independent DER reader. A dash indicates
 an inapplicable reader. These rows cover the tested topics only. Shared
 agreement verdicts and generated trials have separate results. The vector
 index lists unlinked mCBOR and JSON cases, including generic CBOR robustness.
@@ -290,7 +291,7 @@ array with true and null under one to four nested maps. They compare JSON
 output, round trips and input with independently constructed bytes. Three
 malformed CBOR variants and three malformed JSON variants must each fail
 in the expected operation. Each reader must satisfy the reference
-even if all three agree. The original binary representation of explicit
+even if all four agree. The original binary representation of explicit
 unity is checked separately from the canonical text. The differential counts
 are separate from the normative vector counts.
 
@@ -340,7 +341,7 @@ hashes and requires a passing full replay. Refresh stale recordings with
 
 The [catalogue](compare/mutations.mjs) contains two kinds of deliberate
 faults. Twelve edits to the comparison code run in temporary copies with
-an unchanged control for each test file. Eleven changes to recorded results
+an unchanged control for each test file. Sixteen changes to recorded results
 exercise the judge in memory, including lost decimal scale, invalid UTF-8,
 incorrect authentication tags and miscounted certificates. No library
 source or stored observation is edited.
@@ -378,17 +379,17 @@ wall-clock threshold.
 
 ### COSE reference vectors
 
-The COSE package has golden vectors of its own — RFC 9052, RFC 9338, RFC 6979,
+COSE.TS has golden vectors of its own — RFC 9052, RFC 9338, RFC 6979,
 RFC 8032 and the specification's worked signed record — worth running first,
 since an implementation that cannot verify a published example has nothing to
-say about whether it agrees with the C# one:
+say about whether it agrees with the other three:
 
 ```
 cd libs/COSE.TS && npm ci && npm test
 ```
 
-The one departure from "default settings" is that both sides sign
-**deterministically** for the COSE suite, which is the only mode in which two
+The one departure from "default settings" is that all four libraries sign
+**deterministically** for the COSE suite, which is the only mode in which
 implementations can be compared byte for byte. What that means differs by
 family: RFC 6979 for ECDSA, nothing at all for EdDSA — which has no nonce to
 draw and is deterministic whether or not anybody asks — the variant of
@@ -402,7 +403,7 @@ rows disagree about every byte and every cross-verification still passes.
 
 The second departure is ECDH-ES's ephemeral key, which the vectors give rather
 than letting each side draw one, for the same reason: a key drawn per message
-would make the bytes incomparable. Both libraries take it from the caller for
+would make the bytes incomparable. All four libraries take it from the caller for
 that purpose, as they take the nonce and the content key.
 
 ## Continuous integration
@@ -460,14 +461,14 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 | Directory | Contents |
 |---|---|
-| [libs](.gitmodules) | Eight pinned repositories: specification, `MetrologicalCBOR.{NET,TS,PY,RS}` and `COSE.{NET,TS,RS}` |
+| [libs](.gitmodules) | Ten pinned repositories: specification, `MetrologicalCBOR.{NET,TS,PY,RS}`, `COSE.{NET,TS,PY,RS}` and `MetrologicalCBORValidator` |
 | [vectors](vectors/) | Additional measurement, JSON, robustness, COSE and X.509 cases |
 | [regressions](regressions/) | Reproducible differential inputs and expected results |
 | [runners](runners/) | C#, TypeScript, Python and Rust adapters |
 | [examples](examples/) | Protocol v1 Runner SDK sample adapter |
 | [docs](docs/) | Interoperability guide, Runner SDK and historical findings |
 | [compare](compare/) | Validation, cross-feeds, comparison, reporting, bundling and mutation tests |
-| [tools](tools/) | Certificate and key agreement vector generators and the independent DER reader |
+| [tools](tools/) | Certificate, key agreement and EdDSA vector generators and the independent DER reader |
 | `results/` | Generated reports (Markdown, HTML, JUnit XML), recordings, vector bundles, benchmarks and mutation evidence |
 
 ## Specification status
