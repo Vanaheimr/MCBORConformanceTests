@@ -261,10 +261,19 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         }
 
         if (c.expected === 'accept') {
-            const ok = !('error' in res) && res.verdict.kind === 'ok' &&
-                res.signatures.length >= 1 && res.signatures[0].trust === 'trusted' && isVerified(res.signatures[0]);
+            // The validator cannot verify an abbreviated countersignature (label 12). It
+            // trusts the message all the same, but warns and lists what it left unchecked.
+            const abbreviated = c.id === 'a-countersignature0-beside-the-chain';
+            const codes = (report.diagnostics ?? []).map(d => d.code).join();
+            const unchecked = res.signatures?.find(s => s.path.endsWith('[12]'));
+            const ok = !('error' in res) &&
+                res.signatures.length >= 1 && res.signatures[0].trust === 'trusted' && isVerified(res.signatures[0]) &&
+                (abbreviated
+                    ? res.verdict.kind === 'warn' && codes === 'WARN_COSE_SIGNATURE_UNCHECKED' &&
+                      Boolean(unchecked) && !isVerified(unchecked) && !isFailed(unchecked)
+                    : res.verdict.kind === 'ok' && !unchecked);
             record('cose-x509-messages', c.id, ok,
-                ok ? 'trusted via supplied anchor' : `unexpected: ${'error' in res ? res.error : res.verdict.message.en}`, klass);
+                ok ? `trusted via supplied anchor${abbreviated ? ', countersignature not checked (warn)' : ''}` : `unexpected: ${'error' in res ? res.error : res.verdict.message.en}`, klass);
 
             if (c.countersignature) {
                 const csEntry = res.signatures.find(s => s.path.endsWith(`[${c.countersignature.label}]`));
