@@ -18,16 +18,16 @@ verify each other's messages and X.509 certificate chains.
 
 ## Results at a glance
 
-The December 27, 2026 local reference run used the pinned C#, TypeScript,
+The December 28, 2026 local reference run used the pinned C#, TypeScript,
 Python and Rust implementations on Windows with Node.js 26.12.1. The
 [CI run](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52095567684)
-of the same day passed on Windows, Ubuntu and Debian 13. The badges track
+of the previous day passed on Windows, Ubuntu and Debian 13. The badges track
 subsequent runs.
 
 | Measure | Result |
 |---|---:|
-| Normative checks passed | 5,967 / 5,967 |
-| Shared observations that differed, all [known](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27) | 7 |
+| Normative checks passed | 5,969 / 5,969 |
+| Shared observations that differed, all [known](FINDINGS.md#current-decisions) | 8 |
 | Active specification sections with evidence | 20 / 20 |
 | Selected COSE and X.509 topics including parser limits | 10 / 10 |
 | JSON output limit checks included above | 72 / 72 |
@@ -234,7 +234,8 @@ the implementations again.
 
 The [divergence baseline](compare/expected-divergences.json) lists the
 divergences that are known, today the seven EdDSA rows of
-[§38](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
+[§38](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27) and the
+certificate of [§40](FINDINGS.md#40-unused-bits-in-a-certificate-added-2026-12-28).
 Each exception needs the full recorded observation, a reason and a reference.
 New or changed observations fail the run. A resolved exception triggers a
 review warning on a full run. An exception never cancels a normative failure.

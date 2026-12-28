@@ -4,11 +4,13 @@
 
 ## Current decisions
 
-On 2026-12-27 all four implementations passed the 5,967 normative checks and
+On 2026-12-28 all four implementations passed the 5,969 normative checks and
 agreed on every shared mCBOR and JSON check. The
-[exception list](compare/expected-divergences.json) holds the seven EdDSA rows of
-[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27), and by the
-maintainer's decision they stay for now. No specification decision is pending
+[exception list](compare/expected-divergences.json) holds eight rows. By the
+maintainer's decision the seven EdDSA rows of
+[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27) stay for now. The
+certificate of [§40](#40-unused-bits-in-a-certificate-added-2026-12-28) is
+accepted by COSE.NET only. No specification decision is pending
 for the four former coverage-factor differences.
 
 | Input | Typed CBOR round trip | Canonical text and JSON strings |
@@ -286,6 +288,33 @@ Where Wycheproof leaves the choice, the libraries differ in one point. C# accept
 an RSASSA-PKCS1-v1_5 signature whose hash identifier lacks the NULL parameter. The
 other three refuse it. All four refuse an X25519 or X448 public key that leads
 to an all-zero secret.
+
+## 40. Unused bits in a certificate (added 2026-12-28)
+
+A DER BIT STRING states how many bits of its last octet are unused, and X.690
+§11.2.1 requires these bits to be zero. A keyUsage of `03 02 07 A0` sets one of
+them. Read without that rule, it means the same as `03 02 07 80`, so one value
+has several encodings.
+
+A `survey` row in [cose-x509-messages](vectors/cose-x509-messages.json) carries
+such a meter certificate, signed by its issuer as it stands:
+
+| C# | TypeScript | Python | Rust |
+|---|---|---|---|
+| **verifies** | refuses | refuses | refuses |
+
+TypeScript refuses it since COSE.TS f899445. C# compares the encoding of the
+whole certificate with the bytes it received (§25), but the value of an extension
+is wrapped in an OCTET STRING, which that comparison does not look into. The DER
+arbiter does not look into it either and calls the certificate DER.
+
+The bits have no meaning and the issuer signed them, so nobody gains a right
+or a certificate by them. The disagreement is in the
+[exception list](compare/expected-divergences.json).
+
+X.690 §11.2.2 also requires that a list of named bits, such as keyUsage, ends
+with its last set bit. All four libraries accept `03 02 06 80` and
+`03 03 00 80 00`, which break that rule. This was measured once and has no row.
 
 ## Historical investigations
 

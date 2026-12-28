@@ -138,6 +138,11 @@
  *    `requireProtectedCertificate` has the runner do, over messages that carry
  *    the chain and its thumbprint in either bucket. §37 of FINDINGS.md.
  *
+ * 12. A certificate that is DER on the outside and not in the value of an
+ *    extension: its keyUsage sets a bit that the BIT STRING declares unused.
+ *    Unlike the second family this one is inside the TBSCertificate, so the
+ *    certificate is issued again, as in the eighth. §40 of FINDINGS.md.
+ *
  * A second file, vectors/cose-x509-signers.json, asks about certificate chains
  * in a COSE_Sign, where every signature carries a chain of its own and gets a
  * verdict of its own. §36 of FINDINGS.md.
@@ -2609,6 +2614,40 @@ const CONSTRAINTS = [
 
 
 /**
+ * The twelfth family: `rsaMeter` issued again with its keyUsage written
+ * differently, as a BIT STRING whose unused bits are not zero. The value means
+ * what the corpus's 03 02 07 80 means, so a reader that ignores those bits
+ * accepts the message. The control is the first row of the eighth family,
+ * which carries the corpus's meter.
+ *
+ * `survey`, because the libraries disagree.
+ */
+const UNUSED_BIT_SET = hex('030207A0');
+
+const EXTENSION_VALUES = [
+    {
+        id:          'a-meter-whose-key-usage-sets-an-unused-bit',
+        class:       'survey',
+        chain:       () => [constrainedMeter(extensionField(
+                                extension(OID.basicConstraints, true, END_ENTITY),
+                                extension(OID.keyUsage,         true, UNUSED_BIT_SET))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, extension(OID.keyUsage, true, UNUSED_BIT_SET)]],
+        expected:    'reject',
+        reason:      'the keyUsage of the meter certificate is not DER: a bit it declares ' +
+                     'unused is set',
+        constraint:  'keyUsage 03 02 07 A0 on the meter, instead of 03 02 07 80',
+        description: 'The keyUsage of the meter certificate declares seven unused bits and ' +
+                     'sets one of them. "Each unused bit in the final octet of the encoding ' +
+                     'of a bit string value shall be set to zero" [X.690, Section 11.2.1], and ' +
+                     'an extension value is DER as well [RFC 5280, Section 4.2]. The issuer ' +
+                     'signed the certificate as it stands. The arbiter calls it DER, because ' +
+                     'it does not look into the OCTET STRING around an extension value.',
+    },
+];
+
+
+/**
  * The ninth family: how many certificates a chain may hold. The meter is
  * issued by the last of a line of numbered authorities, each issued by the one
  * before it and the first by `rsaManufacturerCA`, which stays the corpus's.
@@ -2956,7 +2995,7 @@ const cases = [
         description:   entry.description,
     })),
 
-    ...CONSTRAINTS.map(entry => ({
+    ...[...CONSTRAINTS, ...EXTENSION_VALUES].map(entry => ({
         id:            entry.id,
         class:         entry.class ?? 'normative',
         message:       upper(sign1({
@@ -3254,11 +3293,11 @@ for (const entry of cases) {
 
     }
 
-    // The eighth family: the message carries the chain its row builds, the
+    // The eighth and the twelfth family: the message carries the chain its row builds, the
     // anchor travels where the row says, and every extension the row is about
     // is read back out of the certificate that is to carry it - once, and in
     // no other certificate of the path.
-    const constrained = CONSTRAINTS.find(candidate => candidate.id === entry.id);
+    const constrained = [...CONSTRAINTS, ...EXTENSION_VALUES].find(candidate => candidate.id === entry.id);
 
     if (constrained !== undefined) {
 
@@ -3541,7 +3580,8 @@ writeFileSync(join(root, 'vectors', 'cose-x509-messages.json'),
                                'or one beyond it (§34, normative), and a key restricted to ' +
                                'RSASSA-PSS under a message that names no algorithm (§35, ' +
                                'normative), and a caller who demands that COSE protect the ' +
-                               'end-entity certificate (§37, normative). A row may carry ' +
+                               'end-entity certificate (§37, normative), and a certificate with an ' +
+                               'extension value that is not DER (§40, survey). A row may carry ' +
                                '`anchorCertificates`, trust anchors that are not in the ' +
                                'corpus, as DER in hex, `maxCertificates`, the limit to ' +
                                'verify it with instead of the default, ' +

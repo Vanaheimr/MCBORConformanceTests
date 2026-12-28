@@ -82,5 +82,17 @@
         },
         "reason": "Both equations of RFC 8032 hold. Rust also refuses an R of small order.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
+    },
+    {
+        "observation": {
+            "key": "cose-x509-messages:a-meter-whose-key-usage-sets-an-unused-bit",
+            "check": "validate",
+            "csharp": "verified",
+            "typescript": "NOT verified: The certificate at position 0 of the COSE_X509 could not be read: This X.509 certificate: the keyUsage extension: the unused bits of a DER BIT STRING must be zero",
+            "python": "NOT verified: The certificate at position 0 of the COSE_X509 could not be read: This X.509 certificate: keyUsage: unused bits in DER BIT STRING must be zero",
+            "rust": "NOT verified: The certificate at position 0 of the COSE_X509 could not be read: This X.509 certificate: keyUsage: unused bits in DER BIT STRING must be zero"
+        },
+        "reason": "X.690 11.2.1 requires unused bits to be zero. C# reads the value with Bouncy Castle, which accepts them.",
+        "reference": "FINDINGS.md#40-unused-bits-in-a-certificate-added-2026-12-28"
     }
 ]
