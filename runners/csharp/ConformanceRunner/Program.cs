@@ -125,6 +125,7 @@ foreach (var vectorFile in vectorFiles)
                 case "cose-limits":    RunCOSELimits   (testCase, checks); break;
                 case "cose-crit":      RunCOSECrit     (testCase, checks); break;
                 case "cose-sign1-messages": RunCOSESign1Message(testCase, checks); break;
+                case "cose-primitives": RunCosePrimitive(testCase, checks); break;
                 case "cose-verify":    RunCoseVerify   (testCase, checks); break;
 
                 case "cose-encrypt":     RunCoseEncrypt   (testCase, checks); break;
@@ -1799,6 +1800,85 @@ static void RunCOSELimits(JsonObject TestCase, JsonObject Checks)
     }
 }
 
+/// <summary>
+/// One signature or key agreement without a COSE message around it.
+/// </summary>
+static void RunCosePrimitive(JsonObject TestCase, JsonObject Checks)
+{
+
+    Byte[] Bytes(String Name) => Convert.FromHexString(TestCase[Name]!.GetValue<String>());
+
+    COSEAlgorithm AlgorithmOfCase() => COSEAlgorithm.Parse(TestCase["algorithm"]!.GetValue<String>());
+
+    var operation = TestCase["operation"]!.GetValue<String>();
+
+    switch (operation)
+    {
+
+        case "verify":
+            Checks["verify"] = Capture(() => {
+
+                var algorithm = AlgorithmOfCase();
+
+                if (!COSEKey.TryParse(Bytes("key"), out var key, out var reason))
+                    return Verified(false, reason);
+
+                try
+                {
+                    key.RequireOperation(COSEKeyOperation.Verify);
+                    key.RequireAlgorithm(algorithm);
+                }
+                catch (COSEException e)
+                {
+                    return Verified(false, e.Message);
+                }
+
+                // Bouncy Castle tests an RSA modulus whenever it builds a key, which takes
+                // more than a second for 8192 bits. Consecutive cases mostly share a key.
+                var encoded = TestCase["key"]!.GetValue<String>();
+                if (LastKey.Encoded != encoded)
+                {
+                    LastKey.PublicKey = key.TryToPublicKey(out var built, out reason) ? built : null;
+                    LastKey.Reason    = reason;
+                    LastKey.Encoded   = encoded;
+                }
+
+                if (LastKey.PublicKey is not AsymmetricKeyParameter publicKey)
+                    return Verified(false, LastKey.Reason);
+
+                return Verified(algorithm.Verify(Bytes("message"), Bytes("signature"), publicKey, out reason), reason);
+
+            });
+            break;
+
+        case "sign":
+            Checks["sign"] = Capture(() => {
+
+                var algorithm = AlgorithmOfCase();
+                var key       = COSEKey.Parse(Bytes("key"));
+
+                key.RequireAlgorithm(algorithm);
+
+                if (!key.TryToPrivateKey(out var privateKey, out var reason))
+                    return Rejected("sign", reason);
+
+                return OkHex(Convert.ToHexString(algorithm.Sign(Bytes("message"), privateKey, Deterministic: true)));
+
+            }, "sign");
+            break;
+
+        case "agree":
+            Checks["agree"] = Capture(() => OkHex(Convert.ToHexString(
+                COSEKeyAgreement.SharedSecret(COSEKey.Parse(Bytes("key")), COSEKey.Parse(Bytes("peerKey"))))), "agree");
+            break;
+
+        default:
+            throw new ArgumentException($"Unknown operation '{operation}'!");
+
+    }
+
+}
+
 static JsonObject Verified(Boolean Ok, String? Reason)
 
     => Ok
@@ -1924,4 +2004,14 @@ static JsonObject Capture(Func<JsonObject> Action, String? Phase = null)
     {
         return Error(e.Message);
     }
+}
+
+/// <summary>
+/// The public key of the previous signature to verify.
+/// </summary>
+static class LastKey
+{
+    public static String?                  Encoded;
+    public static AsymmetricKeyParameter?  PublicKey;
+    public static String?                  Reason;
 }

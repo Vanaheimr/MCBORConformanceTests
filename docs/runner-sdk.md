@@ -50,7 +50,7 @@ Each check inside `results["<suite>:<caseId>"]` uses one of three shapes:
 | Status | Required fields | Optional fields | Meaning |
 | --- | --- | --- | --- |
 | `ok` | `status: "ok"` | `hex` (even-length hex), `text`, `json`, `verified` (boolean), `reason`, `certificates` (integer) | Operation succeeded cleanly. |
-| `rejected` | `status: "rejected"`, `phase`, `message` | `code` | Input was refused cleanly in phase `decode`, `parse`, `toJson`, `toCbor`, `sign`, or `open`. |
+| `rejected` | `status: "rejected"`, `phase`, `message` | `code` | Input was refused cleanly in phase `decode`, `parse`, `toJson`, `toCbor`, `sign`, `open`, or `agree`. |
 | `error` | `status: "error"`, `message` | — | Unexpected internal failure / crash inside the runner (always fails normative verdicts). |
 
 **Important:** A cryptographic verification failure (tampered signature, wrong key, expired X.509 cert) is a clean `ok` result with `verified: false` (and optional `reason`), *not* `status: "error"`.
@@ -75,6 +75,17 @@ the compact JSON writer. Return one `toJson` check with the complete `json`
 string on success. Translate only the native output-limit exception to
 `status: "rejected"`, `phase: "toJson"`, `code: "ERR_JSON_LIMIT_EXCEEDED"`
 and a nonempty message. Decoding failures and other errors must fail the case.
+
+The separate [Wycheproof run](wycheproof.md) uses the suite `cose-primitives`, with
+one signature or key agreement per case and no COSE message around it. `key` and
+`peerKey` are encoded `COSE_Key` maps. Return one check named after `operation`:
+
+- `verify`: `algorithm`, `key`, `message` and `signature`. Return `verified`. An
+  unusable key or signature is `verified: false`.
+- `sign`: `algorithm`, `key` and `message`. Return the signature as `hex`. ML-DSA
+  signs with 32 zero bytes as randomness.
+- `agree`: `key` and `peerKey`. Return the shared secret as `hex`, or `rejected`
+  with `phase: "agree"`.
 
 ## 5. Wiring a New Runner into the Harness
 

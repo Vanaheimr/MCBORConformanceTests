@@ -73,10 +73,13 @@ jobs:
       # What makes this the drift detector: every submodule moves from the
       # pinned commit to its current master before the suite runs. Nothing is
       # committed — the point is the verdict, not a bump.
+      #
+      # Wycheproof stays at its pin. Which of its cases run is reviewed with
+      # each update, which Dependabot proposes.
       - name: Advance every submodule to its latest branch head
         shell: bash
         run: |
-          git submodule foreach 'branch=$(git config -f "$toplevel/.gitmodules" "submodule.$name.branch" || echo master); git fetch origin "$branch" && git checkout FETCH_HEAD'
+          git submodule foreach '[ "$name" = libs/wycheproof ] && exit 0; branch=$(git config -f "$toplevel/.gitmodules" "submodule.$name.branch" || echo master); git fetch origin "$branch" && git checkout FETCH_HEAD'
           git submodule status
 
       - uses: actions/setup-dotnet@v6
@@ -152,6 +155,10 @@ jobs:
       - name: Run the validator conformance checks
         run: npm run validator
 
+      - name: Run the Wycheproof vectors
+        timeout-minutes: 20
+        run: npm run wycheproof
+
       - name: Build and verify the versioned test vector bundle
         run: npm run vectors:bundle && npm run vectors:verify
 
@@ -200,6 +207,9 @@ jobs:
           fi
           if [ -f results/validator/report.md ]; then
             cat results/validator/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f results/wycheproof/report.md ]; then
+            cat results/wycheproof/report.md >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f results/mutations/summary.md ]; then
             cat results/mutations/summary.md >> "$GITHUB_STEP_SUMMARY"

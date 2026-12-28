@@ -27,6 +27,8 @@ import {
     keyWrapAlgorithmFor,
     label,
     PRESERVE,
+    signWith,
+    verifyWith,
     X509Certificate,
 } from '../../libs/COSE.TS/src/index.ts';
 import type { CborEntry, CoseParseLimits, CoseSignature, PartyInfo, Verification } from '../../libs/COSE.TS/src/index.ts';
@@ -35,7 +37,7 @@ import type { CborEntry, CoseParseLimits, CoseSignature, PartyInfo, Verification
 const okHex   = (hex: string): Check         => ({ status: 'ok', hex });
 const okText  = (text: string): Check        => ({ status: 'ok', text });
 
-function capture(action: () => Check, phase?: 'sign' | 'open' | 'parse'): Check {
+function capture(action: () => Check, phase?: 'sign' | 'open' | 'parse' | 'agree'): Check {
     try {
         return action();
     }
@@ -65,6 +67,11 @@ interface VectorCase extends ReadingCase {
     message?:          string;
 
     pairBudgets?: { id: string; method: 'all' | 'threshold' | 'details'; keys: number; keyOrder?: number[]; maximum?: number }[];
+
+    // cose-primitives
+    operation?:        'verify' | 'sign' | 'agree';
+    peerKey?:          string;
+    signature?:        string;
 
     // cose-limits
     parser?: 'sign1' | 'sign' | 'encrypt';
@@ -347,6 +354,62 @@ function runCoseCrit(testCase: VectorCase, checks: Record<string, Check>): void 
 
     if (message !== undefined)
         checks['verify'] = capture(() => verification(message!.verify(key)));
+
+}
+
+
+/** One signature or key agreement without a COSE message around it. */
+function runCosePrimitive(testCase: VectorCase, checks: Record<string, Check>): void {
+
+    const keyOfCase = () => CoseKey.parse(hexToBytes(testCase.key!));
+
+    const algorithmOfCase = () => {
+        const algorithm = algorithmByName(testCase.algorithm!);
+        if (algorithm === null)
+            throw new Error(`unknown algorithm '${String(testCase.algorithm)}'`);
+        return algorithm;
+    };
+
+    switch (testCase.operation) {
+
+        case 'verify':
+            checks['verify'] = capture(() => {
+                const algorithm = algorithmOfCase();
+                try {
+                    const key = keyOfCase();
+                    return { status: 'ok', verified: verifyWith(algorithm, key.curve,
+                                                                hexToBytes(testCase.message!), hexToBytes(testCase.signature!),
+                                                                key.verificationKey(algorithm)) };
+                }
+                // COSE.TS itself takes every exception here for a refusal.
+                catch (cause) {
+                    return { status: 'ok', verified: false, reason: cause instanceof Error ? cause.message : String(cause) };
+                }
+            });
+            break;
+
+        case 'sign':
+            checks['sign'] = capture(() => {
+                const algorithm = algorithmOfCase();
+                const key       = keyOfCase();
+                return okHex(bytesToHex(signWith(algorithm, key.curve, hexToBytes(testCase.message!), key.signingKey(algorithm))));
+            }, 'sign');
+            break;
+
+        case 'agree':
+            checks['agree'] = capture(() => {
+                const key  = keyOfCase();
+                const peer = CoseKey.parse(hexToBytes(testCase.peerKey!));
+                if (key.curve === null || key.curve !== peer.curve)
+                    throw new CoseError('The two keys are on different curves!');
+                return okHex(bytesToHex(ecdhSharedSecret(key.curve, key.privateKeyBytes(), peer.publicKeyBytes())));
+            }, 'agree');
+            break;
+
+        default:
+            throw new Error(`unknown operation '${String(testCase.operation)}'`);
+
+    }
 
 }
 
@@ -1195,6 +1258,7 @@ run(process.argv.slice(2), (suite, testCase: VectorCase, checks, directory) => {
         case 'cose-limits':    runCoseLimits   (testCase, checks); break;
         case 'cose-crit':      runCoseCrit     (testCase, checks); break;
         case 'cose-sign1-messages': runCoseSign1Message(testCase, checks); break;
+        case 'cose-primitives': runCosePrimitive(testCase, checks); break;
         case 'cose-verify':    runCoseVerify   (testCase, checks); break;
         case 'cose-encrypt':   runCoseEncrypt  (testCase, checks); break;
         // ECDH-ES runs through the same machinery; a case that has to

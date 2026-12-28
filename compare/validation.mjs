@@ -98,6 +98,7 @@ function requiredChecks(suite, c, impl, checks) {
         case 'cose-x509-validate': return ['validate'];
         case 'cose-x509-signers': return c.verdicts.map((_, i) => 'validate:' + i);
         case 'cose-verify': return ['verify', ...(c.pairBudgets ?? []).map(p => 'pairs:' + p.id)];
+        case 'cose-primitives': return [c.operation];
         case 'cose-sign1-messages':
         case 'cose-mac0-verify': return ['verify'];
         default: throw new Error('No check definitions for ' + suite);

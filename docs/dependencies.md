@@ -16,5 +16,6 @@ Source versions, direct runtime requirements and pinned npm versions. NuGet vers
 | [MetrologicalCBOR.TS](../libs/MetrologicalCBOR.TS) | 0.15.0 | Node.js `>=24.11.0` | — |
 | [MetrologicalCBORValidator](../libs/MetrologicalCBORValidator) | 1.0.0 | Node.js `>=24.11.0` | `@vanaheimr/cose` `^0.20.0` → `0.20.0`<br>`@vanaheimr/metrological-cbor` `^0.15.0` → `0.15.0` |
 | [specification](../libs/specification) | Whitepapers | Test input | — |
+| [wycheproof](../libs/wycheproof) | Wycheproof | Test input | — |
 
 Regenerate the project table with `npm run docs:dependencies`. Run `npm run docs:resolved` after a full build for the installed versions in `results/dependencies.md`.

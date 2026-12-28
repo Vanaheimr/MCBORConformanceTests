@@ -23,6 +23,7 @@ use metrological_cbor::BigInt;
 
 use serde_json::{json, Map, Value};
 
+use vanaheimr_cose::algorithm::{sign_with, verify_with};
 use vanaheimr_cose::{
     decode_lenient, CoseParseLimits,
     ecdh_shared_secret, encode_preserve, header_label, int_label, kdf_context,
@@ -1032,6 +1033,58 @@ fn run_cose_sign1_message(case: &Map<String, Value>, checks: &mut Map<String, Va
     checks.insert("verify".to_string(), v);
 }
 
+/// One signature or key agreement without a COSE message around it.
+fn run_cose_primitive(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
+    let field = |name: &str| hex_bytes(req_str(case, name)?);
+    let key_of = |name: &str| CoseKey::parse_bytes(&field(name)?);
+    let algorithm = || {
+        CoseAlgorithm::from_name(req_str(case, "algorithm")?)
+            .ok_or_else(|| CoseError::new("unknown algorithm"))
+    };
+    match case.get("operation").and_then(Value::as_str) {
+        Some("verify") => {
+            let v = capture(None, || {
+                let (alg, message, signature) = (algorithm()?, field("message")?, field("signature")?);
+                let valid = key_of("key").and_then(|key| {
+                    let material = key.check_verification_key(alg)?;
+                    verify_with(alg, key.curve(), &message, &signature, material.as_borrowed())
+                });
+                Ok(match valid {
+                    Ok(verified) => json!({ "status": "ok", "verified": verified }),
+                    Err(e) => json!({ "status": "ok", "verified": false, "reason": e.message() }),
+                })
+            });
+            checks.insert("verify".to_string(), v);
+        }
+        Some("sign") => {
+            let v = capture(Some("sign"), || {
+                let (alg, key) = (algorithm()?, key_of("key")?);
+                let material = key.check_signing_key(alg)?;
+                Ok(ok_hex(&sign_with(alg, key.curve(), &field("message")?, material.as_borrowed(), None)?))
+            });
+            checks.insert("sign".to_string(), v);
+        }
+        Some("agree") => {
+            let v = capture(Some("agree"), || {
+                let (key, peer) = (key_of("key")?, key_of("peerKey")?);
+                if key.curve() != peer.curve() {
+                    return Err(CoseError::new("The two keys are on different curves!"));
+                }
+                let secret = ecdh_shared_secret(
+                    key.require_curve()?,
+                    &key.private_key_bytes()?,
+                    &peer.public_key_bytes()?,
+                )?;
+                Ok(ok_hex(&secret))
+            });
+            checks.insert("agree".to_string(), v);
+        }
+        _ => {
+            checks.insert("runner".to_string(), error_val("unknown operation"));
+        }
+    }
+}
+
 fn run_cose_mac0(case: &Map<String, Value>, checks: &mut Map<String, Value>) {
     let res: Result<(), CoseError> = (|| {
         let alg_name = req_str(case, "algorithm")?;
@@ -1843,6 +1896,7 @@ fn run_conformance(output: PathBuf, inputs: Vec<PathBuf>) -> Result<(), String> 
                 "cose-limits" => run_cose_limits(case, &mut checks).map_err(|e| e.to_string())?,
                 "cose-crit" => run_cose_crit(case, &mut checks),
                 "cose-sign1-messages" => run_cose_sign1_message(case, &mut checks),
+                "cose-primitives" => run_cose_primitive(case, &mut checks),
                 "cose-mac0" => run_cose_mac0(case, &mut checks),
                 "cose-mac0-verify" => run_cose_mac0_verify(case, &mut checks),
                 "cose-encrypt" => run_cose_encrypt(case, &mut checks),

@@ -28,3 +28,4 @@ All planned roadmap milestones (`P0` through `P3.8`) are complete. New proposals
 | P3.6 | [Python COSE and X.509](README.md#implementation-coverage) (`libs/COSE.PY`, full 4-way COSE/X.509 cross-verification across C#, TypeScript, Python and Rust) |
 | P3.7 | [Mutation testing](README.md#mutation-testing) across comparison code and recorded observations |
 | P3.8 | [Generated mutation testing](README.md#versioned-vector-bundles-and-runner-sdk) (`compare/generated-mutations.mjs`, scheduled in Nightly) |
+| P3.9 | [Wycheproof vectors](docs/wycheproof.md) (`libs/wycheproof`, `compare/wycheproof.mjs`, 13,079 cases for signatures and key agreement in all four languages) |

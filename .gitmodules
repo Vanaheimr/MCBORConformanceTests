@@ -38,3 +38,8 @@
 	path = libs/MetrologicalCBORValidator
 	url = https://github.com/Vanaheimr/MetrologicalCBORValidator.git
 	branch = master
+[submodule "libs/wycheproof"]
+	path = libs/wycheproof
+	url = https://github.com/C2SP/wycheproof.git
+	branch = main
+	shallow = true

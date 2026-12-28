@@ -1,0 +1,521 @@
+{
+    "known": [
+        {
+            "reader": "typescript",
+            "observed": "fails",
+            "reason": "A compressed public point without a y on the curve raises a RangeError instead of a CoseError when the key is used. The key is refused either way.",
+            "cases": [
+                "ecdh_secp256r1_ecpoint.349",
+                "ecdh_secp256r1_ecpoint.350",
+                "ecdh_secp256r1_ecpoint.351",
+                "ecdh_secp256r1_ecpoint.352",
+                "ecdh_secp256r1_ecpoint.353",
+                "ecdh_secp256r1_ecpoint.354",
+                "ecdh_secp256r1_ecpoint.355",
+                "ecdh_secp384r1_ecpoint.790",
+                "ecdh_secp521r1_ecpoint.651",
+                "ecdh_secp521r1_ecpoint.652",
+                "ecdh_secp521r1_ecpoint.653",
+                "ecdh_secp521r1_ecpoint.654",
+                "ecdh_secp521r1_ecpoint.655",
+                "ecdh_secp521r1_ecpoint.656",
+                "ecdh_secp521r1_ecpoint.657",
+                "ecdh_secp521r1_ecpoint.658",
+                "ecdh_secp521r1_ecpoint.659",
+                "ecdh_secp521r1_ecpoint.660",
+                "ecdh_secp521r1_ecpoint.661",
+                "ecdh_brainpoolP256r1.578",
+                "ecdh_brainpoolP256r1.579",
+                "ecdh_brainpoolP256r1.580",
+                "ecdh_brainpoolP256r1.581",
+                "ecdh_brainpoolP256r1.582",
+                "ecdh_brainpoolP320r1.545",
+                "ecdh_brainpoolP320r1.546",
+                "ecdh_brainpoolP320r1.547",
+                "ecdh_brainpoolP320r1.548",
+                "ecdh_brainpoolP320r1.549",
+                "ecdh_brainpoolP384r1.698",
+                "ecdh_brainpoolP384r1.699",
+                "ecdh_brainpoolP384r1.700",
+                "ecdh_brainpoolP384r1.701",
+                "ecdh_brainpoolP384r1.702",
+                "ecdh_brainpoolP384r1.703",
+                "ecdh_brainpoolP384r1.704",
+                "ecdh_brainpoolP384r1.705",
+                "ecdh_brainpoolP384r1.706",
+                "ecdh_brainpoolP384r1.707",
+                "ecdh_brainpoolP384r1.708",
+                "ecdh_brainpoolP384r1.709",
+                "ecdh_brainpoolP384r1.710",
+                "ecdh_brainpoolP384r1.711",
+                "ecdh_brainpoolP384r1.712",
+                "ecdh_brainpoolP384r1.713",
+                "ecdh_brainpoolP384r1.714",
+                "ecdh_brainpoolP512r1.574"
+            ]
+        },
+        {
+            "reader": "rust",
+            "observed": "accepts",
+            "reason": "Ed448 verification ignores the seven unused bits in the last octet of R, which RFC 8032 requires to be zero. Only the holder of the private key can make such a signature.",
+            "cases": [
+                "ed448.63",
+                "ed448.64",
+                "ed448.65"
+            ]
+        }
+    ],
+    "choices": {
+        "ed25519": {
+            "cases": 29,
+            "accepts": {
+                "csharp": 21,
+                "typescript": 21,
+                "python": 21,
+                "rust": 21
+            }
+        },
+        "rsa_signature_2048_sha256": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_2048_sha384": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_2048_sha512": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_3072_sha256": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_3072_sha384": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_3072_sha512": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_4096_sha256": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_4096_sha384": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_4096_sha512": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_signature_8192_sha256": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 0,
+                "python": 0,
+                "rust": 0
+            }
+        },
+        "rsa_pkcs1_2048_sig_gen": {
+            "cases": 3,
+            "accepts": {
+                "csharp": 3,
+                "typescript": 3,
+                "python": 3,
+                "rust": 3
+            }
+        },
+        "rsa_pkcs1_3072_sig_gen": {
+            "cases": 2,
+            "accepts": {
+                "csharp": 2,
+                "typescript": 2,
+                "python": 2,
+                "rust": 2
+            }
+        },
+        "ecdh_secp256r1_ecpoint": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "ecdh_secp384r1_ecpoint": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "ecdh_secp521r1_ecpoint": {
+            "cases": 1,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "ecdh_brainpoolP256r1": {
+            "cases": 2,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "ecdh_brainpoolP320r1": {
+            "cases": 2,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "ecdh_brainpoolP384r1": {
+            "cases": 2,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "ecdh_brainpoolP512r1": {
+            "cases": 2,
+            "accepts": {
+                "csharp": 1,
+                "typescript": 1,
+                "python": 1,
+                "rust": 1
+            }
+        },
+        "x25519": {
+            "cases": 254,
+            "accepts": {
+                "csharp": 223,
+                "typescript": 223,
+                "python": 223,
+                "rust": 223
+            }
+        },
+        "x448": {
+            "cases": 245,
+            "accepts": {
+                "csharp": 234,
+                "typescript": 234,
+                "python": 234,
+                "rust": 234
+            }
+        }
+    },
+    "selection": {
+        "ecdsa_secp256r1_sha256_p1363": {
+            "cases": 262,
+            "skipped": {}
+        },
+        "ecdsa_secp256r1_sha512_p1363": {
+            "cases": 332,
+            "skipped": {}
+        },
+        "ecdsa_secp384r1_sha384_p1363": {
+            "cases": 280,
+            "skipped": {}
+        },
+        "ecdsa_secp384r1_sha512_p1363": {
+            "cases": 318,
+            "skipped": {}
+        },
+        "ecdsa_secp521r1_sha512_p1363": {
+            "cases": 318,
+            "skipped": {}
+        },
+        "ecdsa_secp256k1_sha256_p1363": {
+            "cases": 252,
+            "skipped": {}
+        },
+        "ecdsa_brainpoolP256r1_sha256_p1363": {
+            "cases": 261,
+            "skipped": {}
+        },
+        "ecdsa_brainpoolP320r1_sha384_p1363": {
+            "cases": 265,
+            "skipped": {}
+        },
+        "ecdsa_brainpoolP384r1_sha384_p1363": {
+            "cases": 292,
+            "skipped": {}
+        },
+        "ecdsa_brainpoolP512r1_sha512_p1363": {
+            "cases": 337,
+            "skipped": {}
+        },
+        "ed25519": {
+            "cases": 207,
+            "skipped": {
+                "same input as an earlier case": 3
+            }
+        },
+        "ed448": {
+            "cases": 87,
+            "skipped": {}
+        },
+        "rsa_signature_2048_sha256": {
+            "cases": 259,
+            "skipped": {}
+        },
+        "rsa_signature_2048_sha384": {
+            "cases": 258,
+            "skipped": {}
+        },
+        "rsa_signature_2048_sha512": {
+            "cases": 259,
+            "skipped": {}
+        },
+        "rsa_signature_3072_sha256": {
+            "cases": 259,
+            "skipped": {}
+        },
+        "rsa_signature_3072_sha384": {
+            "cases": 259,
+            "skipped": {}
+        },
+        "rsa_signature_3072_sha512": {
+            "cases": 260,
+            "skipped": {}
+        },
+        "rsa_signature_4096_sha256": {
+            "cases": 258,
+            "skipped": {}
+        },
+        "rsa_signature_4096_sha384": {
+            "cases": 259,
+            "skipped": {}
+        },
+        "rsa_signature_4096_sha512": {
+            "cases": 259,
+            "skipped": {}
+        },
+        "rsa_signature_8192_sha256": {
+            "cases": 258,
+            "skipped": {}
+        },
+        "rsa_pss_2048_sha256_mgf1_32": {
+            "cases": 108,
+            "skipped": {}
+        },
+        "rsa_pss_2048_sha384_mgf1_48": {
+            "cases": 141,
+            "skipped": {}
+        },
+        "rsa_pss_3072_sha256_mgf1_32": {
+            "cases": 108,
+            "skipped": {}
+        },
+        "rsa_pss_4096_sha256_mgf1_32": {
+            "cases": 108,
+            "skipped": {}
+        },
+        "rsa_pss_4096_sha384_mgf1_48": {
+            "cases": 141,
+            "skipped": {}
+        },
+        "rsa_pss_4096_sha512_mgf1_64": {
+            "cases": 179,
+            "skipped": {}
+        },
+        "rsa_pss_misc": {
+            "cases": 3,
+            "skipped": {
+                "other RSASSA-PSS parameters": 147
+            }
+        },
+        "rsa_pkcs1_2048_sig_gen": {
+            "cases": 27,
+            "skipped": {
+                "hash algorithm without a COSE algorithm": 16
+            }
+        },
+        "rsa_pkcs1_3072_sig_gen": {
+            "cases": 26,
+            "skipped": {}
+        },
+        "rsa_pkcs1_4096_sig_gen": {
+            "cases": 24,
+            "skipped": {}
+        },
+        "mldsa_44_verify": {
+            "cases": 168,
+            "skipped": {
+                "same input as an earlier case": 5,
+                "ML-DSA context, which COSE leaves empty": 7
+            }
+        },
+        "mldsa_65_verify": {
+            "cases": 196,
+            "skipped": {
+                "same input as an earlier case": 7,
+                "ML-DSA context, which COSE leaves empty": 7
+            }
+        },
+        "mldsa_87_verify": {
+            "cases": 226,
+            "skipped": {
+                "same input as an earlier case": 8,
+                "ML-DSA context, which COSE leaves empty": 7
+            }
+        },
+        "mldsa_44_sign_seed": {
+            "cases": 68,
+            "skipped": {
+                "same input as an earlier case": 5,
+                "ML-DSA context, which COSE leaves empty": 4,
+                "ML-DSA message representative without a message": 8,
+                "randomized ML-DSA signature": 1
+            }
+        },
+        "mldsa_65_sign_seed": {
+            "cases": 76,
+            "skipped": {
+                "same input as an earlier case": 7,
+                "ML-DSA context, which COSE leaves empty": 4,
+                "ML-DSA message representative without a message": 17,
+                "randomized ML-DSA signature": 1
+            }
+        },
+        "mldsa_87_sign_seed": {
+            "cases": 67,
+            "skipped": {
+                "same input as an earlier case": 7,
+                "ML-DSA context, which COSE leaves empty": 4,
+                "ML-DSA message representative without a message": 17,
+                "randomized ML-DSA signature": 1
+            }
+        },
+        "ecdh_secp256r1_webcrypto": {
+            "cases": 353,
+            "skipped": {}
+        },
+        "ecdh_secp384r1_webcrypto": {
+            "cases": 794,
+            "skipped": {}
+        },
+        "ecdh_secp521r1_webcrypto": {
+            "cases": 655,
+            "skipped": {}
+        },
+        "ecdh_secp256k1_webcrypto": {
+            "cases": 496,
+            "skipped": {}
+        },
+        "ecdh_secp256r1_ecpoint": {
+            "cases": 8,
+            "skipped": {
+                "same input as an earlier case": 346,
+                "point encoding without a COSE_Key form": 1
+            }
+        },
+        "ecdh_secp384r1_ecpoint": {
+            "cases": 2,
+            "skipped": {
+                "same input as an earlier case": 787,
+                "point encoding without a COSE_Key form": 1
+            }
+        },
+        "ecdh_secp521r1_ecpoint": {
+            "cases": 12,
+            "skipped": {
+                "same input as an earlier case": 648,
+                "point encoding without a COSE_Key form": 1
+            }
+        },
+        "ecdh_brainpoolP256r1": {
+            "cases": 542,
+            "skipped": {
+                "ASN.1 encoding without a COSE_Key form": 262
+            }
+        },
+        "ecdh_brainpoolP320r1": {
+            "cases": 514,
+            "skipped": {
+                "ASN.1 encoding without a COSE_Key form": 257
+            }
+        },
+        "ecdh_brainpoolP384r1": {
+            "cases": 678,
+            "skipped": {
+                "ASN.1 encoding without a COSE_Key form": 258
+            }
+        },
+        "ecdh_brainpoolP512r1": {
+            "cases": 532,
+            "skipped": {
+                "ASN.1 encoding without a COSE_Key form": 262
+            }
+        },
+        "x25519": {
+            "cases": 518,
+            "skipped": {}
+        },
+        "x448": {
+            "cases": 510,
+            "skipped": {}
+        }
+    }
+}

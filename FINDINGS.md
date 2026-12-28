@@ -258,6 +258,33 @@ now. The seven observations are in the
 [exception list](compare/expected-divergences.json), so any change in them fails
 the run.
 
+## 39. What Wycheproof found (added 2026-12-28)
+
+The [Wycheproof run](docs/wycheproof.md) puts 13,079 cases for signatures and key
+agreement to all four libraries. C# and Python pass all of them. There are two
+deviations. Neither lets anybody forge a signature or learn a key.
+
+**Rust: unused bits in an Ed448 signature.** The last octet of R has seven unused
+bits. RFC 8032 §5.2.3 decodes them as part of the y coordinate, so a signature
+that sets one of them is invalid. COSE.RS ignores them (three cases). The hash
+covers R as it was sent, so only the holder of the private key can make such
+a signature. Setting these bits in a finished signature breaks it, which 119
+changed signatures confirmed.
+
+**TypeScript: the wrong kind of error.** A `COSE_Key` can give y as a sign bit.
+If no point on the curve has that x, COSE.TS raises a `RangeError` of its
+elliptic curve library instead of a `CoseError` (47 cases). This affects callers
+that ask the key for its public key bytes or its thumbprint. Decrypting a message with
+such a key inside, and verifying a signature with one, end as a normal refusal.
+
+Both are recorded in the [reviewed results](compare/wycheproof-expected.json),
+which fail on any other deviation. The libraries are unchanged.
+
+Where Wycheproof leaves the choice, the libraries differ in one point. C# accepts
+an RSASSA-PKCS1-v1_5 signature whose hash identifier lacks the NULL parameter. The
+other three refuse it. All four refuse an X25519 or X448 public key that leads
+to an all-zero secret.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

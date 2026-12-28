@@ -133,6 +133,8 @@ def render(resolved):
         base = ROOT / "libs" / name
         if name == "specification":
             release, runtime, deps = "Whitepapers", "Test input", []
+        elif name == "wycheproof":
+            release, runtime, deps = "Wycheproof", "Test input", []
         else:
             reader = npm if name == "MetrologicalCBORValidator" else readers[base.suffix]
             release, runtime, deps = reader(base, resolved)

@@ -58,6 +58,7 @@ from vanaheimr_cose import (
     kdf_context,
     key_wrap_algorithm_for,
 )
+from vanaheimr_cose.algorithm import sign_with, verify_with
 
 
 def _ok_hex(data: bytes) -> dict[str, Any]:
@@ -635,6 +636,64 @@ def _run_cose_sign1_message(case: dict[str, Any]) -> dict[str, Any]:
     return {"verify": _capture(None, _work)}
 
 
+def _run_cose_primitive(case: dict[str, Any]) -> dict[str, Any]:
+    """One signature or key agreement without a COSE message around it."""
+    operation = _req_str(case, "operation")
+
+    def _algorithm() -> CoseAlgorithm:
+        alg = CoseAlgorithm.from_name(_req_str(case, "algorithm"))
+        if alg is None:
+            raise ValueError("unknown algorithm " + _req_str(case, "algorithm"))
+        return alg
+
+    def _verify() -> dict[str, Any]:
+        alg = _algorithm()
+        try:
+            key = CoseKey.parse_bytes(_hex(_req_str(case, "key")))
+            valid = verify_with(
+                alg,
+                key.curve,
+                _hex(_req_str(case, "message")),
+                _hex(_req_str(case, "signature")),
+                key.check_verification_key(alg),
+            )
+        except CoseError as exc:
+            return {"status": "ok", "verified": False, "reason": exc.message}
+        return {"status": "ok", "verified": valid}
+
+    def _sign() -> dict[str, Any]:
+        alg = _algorithm()
+        key = CoseKey.parse_bytes(_hex(_req_str(case, "key")))
+        return _ok_hex(
+            sign_with(
+                alg,
+                key.curve,
+                _hex(_req_str(case, "message")),
+                key.check_signing_key(alg),
+                deterministic=True,
+            )
+        )
+
+    def _agree() -> dict[str, Any]:
+        private = CoseKey.parse_bytes(_hex(_req_str(case, "key")))
+        public = CoseKey.parse_bytes(_hex(_req_str(case, "peerKey")))
+        if private.curve is not public.curve:
+            raise CoseError("The two keys are on different curves!")
+        return _ok_hex(
+            ecdh_shared_secret(
+                private.require_curve(), private.private_key_bytes(), public.public_key_bytes()
+            )
+        )
+
+    if operation == "verify":
+        return {"verify": _capture(None, _verify)}
+    if operation == "sign":
+        return {"sign": _capture("sign", _sign)}
+    if operation == "agree":
+        return {"agree": _capture("agree", _agree)}
+    raise ValueError("unknown operation " + operation)
+
+
 def _run_cose_mac0(case: dict[str, Any]) -> dict[str, Any]:
     checks: dict[str, Any] = {}
     try:
@@ -973,6 +1032,8 @@ def observe_cose(suite: str, case: dict[str, Any], corpus: Corpus | None) -> dic
         return _run_cose_crit(case)
     if suite == "cose-sign1-messages":
         return _run_cose_sign1_message(case)
+    if suite == "cose-primitives":
+        return _run_cose_primitive(case)
     if suite == "cose-mac0":
         return _run_cose_mac0(case)
     if suite == "cose-mac0-verify":

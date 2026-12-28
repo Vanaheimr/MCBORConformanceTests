@@ -25,7 +25,7 @@ test('the repository map covers every top-level submodule', () => {
 });
 
 test('local documentation links resolve to files and section anchors', () => {
-    for (const file of ['README.md', 'FINDINGS.md', 'ROADMAP.md', 'docs/architecture.md', 'docs/dependencies.md', 'docs/interop.md', ...archive]) {
+    for (const file of ['README.md', 'FINDINGS.md', 'ROADMAP.md', 'docs/architecture.md', 'docs/dependencies.md', 'docs/interop.md', 'docs/wycheproof.md', ...archive]) {
         for (const [, href] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
             if (/^https?:/.test(href)) continue;
             const [path, anchor] = href.split('#');

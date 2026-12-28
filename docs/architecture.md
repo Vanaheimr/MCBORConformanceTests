@@ -75,6 +75,9 @@ flowchart TD
 - The [validator adapter](../compare/validator.mjs) runs the application's
   worker and report code in Node with its installed packages. This
   [separate check](validator.md) covers the application outside the four-way comparison.
+- The [Wycheproof adapter](../compare/wycheproof.mjs) passes published vectors from
+  [Wycheproof](../libs/wycheproof) to the signature and key agreement functions
+  of all four COSE libraries. It is a [separate check](wycheproof.md) as well.
 
 ## How each runner resolves its libraries
 
@@ -101,7 +104,7 @@ npm versions and checkout revisions. Generation uses Python 3.11+ or Python
 [.gitmodules](../.gitmodules) lists repositories and tracking branches.
 The parent Git tree records exact commits. [CI](../.github/workflows/ci.yml)
 checks out those commits recursively. [Nightly](../.github/workflows/nightly.yml)
-then advances each top-level checkout to its configured branch tip for that run.
+then advances each top-level checkout except Wycheproof to its configured branch tip for that run.
 Both jobs install npm dependencies from the lockfiles in their respective checkouts.
 
 Run these commands from the suite root after [setup](../README.md#running)
