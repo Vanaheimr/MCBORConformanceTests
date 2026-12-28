@@ -2,7 +2,7 @@
 
 This repository compares four implementations of Metrological CBOR and COSE, in
 C#, TypeScript, Python and Rust. It contains no implementation of its own. Read
-the [README](README.md) for the profiles and commands and
+[docs/running.md](docs/running.md) for the profiles and commands and
 [docs/architecture.md](docs/architecture.md) for the structure. Use English for
 code, comments, documentation and commit messages.
 
@@ -75,7 +75,7 @@ npm test
 | Check that the harness notices wrong results | `npm run mutation` |
 | Generated readings in all four libraries | `npm run differential` |
 | The validator | `npm run validator` |
-| Google's Wycheproof vectors | `npm run wycheproof` |
+| The Wycheproof vectors | `npm run wycheproof` |
 | Vector bundle | `npm run vectors:bundle`, then `npm run vectors:verify` |
 | Generated documentation | `npm run docs:check` |
 
@@ -98,5 +98,6 @@ npm test
   together.
 - Add a numbered section to `FINDINGS.md` for a new difference or decision. State
   what was measured and what is only assumed. Update the totals in `README.md`.
+- Keep `README.md` short. Details belong in `docs/`.
 - Do not weaken a test, limit or gate in `compare/` to make a change pass.
 - State which checks you ran and which you left out.

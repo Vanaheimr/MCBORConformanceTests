@@ -12,7 +12,7 @@ The harness invokes every runner as a subprocess:
 <runner-binary-or-command> --protocol 1 <output-json-path> <vector-file-1> [vector-file-2 ...]
 ```
 
-- `--protocol 1`: declares the recording schema version (`protocolVersion: 1`). Runners should refuse unknown protocol versions with a non-zero exit code.
+- `--protocol 1`: declares the recording schema version (`protocolVersion: 1`). Runners should refuse unknown protocol versions with a non-zero exit code. For compatibility, omitting the version selects v1.
 - `<output-json-path>`: absolute path where the runner writes its UTF-8 JSON recording.
 - `<vector-file-*>`: one or more vector JSON files (`suite` + `cases`). The order matters: `inputSha256` must contain the lowercase hex SHA-256 digest of each input file in the exact order received.
 - When running X.509 suites (`cose-x509`, `cose-x509-messages`, `cose-x509-signers`, `cose-x509-validate`), the shared certificate corpus `cose-x509-corpus.json` sits in the same directory as the vector file.
@@ -42,6 +42,9 @@ Rules enforced by `validateRecording` in [compare/validation.mjs](../compare/val
 2. No extra keys are allowed in `results`.
 3. `inputSha256` must match the exact length and order of the input vector files.
 4. `runner` must match the identifier configured in the harness.
+
+`version` names the library or assembly and `runtime` the interpreter or runtime.
+Older v1 recordings may omit `runtime`.
 
 ## 3. Check Object Shapes
 

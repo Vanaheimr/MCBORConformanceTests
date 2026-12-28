@@ -4,7 +4,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const read = file => readFileSync(file, 'utf8');
-const archive = readdirSync('docs/findings').filter(f => f.endsWith('.md')).map(f => 'docs/findings/' + f);
+const markdown = directory => readdirSync(directory).filter(f => f.endsWith('.md')).map(f => directory + '/' + f);
+const archive = markdown('docs/findings');
 
 test('the findings index preserves every historical section exactly once', () => {
     const expected = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -25,7 +26,7 @@ test('the repository map covers every top-level submodule', () => {
 });
 
 test('local documentation links resolve to files and section anchors', () => {
-    for (const file of ['README.md', 'AGENTS.md', 'FINDINGS.md', 'ROADMAP.md', 'docs/architecture.md', 'docs/dependencies.md', 'docs/interop.md', 'docs/wycheproof.md', ...archive]) {
+    for (const file of ['README.md', 'AGENTS.md', 'FINDINGS.md', 'ROADMAP.md', ...markdown('docs'), ...archive]) {
         for (const [, href] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
             if (/^https?:/.test(href)) continue;
             const [path, anchor] = href.split('#');

@@ -1,6 +1,6 @@
 # Conformance findings
 
-[Run the suite](README.md#running) · [Roadmap](ROADMAP.md) · [Historical investigations](#historical-investigations)
+[Run the suite](docs/running.md#setup) · [Roadmap](ROADMAP.md) · [Historical investigations](#historical-investigations)
 
 ## Current decisions
 
@@ -25,10 +25,10 @@ for the four former coverage-factor differences.
 - All four exercise COSE and X.509 and verify each other's messages. The
   independent DER reader checks certificate counts and framing. It does not
   decide trust.
-- The [coverage matrix](README.md#specification-coverage) links verdicts to
+- The [coverage matrix](docs/coverage.md#specification-coverage) links verdicts to
   20 active specification sections and ten selected COSE and X.509 topics. Individual
   clauses can still lack tests.
-- A [mutation experiment](README.md#mutation-testing) found a missing
+- A [mutation experiment](docs/test-methods.md#mutation-testing) found a missing
   reference byte check for the integer `-1`. The current regression checks
   require `20` and cover the transitions at `-24/-25` and `-256/-257`.
 

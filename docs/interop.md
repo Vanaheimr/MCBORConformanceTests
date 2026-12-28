@@ -1,6 +1,6 @@
 # Interoperability guide
 
-[Run the suite](../README.md#running) · [Findings](../FINDINGS.md)
+[Run the suite](running.md#setup) · [Findings](../FINDINGS.md)
 
 The tag is registered: IANA assigned **44252** on 2026-08-19, with that
 specification as its

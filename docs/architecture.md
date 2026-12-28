@@ -107,7 +107,7 @@ checks out those commits recursively. [Nightly](../.github/workflows/nightly.yml
 then advances each top-level checkout except Wycheproof to its configured branch tip for that run.
 Both jobs install npm dependencies from the lockfiles in their respective checkouts.
 
-Run these commands from the suite root after [setup](../README.md#running)
+Run these commands from the suite root after [setup](running.md#setup)
 and installing the validator dependencies as described in the [validator guide](validator.md).
 
 ```sh
@@ -128,4 +128,4 @@ lockfiles to identify npm versions.
 | .NET or Rust codec | Test the standalone COSE dependency and the suite's top-level codec pin independently. They can select different revisions. |
 | TypeScript codec | Test the checkout for measurements. To test a release inside COSE.TS or the validator, check each consumer's installed version separately. |
 | Python codec | Exercise the affected project directly. A measurement-codec change does not update the COSE wire parser. |
-| COSE behavior | Run the [full suite](../README.md#running) and `npm run docs:check`. For an intentional feature change, regenerate the matrix with `npm run docs:features` and review the diff. Run `npm run validator` for application changes. |
+| COSE behavior | Run the [full suite](running.md#setup) and `npm run docs:check`. For an intentional feature change, regenerate the matrix with `npm run docs:features` and review the diff. Run `npm run validator` for application changes. |
