@@ -18,6 +18,8 @@ flowchart TD
     ts -->|npm| mts
     net["COSE.NET"] -->|ProjectReference| mnet["MetrologicalCBOR.NET"]
     rs["COSE.RS"] -->|Cargo Git| mrs["MetrologicalCBOR.RS"]
+    app -->|WebAssembly| rs
+    app -->|WebAssembly| mrs
     py["COSE.PY"] -->|internal module| bridge["cbor_bridge.py"]
     mpy["MetrologicalCBOR.PY"]
 ```
@@ -35,6 +37,8 @@ stands alone. None of the four measurement libraries requires a COSE package.
 The [MetrologicalCBORValidator application](../libs/MetrologicalCBORValidator) installs both
 `@vanaheimr/cose` and `@vanaheimr/metrological-cbor` under its **own** npm lockfile.
 Updating either TypeScript submodule leaves these installations unchanged.
+Its second opinion page also uses COSE.RS and MetrologicalCBOR.RS from Git, at the
+commits in its `rust/second-opinion/Cargo.lock`. The suite does not run that page.
 For the six message types inside COSE.TS, see the
 [message architecture](https://github.com/Vanaheimr/COSE.TS/blob/master/docs/architecture.md).
 
