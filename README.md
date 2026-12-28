@@ -32,7 +32,7 @@ subsequent runs.
 | Selected COSE and X.509 topics including parser limits | 10 / 10 |
 | JSON output limit checks included above | 72 / 72 |
 | Validator checks (separate run) | 350 / 350 |
-| [Wycheproof](docs/wycheproof.md) checks (separate run) | 52,266 / 52,316, the other 50 [known](FINDINGS.md#39-what-wycheproof-found-added-2026-12-28) |
+| [Wycheproof](docs/wycheproof.md) checks (separate run) | 52,313 / 52,316, the other 3 [known](FINDINGS.md#39-what-wycheproof-found-added-2026-12-28) |
 | Curated mutations killed | 28 / 28 (100%) |
 | Differential checks in the local run | 2,527 |
 | [Nightly differential checks](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52099920550) per platform | 39,007 |
