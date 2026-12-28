@@ -285,10 +285,13 @@ revision pinned since 2026-12-28 raises a `CoseError`.
 The [reviewed results](compare/wycheproof-expected.json) now list no known
 deviations. Any deviation fails the run.
 
-Where Wycheproof leaves the choice, the libraries differ in one point. C# accepts
-an RSASSA-PKCS1-v1_5 signature whose hash identifier lacks the NULL parameter. The
-other three refuse it. All four refuse an X25519 or X448 public key that leads
-to an all-zero secret.
+Where Wycheproof leaves the choice, all four libraries now agree on every
+group. Previously C# (Bouncy Castle's `RsaDigestSigner`) accepted an
+RSASSA-PKCS1-v1_5 signature whose `DigestInfo` lacked the ASN.1 `NULL`
+parameter (ten Wycheproof groups), while TypeScript, Python and Rust refused
+it. COSE.NET now verifies RSASSA-PKCS1-v1_5 by exact RFC 8017 §9.2 comparison
+requiring the `NULL` parameter as well. All four also refuse an X25519 or X448
+public key that leads to an all-zero secret.
 
 ## 40. Unused bits in a certificate (added 2026-12-28)
 
