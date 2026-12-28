@@ -1,16 +1,5 @@
 {
-    "known": [
-        {
-            "reader": "rust",
-            "observed": "accepts",
-            "reason": "Ed448 verification ignores the seven unused bits in the last octet of R, which RFC 8032 requires to be zero. Only the holder of the private key can make such a signature.",
-            "cases": [
-                "ed448.63",
-                "ed448.64",
-                "ed448.65"
-            ]
-        }
-    ],
+    "known": [],
     "choices": {
         "ed25519": {
             "cases": 29,
