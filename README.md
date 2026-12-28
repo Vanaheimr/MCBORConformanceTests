@@ -56,7 +56,7 @@ As of December 28, 2026
 |---|---:|
 | Required results, including the exchange between the libraries | 5,974 / 5,974 |
 | Specification sections with evidence | 20 / 20 |
-| Validator | 350 / 350 |
+| Validator | 377 / 377 |
 | Wycheproof | 52,313 / 52,316 |
 | Comparisons of generated readings, per night and platform | 39,007, no failure |
 | Deliberate faults detected | 28 / 28 |

@@ -60,6 +60,11 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
     const versions = validatorVersions(root);
     const validateReport = buildReportValidator(root);
 
+    // Check certificate chains at the same instant as the four library runners, and
+    // once more after every certificate of the corpus has expired.
+    const validateAt = Date.parse(corpus.validateAt);
+    const afterExpiry = Date.parse('2050-01-01T00:00:00Z');
+
     const checks = [];
     const suiteStats = {};
 
@@ -78,6 +83,24 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
             record(suite, `${caseId}:report-schema`, false, `Report failed Draft 2020-12 schema: ${msg}`);
         }
         return rep;
+    }
+
+    // The report has to name the chosen time wherever a chain was validated.
+    function namesTime(report, at) {
+        const time = report.document?.certificateTime;
+        return time?.source === 'chosen' && Date.parse(time.at) === at;
+    }
+
+    // A chain accepted at validateAt has to be refused once its certificates have
+    // expired. Without this, a validator that ignores the chosen time would pass.
+    function recordExpired(suite, c, keyText, klass) {
+        const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText, validationTime: afterExpiry });
+        const report = checkReportSchema(suite, `${c.id}:expired`, 'decode', res);
+        const ok = !('error' in res) && res.verdict.kind === 'error' && res.signatures.length >= 1 &&
+            res.signatures.every(s => s.trust === undefined || s.trust === 'failed') &&
+            res.signatures.some(s => s.trust === 'failed') && namesTime(report, afterExpiry);
+        record(suite, `${c.id}:expired`, ok,
+            'error' in res ? `error: ${res.error}` : `${res.verdict.kind}: ${res.verdict.message.en}`, klass);
     }
 
     // 1. values (CBOR decode + tag 44252 reading formatting + deterministic check + report schema)
@@ -243,7 +266,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
             ...(c.anchorCertificates ?? []),
             ...(c.countersignature?.signer ? [corpus.certificates[c.countersignature.signer]] : []),
         ].filter(Boolean);
-        const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText: anchorHexes.join('\n\n') });
+        const keyText = anchorHexes.join('\n\n');
+        const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText, validationTime: validateAt });
         const report = checkReportSchema('cose-x509-messages', c.id, 'decode', res);
 
         // The validator does not refuse a certificate that COSE does not protect. It
@@ -273,7 +297,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
                 (abbreviated
                     ? res.verdict.kind === 'warn' && codes === 'WARN_COSE_SIGNATURE_UNCHECKED' &&
                       Boolean(unchecked) && !isVerified(unchecked) && !isFailed(unchecked)
-                    : res.verdict.kind === 'ok' && !unchecked);
+                    : res.verdict.kind === 'ok' && !unchecked) &&
+                namesTime(report, validateAt);
             record('cose-x509-messages', c.id, ok,
                 ok ? `trusted via supplied anchor${abbreviated ? ', countersignature not checked (warn)' : ''}` : `unexpected: ${'error' in res ? res.error : res.verdict.message.en}`, klass);
 
@@ -286,6 +311,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
                     csEntry ? `${csEntry.title.en} (${isVerified(csEntry) ? 'verified' : 'failed'})` : 'not found',
                     c.countersignature.class ?? klass);
             }
+
+            recordExpired('cose-x509-messages', c, keyText, klass);
 
             // Without a trust anchor, embedded x5chain must warn and remain unchecked (never trusted).
             const noAnchor = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText: '' });
@@ -307,7 +334,7 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
     for (const c of vectors['cose-x509-signers']) {
         const klass = c.class ?? 'normative';
         const keyText = c.trustAnchors.map(name => corpus.certificates[name]).join('\n\n');
-        const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText });
+        const res = handleRequest({ ...baseRequest, mode: 'decode', text: c.message, keyText, validationTime: validateAt });
         const report = checkReportSchema('cose-x509-signers', c.id, 'decode', res);
         const entries = 'error' in res ? [] : res.signatures;
         const diagnostics = (report.diagnostics ?? []).map(d => `${d.code} ${d.path}`);
@@ -333,9 +360,11 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         const accepted = c.verdicts.every(verdict => verdict === 'accept');
         const ok = entries.length === c.verdicts.length &&
             entries.every((s, i) => c.verdicts[i] === 'accept' ? trusted(s) : isFailed(s) && s.trust === refusedTrust) &&
-            res.verdict.kind === (accepted ? 'ok' : 'error');
+            res.verdict.kind === (accepted ? 'ok' : 'error') &&
+            (!accepted || namesTime(report, validateAt));
         record('cose-x509-signers', c.id, ok, detail, klass);
         if (!accepted) continue;
+        recordExpired('cose-x509-signers', c, keyText, klass);
 
         // Without a trust anchor every chain stays unchecked, also where a crit names it.
         const noAnchor = handleRequest({ ...baseRequest, mode: 'decode', text: c.message });
