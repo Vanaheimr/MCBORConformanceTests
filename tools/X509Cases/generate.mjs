@@ -2615,15 +2615,18 @@ const CONSTRAINTS = [
 
 /**
  * The twelfth family: `rsaMeter` issued again with its keyUsage written
- * differently, as a BIT STRING whose unused bits are not zero. The value means
- * what the corpus's 03 02 07 80 means, so a reader that ignores those bits
+ * differently, breaking X.690 DER rules for BIT STRINGs: setting a bit the
+ * BIT STRING declares unused (§11.2.1), or leaving trailing zero bits in a
+ * NamedBitList (§11.2.2: `03 02 06 80` and `03 03 00 80 00`). Each value means
+ * what the corpus's `03 02 07 80` means, so a reader that ignores those rules
  * accepts the message. The control is the first row of the eighth family,
  * which carries the corpus's meter.
  *
- * `normative` by the maintainer's decision of 2026-12-28, once all four
- * libraries refused it. It was `survey` while COSE.NET accepted it.
+ * `normative` by the maintainer's decision of 2026-12-28.
  */
-const UNUSED_BIT_SET = hex('030207A0');
+const UNUSED_BIT_SET      = hex('030207A0');
+const TRAILING_ZERO_BIT   = hex('03020680');
+const TRAILING_ZERO_OCTET = hex('0303008000');
 
 const EXTENSION_VALUES = [
     {
@@ -2643,6 +2646,43 @@ const EXTENSION_VALUES = [
                      'an extension value is DER as well [RFC 5280, Section 4.2]. The issuer ' +
                      'signed the certificate as it stands. The arbiter calls it DER, because ' +
                      'it does not look into the OCTET STRING around an extension value.',
+    },
+    {
+        id:          'a-meter-whose-key-usage-has-a-trailing-zero-bit',
+        chain:       () => [constrainedMeter(extensionField(
+                                extension(OID.basicConstraints, true, END_ENTITY),
+                                extension(OID.keyUsage,         true, TRAILING_ZERO_BIT))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, extension(OID.keyUsage, true, TRAILING_ZERO_BIT)]],
+        expected:    'reject',
+        reason:      'the keyUsage of the meter certificate is not DER: a named BIT STRING ' +
+                     'must omit trailing zero bits',
+        constraint:  'keyUsage 03 02 06 80 on the meter, instead of 03 02 07 80',
+        description: 'The keyUsage of the meter certificate encodes digitalSignature with six ' +
+                     'unused bits instead of seven, leaving one trailing zero bit. "Where BER ' +
+                     'allows the addition of trailing 0 bits to a bitstring value that has a ' +
+                     'NamedBitList, DER requires that all trailing 0 bits be removed" [X.690, ' +
+                     'Section 11.2.2], and an extension value is DER as well [RFC 5280, Section ' +
+                     '4.2]. The issuer signed the certificate as it stands. The arbiter calls it ' +
+                     'DER, because it does not look into the OCTET STRING around an extension value.',
+    },
+    {
+        id:          'a-meter-whose-key-usage-has-a-trailing-zero-octet',
+        chain:       () => [constrainedMeter(extensionField(
+                                extension(OID.basicConstraints, true, END_ENTITY),
+                                extension(OID.keyUsage,         true, TRAILING_ZERO_OCTET))),
+                            constrainedAuthority(authorityExtensions())],
+        marks:       [[0, extension(OID.keyUsage, true, TRAILING_ZERO_OCTET)]],
+        expected:    'reject',
+        reason:      'the keyUsage of the meter certificate is not DER: a named BIT STRING ' +
+                     'must omit trailing zero octets',
+        constraint:  'keyUsage 03 03 00 80 00 on the meter, instead of 03 02 07 80',
+        description: 'The keyUsage of the meter certificate encodes digitalSignature across two ' +
+                     'octets with a trailing zero octet (`03 03 00 80 00`). Under X.690, Section ' +
+                     '11.2.2 all trailing zero bits of a NamedBitList BIT STRING must be removed ' +
+                     'in DER, and an extension value is DER as well [RFC 5280, Section 4.2]. The ' +
+                     'issuer signed the certificate as it stands. The arbiter calls it DER, ' +
+                     'because it does not look into the OCTET STRING around an extension value.',
     },
 ];
 

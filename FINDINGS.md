@@ -4,7 +4,7 @@
 
 ## Current decisions
 
-On 2026-12-28 all four implementations passed the 5,974 normative checks and
+On 2026-12-28 all four implementations passed the 5,988 normative checks and
 agreed on every shared mCBOR and JSON check. The
 [exception list](compare/expected-divergences.json) holds the seven EdDSA rows of
 [§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27), and by the
@@ -264,12 +264,16 @@ The [Wycheproof run](docs/wycheproof.md) puts 13,079 cases for signatures and ke
 agreement to all four libraries. C# and Python passed all of them from the
 start. There were two deviations. Neither lets anybody forge a signature or learn a key.
 
-**Rust: unused bits in an Ed448 signature.** The last octet of R has seven unused
-bits. RFC 8032 §5.2.3 decodes them as part of the y coordinate, so a signature
-that sets one of them is invalid. COSE.RS ignores them (three cases). The hash
-covers R as it was sent, so only the holder of the private key can make such
-a signature. Setting these bits in a finished signature breaks it, which 119
-changed signatures confirmed.
+**Rust: unused bits in an Ed448 signature (fixed).** The last octet of R has seven
+unused bits. RFC 8032 §5.2.3 decodes them as part of the y coordinate, so a
+signature that sets one of them is invalid. COSE.RS previously ignored them
+(three cases: `ed448.63`, `ed448.64`, `ed448.65`). The hash covers R as it was
+sent, so only the holder of the private key could make such a signature. Setting
+these bits in a finished signature breaks it, which 119 changed signatures
+confirmed. COSE.RS enforces canonical Ed448 point encodings (`y < p`, rejecting
+non-zero unused bits 448..454 in `A` and `R`) since c9f1810, so all four
+libraries now pass all 13,079 Wycheproof cases (52,316 / 52,316) with zero
+known deviations.
 
 **TypeScript: the wrong kind of error (fixed).** A `COSE_Key` can give y as a sign
 bit. If no point on the curve has that x, COSE.TS raised a `RangeError` of its
@@ -278,9 +282,8 @@ elliptic curve library instead of a `CoseError` (47 cases). The error came from
 else and catches only `CoseError`. The key itself was always refused. The
 revision pinned since 2026-12-28 raises a `CoseError`.
 
-The Ed448 deviation is recorded in the
-[reviewed results](compare/wycheproof-expected.json). Any other deviation fails the
-run. COSE.RS is unchanged.
+The [reviewed results](compare/wycheproof-expected.json) now list no known
+deviations. Any deviation fails the run.
 
 Where Wycheproof leaves the choice, the libraries differ in one point. C# accepts
 an RSASSA-PKCS1-v1_5 signature whose hash identifier lacks the NULL parameter. The
@@ -310,9 +313,17 @@ or a certificate by them. The [validator](docs/validator.md) still accepts the
 certificate, because it installs COSE.TS 0.20.0 from npm. Its verdict is recorded
 and not required.
 
-X.690 §11.2.2 also requires that a list of named bits, such as keyUsage, ends
-with its last set bit. All four libraries accept `03 02 06 80` and
-`03 03 00 80 00`, which break that rule. This was measured once and has no row.
+X.690 §11.2.2 also requires that a list of named bits, such as `keyUsage`, ends
+with its last set bit (omitting all trailing zero bits, or encoding an all-zero
+value as `03 01 00`). Previously all four libraries accepted `03 02 06 80` and
+`03 03 00 80 00`. Two `normative` rows in
+[cose-x509-messages](vectors/cose-x509-messages.json) now carry meter
+certificates with those two `keyUsage` encodings (with the corpus's `03 02 07 80`
+as control). All four libraries refuse both: COSE.NET since e89c8c3, COSE.TS
+since 53d8c9d, COSE.PY since a23ad14 and COSE.RS since f52474b. The
+[validator](docs/validator.md) still accepts all three certificates because it
+installs COSE.TS 0.20.0 from npm; its verdicts are recorded as `survey` until
+it moves to a release that includes both fixes.
 
 ## Historical investigations
 

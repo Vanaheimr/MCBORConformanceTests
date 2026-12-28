@@ -54,22 +54,19 @@ As of December 28, 2026
 
 | Check | Result |
 |---|---:|
-| Required results, including the exchange between the libraries | 5,974 / 5,974 |
+| Required results, including the exchange between the libraries | 5,988 / 5,988 |
 | Specification sections with evidence | 20 / 20 |
 | Validator | 377 / 377 |
-| Wycheproof | 52,313 / 52,316 |
+| Wycheproof | 52,316 / 52,316 |
 | Comparisons of generated readings, per night and platform | 39,007, no failure |
 | Deliberate faults detected | 28 / 28 |
 
-Two deviations are known and accepted for now. Neither lets anybody forge a
+One deviation is known and accepted for now. It does not let anybody forge a
 signature:
 
 - The libraries disagree on
   [seven unusual EdDSA signatures](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27)
   that only the owner of a key can make.
-- COSE.RS accepts
-  [three invalid Ed448 signatures](FINDINGS.md#39-what-wycheproof-found-added-2026-12-28)
-  in which unused bits are set.
 
 ## Quick start
 
