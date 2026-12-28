@@ -235,7 +235,9 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
     for (const c of vectors['cose-x509-messages']) {
         // The validator has neither of these options.
         if ([c.maxCertificates, c.expectedAlgorithm].some(o => o !== undefined)) continue;
-        const klass = c.class ?? 'normative';
+        // COSE.TS up to 0.20.0, which the validator installs, accepts this certificate
+        // (FINDINGS.md, section 40). Require the refusal once it uses a later one.
+        const klass = c.id === 'a-meter-whose-key-usage-sets-an-unused-bit' ? 'survey' : c.class ?? 'normative';
         const anchorHexes = [
             ...(c.trustAnchors ?? []).map(name => corpus.certificates[name]),
             ...(c.anchorCertificates ?? []),

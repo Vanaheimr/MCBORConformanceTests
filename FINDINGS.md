@@ -4,13 +4,11 @@
 
 ## Current decisions
 
-On 2026-12-28 all four implementations passed the 5,969 normative checks and
+On 2026-12-28 all four implementations passed the 5,974 normative checks and
 agreed on every shared mCBOR and JSON check. The
-[exception list](compare/expected-divergences.json) holds eight rows. By the
-maintainer's decision the seven EdDSA rows of
-[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27) stay for now. The
-certificate of [§40](#40-unused-bits-in-a-certificate-added-2026-12-28) is
-accepted by COSE.NET only. No specification decision is pending
+[exception list](compare/expected-divergences.json) holds the seven EdDSA rows of
+[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27), and by the
+maintainer's decision they stay for now. No specification decision is pending
 for the four former coverage-factor differences.
 
 | Input | Typed CBOR round trip | Canonical text and JSON strings |
@@ -296,21 +294,21 @@ A DER BIT STRING states how many bits of its last octet are unused, and X.690
 them. Read without that rule, it means the same as `03 02 07 80`, so one value
 has several encodings.
 
-A `survey` row in [cose-x509-messages](vectors/cose-x509-messages.json) carries
-such a meter certificate, signed by its issuer as it stands:
+A `normative` row in [cose-x509-messages](vectors/cose-x509-messages.json) carries
+such a meter certificate, signed by its issuer as it stands. All four libraries
+refuse it. Python and Rust already did, TypeScript does since COSE.TS f899445 and
+C# since COSE.NET d543565.
 
-| C# | TypeScript | Python | Rust |
-|---|---|---|---|
-| **verifies** | refuses | refuses | refuses |
-
-TypeScript refuses it since COSE.TS f899445. C# compares the encoding of the
-whole certificate with the bytes it received (§25), but the value of an extension
-is wrapped in an OCTET STRING, which that comparison does not look into. The DER
+COSE.NET accepted it when the row was added. It reads the value with Bouncy
+Castle, which ignores the unused bits. It compares the encoding of the whole
+certificate with the bytes it received (§25), but the value of an extension is
+wrapped in an OCTET STRING, which that comparison does not look into. The DER
 arbiter does not look into it either and calls the certificate DER.
 
 The bits have no meaning and the issuer signed them, so nobody gains a right
-or a certificate by them. The disagreement is in the
-[exception list](compare/expected-divergences.json).
+or a certificate by them. The [validator](docs/validator.md) still accepts the
+certificate, because it installs COSE.TS 0.20.0 from npm. Its verdict is recorded
+and not required.
 
 X.690 §11.2.2 also requires that a list of named bits, such as keyUsage, ends
 with its last set bit. All four libraries accept `03 02 06 80` and

@@ -26,8 +26,8 @@ subsequent runs.
 
 | Measure | Result |
 |---|---:|
-| Normative checks passed | 5,969 / 5,969 |
-| Shared observations that differed, all [known](FINDINGS.md#current-decisions) | 8 |
+| Normative checks passed | 5,974 / 5,974 |
+| Shared observations that differed, all [known](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27) | 7 |
 | Active specification sections with evidence | 20 / 20 |
 | Selected COSE and X.509 topics including parser limits | 10 / 10 |
 | JSON output limit checks included above | 72 / 72 |
@@ -234,8 +234,7 @@ the implementations again.
 
 The [divergence baseline](compare/expected-divergences.json) lists the
 divergences that are known, today the seven EdDSA rows of
-[§38](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27) and the
-certificate of [§40](FINDINGS.md#40-unused-bits-in-a-certificate-added-2026-12-28).
+[§38](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
 Each exception needs the full recorded observation, a reason and a reference.
 New or changed observations fail the run. A resolved exception triggers a
 review warning on a full run. An exception never cancels a normative failure.

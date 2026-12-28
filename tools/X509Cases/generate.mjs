@@ -2620,14 +2620,14 @@ const CONSTRAINTS = [
  * accepts the message. The control is the first row of the eighth family,
  * which carries the corpus's meter.
  *
- * `survey`, because the libraries disagree.
+ * `normative` by the maintainer's decision of 2026-12-28, once all four
+ * libraries refused it. It was `survey` while COSE.NET accepted it.
  */
 const UNUSED_BIT_SET = hex('030207A0');
 
 const EXTENSION_VALUES = [
     {
         id:          'a-meter-whose-key-usage-sets-an-unused-bit',
-        class:       'survey',
         chain:       () => [constrainedMeter(extensionField(
                                 extension(OID.basicConstraints, true, END_ENTITY),
                                 extension(OID.keyUsage,         true, UNUSED_BIT_SET))),
@@ -3581,7 +3581,7 @@ writeFileSync(join(root, 'vectors', 'cose-x509-messages.json'),
                                'RSASSA-PSS under a message that names no algorithm (§35, ' +
                                'normative), and a caller who demands that COSE protect the ' +
                                'end-entity certificate (§37, normative), and a certificate with an ' +
-                               'extension value that is not DER (§40, survey). A row may carry ' +
+                               'extension value that is not DER (§40, normative). A row may carry ' +
                                '`anchorCertificates`, trust anchors that are not in the ' +
                                'corpus, as DER in hex, `maxCertificates`, the limit to ' +
                                'verify it with instead of the default, ' +
