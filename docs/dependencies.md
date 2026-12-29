@@ -4,7 +4,7 @@ Source versions, direct runtime requirements and pinned npm versions. NuGet vers
 
 | Project | Version | Target | Direct dependencies |
 | --- | --- | --- | --- |
-| MCBORConformanceTests | private | Node.js `>=24.11.0` | `ajv` `^8.21.0` → `8.21.0` |
+| MCBORConformanceTests | private | Node.js `>=24.11.0` | `ajv` `^8.20.0` → `8.20.0` |
 | TypeScript runner | private | Node.js `>=24.11.0` | `tsx` `^4.20.3` → `4.23.16` |
 | [COSE.GO](../libs/COSE.GO) | 0.1.0 | Go `>=1.26.0` | `github.com/Vanaheimr/MetrologicalCBOR.GO` `v0.0.0-20261229013241-4b957fa0d6b7`<br>`github.com/cloudflare/circl` `v1.6.5`<br>`golang.org/x/crypto` `v0.62.0` |
 | [COSE.NET](../libs/COSE.NET) | 0.1.0 | `net11.0` | `BouncyCastle.Cryptography` `2.7.0`<br>`org.GraphDefined.Vanaheimr.MetrologicalCBOR` `0.1.0` (when `'$(UseMetrologicalCBORPackage)' == 'true'`)<br>`MetrologicalCBOR.NET` |
@@ -16,7 +16,7 @@ Source versions, direct runtime requirements and pinned npm versions. NuGet vers
 | [MetrologicalCBOR.PY](../libs/MetrologicalCBOR.PY) | 0.1.0 | Python `>=3.10` | — |
 | [MetrologicalCBOR.RS](../libs/MetrologicalCBOR.RS) | 0.1.0 | Rust `1.75` | — |
 | [MetrologicalCBOR.TS](../libs/MetrologicalCBOR.TS) | 0.15.0 | Node.js `>=24.11.0` | — |
-| [MetrologicalCBORValidator](../libs/MetrologicalCBORValidator) | 1.0.0 | Node.js `>=24.11.0` | `@vanaheimr/cose` `file:vendor/vanaheimr-cose-0.20.1-git.53d8c9d.tgz` → `0.20.1-git.53d8c9d`<br>`@vanaheimr/metrological-cbor` `^0.15.0` → `0.15.0` |
+| [MetrologicalCBORValidator](../libs/MetrologicalCBORValidator) | 1.0.0 | Node.js `>=24.11.0` | `@vanaheimr/cose` `^0.20.0` → `0.20.0`<br>`@vanaheimr/metrological-cbor` `^0.15.0` → `0.15.0` |
 | [specification](../libs/specification) | Whitepapers | Test input | — |
 | [wycheproof](../libs/wycheproof) | Wycheproof | Test input | — |
 
