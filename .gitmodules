@@ -43,3 +43,11 @@
 	url = https://github.com/C2SP/wycheproof.git
 	branch = main
 	shallow = true
+[submodule "libs/MetrologicalCBOR.GO"]
+	path = libs/MetrologicalCBOR.GO
+	url = https://github.com/Vanaheimr/MetrologicalCBOR.GO.git
+	branch = master
+[submodule "libs/COSE.GO"]
+	path = libs/COSE.GO
+	url = https://github.com/Vanaheimr/COSE.GO.git
+	branch = master
