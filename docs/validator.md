@@ -20,9 +20,10 @@ exported report is validated against the validator's Draft 2020-12 schema
 (`libs/MetrologicalCBORValidator/schemas/validation-report-v1.schema.json`).
 `compare/validator.test.mjs` runs the same harness as part of `npm test`.
 
-The validator lockfile selects a private COSE.TS build from commit
-`53d8c9d`. The three malformed keyUsage certificates in finding 40 are
-normative. The X.509 worker must refuse all three and accept the control.
+The validator lockfile selects the published `@vanaheimr/cose` 0.21.0 and
+`@vanaheimr/metrological-cbor` 0.16.0 releases from npm. The three malformed
+keyUsage certificates in finding 40 are normative. The X.509 worker must refuse
+all three and accept the control.
 
 For a separate check of both second-opinion engines install the Rust
 `wasm32-unknown-unknown` target and run `npm run validator:wasm`. The command

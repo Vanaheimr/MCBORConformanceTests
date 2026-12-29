@@ -52,7 +52,6 @@ Both wheels install independently.
 The [MetrologicalCBORValidator application](../libs/MetrologicalCBORValidator) installs both
 `@vanaheimr/cose` and `@vanaheimr/metrological-cbor` under its **own** npm lockfile.
 Updating either TypeScript submodule leaves these installations unchanged.
-The validator currently uses a lockfile-verified COSE tarball from its vendor directory.
 Its second opinion page also uses COSE.RS and MetrologicalCBOR.RS from Git, at the
 commits in its `rust/second-opinion/Cargo.lock`. The separate `npm run validator:wasm` check exercises both engines on four certificate cases.
 For the six message types inside COSE.TS, see the

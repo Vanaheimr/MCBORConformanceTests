@@ -62,9 +62,6 @@ Local results on December 29, 2026. Wycheproof and nightly figures come from ear
 | Local differential comparisons, seed 44252 | 2,527 / 2,527 |
 | Deliberate faults detected | 28 / 28 |
 
-The validator currently pins a private COSE.TS build for the three DER
-checks in [the validator tests](docs/validator.md).
-
 One deviation is known and accepted for now. It does not let anybody forge a
 signature:
 
