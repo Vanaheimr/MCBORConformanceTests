@@ -47,7 +47,7 @@ cover the worker. They exclude these four additional comparisons.
 ## Validation time
 
 Certificate chains are checked at the `validateAt` time of the
-[certificate corpus](../vectors/cose-x509-corpus.json), as in the four library
+[certificate corpus](../vectors/cose-x509-corpus.json), as in the five library
 runners. The result therefore does not depend on the day of the run.
 
 Each chain that is accepted with a trust anchor is checked again as of 2050, when

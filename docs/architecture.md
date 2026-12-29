@@ -1,6 +1,6 @@
 # COSE and MetrologicalCBOR repository map
 
-Use this map to find **which codec a change reaches**. The four MetrologicalCBOR
+Use this map to find **which codec a change reaches**. The five MetrologicalCBOR
 libraries encode measurement values (CBOR tag 44252). The COSE libraries sign,
 authenticate and encrypt payload bytes. An application can pass a reading from
 any implementation to any COSE library. That data exchange creates no build dependency.
@@ -86,17 +86,17 @@ flowchart TD
   the TypeScript codec's `scripts/record.ts` and the Rust codec's
   `mcbor-conformance` binary. COSE and X.509 runs use the combined adapters.
 - [Cross-feeding](../compare/cross-feed.mjs) turns eligible outputs into inputs
-  for the other three languages, giving 12 directed exchanges in a full run.
+  for the other four languages, giving 20 directed exchanges in a full run.
   For example, a Rust signature can become a Python verification case.
   See [interoperability](interop.md) and the [COSE feature matrix](cose-features.md).
 - [DerArbiter](../tools/DerArbiter/) checks DER framing independently using
   `System.Formats.Asn1`. The COSE implementations evaluate the certificate chains.
 - The [validator adapter](../compare/validator.mjs) runs the application's
   worker and report code in Node with its installed packages. This
-  [separate check](validator.md) covers the application outside the four-way comparison.
+  [separate check](validator.md) covers the application outside the five-way comparison.
 - The [Wycheproof adapter](../compare/wycheproof.mjs) passes published vectors from
   [Wycheproof](../libs/wycheproof) to the signature and key agreement functions
-  of all four COSE libraries. It is a [separate check](wycheproof.md) as well.
+  of all five COSE libraries. It is a [separate check](wycheproof.md) as well.
 
 ## How each runner resolves its libraries
 
@@ -145,7 +145,7 @@ lockfiles to identify npm versions.
 | Change | What to check |
 | --- | --- |
 | Measurement specification or annex | Review the `specification` pin and [local vectors](../vectors/). Run the affected measurement and JSON profiles across all languages. |
-| .NET or Rust codec | Test the standalone COSE dependency and the suite's top-level codec pin independently. They can select different revisions. |
+| .NET, Rust or Go codec | Test the standalone COSE dependency and the suite's top-level codec pin independently. They can select different revisions. |
 | TypeScript codec | Test the checkout for measurements. To test a release inside COSE.TS or the validator, check each consumer's installed version separately. |
 | Python codec | For shared core edits, sync both copies and test each wheel in isolation. For profile changes, test the affected package and the profile boundaries. |
 | COSE behavior | Run the [full suite](running.md#setup) and `npm run docs:check`. For an intentional feature change, regenerate the matrix with `npm run docs:features` and review the diff. Run `npm run validator` for application changes. |

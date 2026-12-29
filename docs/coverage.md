@@ -9,15 +9,15 @@ records the decisions behind the conversion rules and signature checks.
 
 ## Libraries and profiles
 
-| Profile | .NET | TypeScript | Python | Rust | DER reader |
-|---|---|---|---|---|---|
-| `mcbor` | MetrologicalCBOR.NET | All cases and ASCII output | All cases | All cases | — |
-| `json` | MetrologicalCBOR.NET | All cases | All cases | All cases | — |
-| `cose` | COSE.NET | COSE.TS | COSE.PY | COSE.RS | — |
-| `x509` | COSE.NET | COSE.TS | COSE.PY | COSE.RS | Certificate framing only |
+| Profile | .NET | TypeScript | Python | Rust | Go | DER reader |
+|---|---|---|---|---|---|---|
+| `mcbor` | MetrologicalCBOR.NET | All cases and ASCII output | All cases | All cases | All cases | — |
+| `json` | MetrologicalCBOR.NET | All cases | All cases | All cases | All cases | — |
+| `cose` | COSE.NET | COSE.TS | COSE.PY | COSE.RS | COSE.GO | — |
+| `x509` | COSE.NET | COSE.TS | COSE.PY | COSE.RS | COSE.GO | Certificate framing only |
 
-All four profiles exchange outputs in all twelve directions across C#, TypeScript, Python and Rust.
-Shared verdicts compare the four writers directly as well as checking
+All four profiles exchange outputs in all twenty directions across C#, TypeScript, Python, Rust and Go.
+Shared verdicts compare the five writers directly as well as checking
 each one against the vectors. A shared mistake still fails the vector.
 
 ## Specification coverage
@@ -51,7 +51,7 @@ sections. Do not sum the rows or interpret them as percentages of clauses
 implemented. For instance, tests for registered unit IDs do not prove
 coverage of every private registry. The matrix also maps ten selected COSE and
 X.509 topics, nine from RFCs and the parser limits. It requires evidence per case
-from all four implementations and, for certificate message framing, the independent DER reader. A dash indicates
+from all five implementations and, for certificate message framing, the independent DER reader. A dash indicates
 an inapplicable reader. These rows cover the tested topics only. Shared
 agreement verdicts and generated trials have separate results. The vector
 index lists unlinked mCBOR and JSON cases, including generic CBOR robustness.
@@ -72,7 +72,7 @@ Under [Section 2.5](https://github.com/OpenChargingTechnology/Whitepapers/blob/m
 `(5 ±1) V, k=1.00` becomes `(5 ±1) V`. The JSON string and ASCII
 output follow the same rule. A factor of 2.00 retains its scale.
 For these inputs `hex` is the original CBOR and `textHex` is the expected
-encoding after parsing text. All four readers preserve an explicit factor and its
+encoding after parsing text. All five readers preserve an explicit factor and its
 decimal scale in typed CBOR under tag §3.4. Keep the original bytes for signature verification.
 
 ## Size limits
@@ -88,6 +88,7 @@ separators and nested values all consume the same budget.
 | MetrologicalCBOR.TS | `maxOutputLength` | `ERR_JSON_LIMIT_EXCEEDED` |
 | MetrologicalCBOR.PY | `max_output_length` | `ErrorCode.JSON_LIMIT` |
 | MetrologicalCBOR.RS | `ToJsonOptions.max_output_length` | `ErrorCode::JsonLimit` |
+| MetrologicalCBOR.GO | `ToJSONOptions.MaxOutputLength` | `ErrJSONLimit` |
 
 Nine exact fits are paired with the same input and one unit less. The
 [adapter contract](runner-sdk.md#4-suite-profiles) requires a specific
@@ -102,10 +103,10 @@ consumes one item. Decoded trees use their re-encoded size and contain only
 the joined string. These limits are shared library policies.
 
 The [two-signer vector](../vectors/cose-sign.json) checks `maxVerificationPairs`
-on messages exchanged in all twelve directions. The threshold is one so
+on messages exchanged in all twenty directions. The threshold is one so
 an early success cannot hide an overrun. Extra keys repeat the first key
 and still count towards the budget. A refusal must identify the pair limit.
-For detailed verification, each of the four runners records the ordered rows
+For detailed verification, each of the five runners records the ordered rows
 and key indices, verdicts and failure reasons returned by `verifySignatures`
 or `verify_signatures`. The shared judge checks every cell against the supplied
 key order, including aliases and empty lists. Failure wording may vary.
@@ -115,13 +116,13 @@ key order, including aliases and empty lists. Failure wording may vary.
 COSE.TS has golden vectors of its own — RFC 9052, RFC 9338, RFC 6979,
 RFC 8032 and the specification's worked signed record — worth running first,
 since an implementation that cannot verify a published example has nothing to
-say about whether it agrees with the other three:
+say about whether it agrees with the other four:
 
 ```
 cd libs/COSE.TS && npm ci && npm test
 ```
 
-The one departure from "default settings" is that all four libraries sign
+The one departure from "default settings" is that all five libraries sign
 **deterministically** for the COSE suite, which is the only mode in which
 implementations can be compared byte for byte. What that means differs by
 family: RFC 6979 for ECDSA, nothing at all for EdDSA — which has no nonce to
@@ -136,5 +137,5 @@ rows disagree about every byte and every cross-verification still passes.
 
 The second departure is ECDH-ES's ephemeral key, which the vectors give rather
 than letting each side draw one, for the same reason: a key drawn per message
-would make the bytes incomparable. All four libraries take it from the caller for
+would make the bytes incomparable. All five libraries take it from the caller for
 that purpose, as they take the nonce and the content key.

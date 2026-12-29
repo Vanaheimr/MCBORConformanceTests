@@ -9,13 +9,13 @@ specification as its
 A particular focus is the **CBOR ↔ JSON document conversion**, in which every
 metrological value travels as one string in the metrological text format
 (`"1.10 kWh"`, `"(230.00 ±0.12) V, k=2"`): the suite verifies that JSON
-written by one of the four implementations converts back to the same canonical
-bytes by the other three.
+written by one of the five implementations converts back to the same canonical
+bytes by the other four.
 
 ## COSE cross-signing
 
 The second focus is **COSE cross-signing** ([RFC 9052](https://www.rfc-editor.org/rfc/rfc9052)):
-each implementation signs, and the other three verify. That is the sharpest
+each implementation signs, and the other four verify. That is the sharpest
 test of an encoder there is — a reading encodes to a pure function of its
 value, unit, prefix and uncertainty, so two implementations disagreeing about
 one byte produce signatures that fail at the other, and nothing in either
@@ -25,8 +25,8 @@ RFC 9964 — where a 4627-byte signature over a thirty-byte reading is exactly
 why a signed measurement belongs in CBOR rather than in base64 within JSON —
 and both RSA families, RSASSA-PSS of RFC 8230 and RSASSA-PKCS1-v1_5 of
 RFC 8812 — including a key with three prime factors, the multi-prime form RFC
-8230 offers and requires of nobody, which all four now sign with, to the same
-bytes, and which this suite therefore requires of all four
+8230 offers and requires of nobody, which all five now sign with, to the same
+bytes, and which this suite therefore requires of all five
 ([§28](../FINDINGS.md#28-counted-against-the-registries-and-the-nineteen-rows-that-count-produced-added-2026-11-03)).
 Classical and post-quantum signatures also meet inside single messages: a
 hybrid `COSE_Sign` carrying one of each, and a meter reading signed with the
@@ -73,14 +73,14 @@ reading with a certified key and then validates the *others'* messages,
 which is where different DER parsers meet. The certificates come from a corpus minted
 by Bouncy Castle rather than by a parser being tested — a parser checked
 against certificates its own package produced would agree with itself about any
-misreading. Those certificates are also *signed* with every algorithm the four
+misreading. Those certificates are also *signed* with every algorithm the five
 have in common, which is a different question from the keys they certify: the
 signature on a certificate is what gets verified, so a chain signed with ECDSA
 says nothing about RSA however many RSA keys it carries. Two hierarchies of
 four cover the RSA forms — the three identifiers of RFC 4055 Section 5 and the
 three RSASSA-PSS parameter sets of its Section 3.1, which are the one place in
 X.509 where an algorithm identifier does not say what it is
-([§28](../FINDINGS.md#28-counted-against-the-registries-and-the-nineteen-rows-that-count-produced-added-2026-11-03)). That argument holds for COSE.TS, COSE.PY and COSE.RS, which read
+([§28](../FINDINGS.md#28-counted-against-the-registries-and-the-nineteen-rows-that-count-produced-added-2026-11-03)). That argument holds for COSE.TS, COSE.PY, COSE.RS and COSE.GO, which read
 certificates with DER readers of their own. It does not hold for COSE.NET, whose parser *is* Bouncy
 Castle: for the C# side this corpus is the very self-check the sentence warns
 about, and no number of certificates in it can expose the leniency of the
@@ -110,7 +110,7 @@ everybody agrees is correctly encoded is refused all the same
 
 Reading those encodings has a third party too: `tools/DerArbiter` answers the
 one question they turn on — is this certificate a single DER encoding — with
-`System.Formats.Asn1`, which is Microsoft's ASN.1 reader, is none of the four
+`System.Formats.Asn1`, which is Microsoft's ASN.1 reader, is none of the five
 under test and is itself under test for nothing. It makes §25's premise a
 measurement rather than this repository's claim: a tampering that had quietly
 become valid DER would leave eight rows asking nothing, whatever those rows

@@ -4,7 +4,7 @@
 
 ## Next work
 
-All planned roadmap milestones (`P0` through `P3.9`) are complete. New proposals will be tracked here as the specification and ecosystem evolve.
+All planned roadmap milestones (`P0` through `P3.10`) are complete. New proposals will be tracked here as the specification and ecosystem evolve.
 
 ## Ongoing checks
 
@@ -28,4 +28,5 @@ All planned roadmap milestones (`P0` through `P3.9`) are complete. New proposals
 | P3.6 | [Python COSE and X.509](docs/coverage.md#libraries-and-profiles) (`libs/COSE.PY`, full 4-way COSE/X.509 cross-verification across C#, TypeScript, Python and Rust) |
 | P3.7 | [Mutation testing](docs/test-methods.md#mutation-testing) across comparison code and recorded observations |
 | P3.8 | [Generated mutation testing](docs/test-methods.md#generated-mutations) (`compare/generated-mutations.mjs`, scheduled in Nightly) |
-| P3.9 | [Wycheproof vectors](docs/wycheproof.md) (`libs/wycheproof`, `compare/wycheproof.mjs`, 13,079 cases for signatures and key agreement in all four languages) |
+| P3.9 | [Wycheproof vectors](docs/wycheproof.md) (`libs/wycheproof`, `compare/wycheproof.mjs`, 13,079 cases for signatures and key agreement in all five languages) |
+| P3.10 | [Go MetrologicalCBOR and COSE](FINDINGS.md#44-go-as-the-fifth-implementation-added-2026-12-29) (`libs/MetrologicalCBOR.GO`, `libs/COSE.GO`, full 5-way conformance, differential and Wycheproof coverage across C#, TypeScript, Python, Rust and Go) |

@@ -5,8 +5,8 @@
 ## Setup
 
 Prerequisites: .NET SDK 11, Node.js ≥ 24.11.0, Python ≥ 3.10 (`python` on Windows,
-`python3` elsewhere), Rust ≥ 1.89 (`rustc` and `cargo`) and one-time network access for
-NuGet restore, Cargo crates and npm dependencies. Install the schema validator at the
+`python3` elsewhere), Rust ≥ 1.89 (`rustc` and `cargo`), Go ≥ 1.26 (`go`) and one-time network access for
+NuGet restore, Cargo crates, Go modules and npm dependencies. Install the schema validator at the
 repository root before using any driver entry point.
 
 ```sh
@@ -156,10 +156,10 @@ merging. GitHub Actions, tsx and Ajv have weekly update checks.
 
 | Directory | Contents |
 |---|---|
-| [libs](../.gitmodules) | Eleven pinned repositories: specification, `MetrologicalCBOR.{NET,TS,PY,RS}`, `COSE.{NET,TS,PY,RS}`, `MetrologicalCBORValidator` and Wycheproof |
+| [libs](../.gitmodules) | Thirteen pinned repositories: specification, `MetrologicalCBOR.{NET,TS,PY,RS,GO}`, `COSE.{NET,TS,PY,RS,GO}`, `MetrologicalCBORValidator` and Wycheproof |
 | [vectors](../vectors/) | Additional measurement, JSON, robustness, COSE and X.509 cases |
 | [regressions](../regressions/) | Reproducible differential inputs and expected results |
-| [runners](../runners/) | C#, TypeScript, Python and Rust adapters |
+| [runners](../runners/) | C#, TypeScript, Python, Rust and Go adapters |
 | [examples](../examples/) | Protocol v1 Runner SDK sample adapter |
 | [docs](.) | Interoperability guide, Runner SDK and historical findings |
 | [compare](../compare/) | Validation, cross-feeds, comparison, reporting, bundling and mutation tests |
