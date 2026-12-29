@@ -1,17 +1,17 @@
 import { isDeepStrictEqual } from 'node:util';
 import { validate } from '../validation.mjs';
 
-// Keep generated values inside the common decimal range of all three models.
+// Keep generated values inside the common decimal range of all four models.
 const units = { 2: 'Wh', 4: 'A', 5: 'V' };
 const prefixes = { '-3': 'm', 0: '', 3: 'k' };
 const factors = ['', '1', '1.0', '1.00', '2', '2.00'];
 const properties = {
     coefficient: { type: 'string', pattern: '^(0|-?[1-9][0-9]{0,19})$' },
-    scale: { type: 'integer', minimum: 0, maximum: 6 },
+    scale: { type: 'integer', minimum: 0, maximum: 28 },
     unit: { enum: [4, 5, 2] },
     prefix: { enum: [0, -3, 3] },
     uncertainty: { type: ['integer', 'null'], minimum: 0, maximum: 1000 },
-    uncertaintyScale: { type: 'integer', minimum: 0, maximum: 4 },
+    uncertaintyScale: { type: 'integer', minimum: 0, maximum: 28 },
     factor: { enum: factors },
     normal: { type: 'boolean' },
 };
@@ -35,8 +35,8 @@ export function generate(seed, count) {
         const uncertainty = next() % 3 ? next() % 1001 : null;
         return {
             coefficient: String(next() % 2 ? n : -1n - n),
-            scale: next() % 7, unit: pick(properties.unit.enum), prefix: pick(properties.prefix.enum),
-            uncertainty, uncertaintyScale: uncertainty === null ? 0 : next() % 5,
+            scale: next() % 29, unit: pick(properties.unit.enum), prefix: pick(properties.prefix.enum),
+            uncertainty, uncertaintyScale: uncertainty === null ? 0 : next() % 29,
             factor: uncertainty === null ? '' : pick(factors),
             normal: uncertainty !== null && next() % 3 === 0,
         };

@@ -328,6 +328,42 @@ since 53d8c9d, COSE.PY since a23ad14 and COSE.RS since f52474b. The
 installs COSE.TS 0.20.0 from npm; its verdicts are recorded as `survey` until
 it moves to a release that includes both fixes.
 
+## 41. Exact decimal boundaries and object input (added 2026-12-29)
+
+At MetrologicalCBOR.NET 02d0f14 the text parser accepted 1e-29 A as zero
+at scale 28. An uncertainty of the same size also became zero. The CBOR
+decoder refused 1e-29, but reduced scale 29 for zero and a coefficient
+of ten. The JObject API read both "1,25" and "1,2,5" as 125. The latter
+API is specific to .NET. It is separate from the text mapping in JSON.
+
+Tag §3.1 and text §2.2 require the scale to survive. The fixed .NET parser
+refuses values outside its exact Decimal range, including explicit trailing
+zeros. Automatic JSON reading detection preserves an unrecognized string.
+A bare JSON number still uses the general CBOR number converter. The other
+three readers represented the tested values exactly. The adapter regressions
+exercise both outcomes, independently specified bytes and the controls.
+These extra cases run outside the common 5,988 normative checks.
+
+## 42. Validator certificate checks (added 2026-12-29)
+
+The validator with the npm release 0.20.0 accepted the three certificates
+in §40. A private package built from COSE.TS 53d8c9d refused them. The
+validator now takes the classification from the original vectors. All 380
+normative checks pass. Both second-opinion engines reported an unreadable
+certificate in these three cases and confirmed the control. The Rust build
+used COSE.RS f52474b and MetrologicalCBOR.RS 30f9c8f.
+
+## 43. One Python wire core and two profiles (added 2026-12-29)
+
+The Python packages now share the RFC 8949 primitives described in the
+[repository map](docs/architecture.md). A local comparison against
+MetrologicalCBOR.PY 42d5c9e and COSE.PY a23ad14 exercised 96,481 inputs in
+three modes. These included every input of length zero, one and two bytes,
+seeded samples and byte substitutions. All 289,443 comparisons matched on
+decoded representations and re-encoding or rejection class, including
+measurement error codes and offsets. COSE diagnostic wording was excluded.
+This is a compatibility sample. Independent vectors still determine conformance.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

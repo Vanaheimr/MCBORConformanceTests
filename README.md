@@ -48,7 +48,7 @@ messages are decrypted and certificate chains are validated.
 
 ## Current state
 
-As of December 28, 2026
+Local results on December 29, 2026. Wycheproof and nightly figures come from earlier runs
 ([CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52317265120),
 [Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52302974735)):
 
@@ -56,10 +56,14 @@ As of December 28, 2026
 |---|---:|
 | Required results, including the exchange between the libraries | 5,988 / 5,988 |
 | Specification sections with evidence | 20 / 20 |
-| Validator | 377 / 377 |
+| Validator | 380 / 380 |
 | Wycheproof | 52,316 / 52,316 |
 | Comparisons of generated readings, per night and platform | 39,007, no failure |
+| Local differential comparisons, seed 44252 | 2,527 / 2,527 |
 | Deliberate faults detected | 28 / 28 |
+
+The validator currently pins a private COSE.TS build for the three DER
+checks in [the validator tests](docs/validator.md).
 
 One deviation is known and accepted for now. It does not let anybody forge a
 signature:

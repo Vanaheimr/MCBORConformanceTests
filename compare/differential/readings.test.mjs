@@ -12,7 +12,9 @@ test('seeds reproduce a stable prefix and exercise exact widths, scales and opti
     assert.deepEqual(inputs.slice(0, 100), generate(123, 100));
     assert.notDeepEqual(inputs, generate(124, 512));
     assert.equal(new Set(inputs.map(v => v.factor)).size, 6);
-    assert.equal(new Set(inputs.map(v => v.scale)).size, 7);
+    assert.equal(new Set(inputs.map(v => v.scale)).size, 29);
+    assert.equal(new Set(inputs.map(v => v.uncertaintyScale)).size, 29);
+    assert.equal(oracle({ ...base, coefficient: '1', scale: 28 }).hex, 'D9ACDC82C482381B0104');
     for (const input of inputs) oracle(input);
     for (const [coefficient, encoded] of [
         ['-1', '20'], ['0', '00'], ['-24', '37'], ['-256', '38FF'], ['-257', '390100'],

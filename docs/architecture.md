@@ -8,8 +8,7 @@ any implementation to any COSE library. That data exchange creates no build depe
 ## Library and application dependencies
 
 Each arrow points **from a consumer to the code it uses**. The labels describe
-standalone builds. The diagram shows project dependencies and the local Python
-codec. External packages are summarized below.
+standalone builds. The Python arrows include a shared source file. External packages are summarized below.
 
 ```mermaid
 flowchart TD
@@ -21,26 +20,41 @@ flowchart TD
     app -->|WebAssembly| rs
     app -->|WebAssembly| mrs
     py["COSE.PY"] -->|internal module| bridge["cbor_bridge.py"]
-    mpy["MetrologicalCBOR.PY"]
+    bridge -->|bundled source| core["_cbor_core.py"]
+    mpy["MetrologicalCBOR.PY"] -->|source| core
     go["COSE.GO"] -->|Go module| mgo["MetrologicalCBOR.GO"]
 ```
 
-COSE.PY implements its own CBOR reader and writers. Its measurement counterpart
-stands alone. None of the four measurement libraries requires a COSE package.
+The Python wheels each ship a private copy of the same standard-library module.
+Edit [the source](../libs/MetrologicalCBOR.PY/metrological_cbor/_cbor_core.py) in
+MetrologicalCBOR.PY, then run `python tools/sync_python_cbor.py --write` here and
+review both submodule diffs. Without `--write` the command only checks for drift.
+The [profile tests](../runners/python/cbor_profiles.py) also check this on
+`npm test`. The two Python profiles share code, so their agreement alone
+cannot establish correct bytes. Keep independent expected bytes in tests.
+
+The common cursor counts items, checks limits, reads headers and handles scalar
+values, tags and arrays. The common writer uses preferred heads and floats.
+The measurement profile translates failure categories and offsets, handles
+decimals and rejects indefinite lengths. COSE reads indefinite chunks,
+retains ordered pairs even when Python keys compare equal, and keeps protected
+bytes intact. Its deterministic writer rejects duplicate encoded keys.
+Both wheels install independently.
 
 | COSE library | How it gets CBOR support | Measurement library |
 | --- | --- | --- |
 | [COSE.NET](../libs/COSE.NET) uses BouncyCastle.Cryptography | `COSE/COSE.csproj` references the project selected by `MetrologicalCBORProject`, which defaults to a nested Git submodule. | [MetrologicalCBOR.NET](../libs/MetrologicalCBOR.NET) uses Newtonsoft.Json. |
 | [COSE.TS](../libs/COSE.TS) uses `@noble` packages | `src/cbor.ts` imports the published npm package `@vanaheimr/metrological-cbor`. | [MetrologicalCBOR.TS](../libs/MetrologicalCBOR.TS) publishes that package with no required runtime dependencies. |
-| [COSE.PY](../libs/COSE.PY) uses `cryptography` | `vanaheimr_cose/cbor_bridge.py` handles CBOR within COSE.PY. | [MetrologicalCBOR.PY](../libs/MetrologicalCBOR.PY) uses the standard library. |
+| [COSE.PY](../libs/COSE.PY) uses `cryptography` | `cbor_bridge.py` defines the envelope profile over the bundled `_cbor_core.py`. | [MetrologicalCBOR.PY](../libs/MetrologicalCBOR.PY) uses the standard library. |
 | [COSE.RS](../libs/COSE.RS) uses RustCrypto and other crates | Cargo pulls `metrological-cbor` from Git for the value model and deterministic encoder. `src/cbor_bridge.rs` handles wire decoding and order-preserving encoding. | [MetrologicalCBOR.RS](../libs/MetrologicalCBOR.RS) has no third-party dependencies. |
 | [COSE.GO](../libs/COSE.GO) uses the Go standard library, `golang.org/x/crypto` and `cloudflare/circl` | Go module dependency on `github.com/Vanaheimr/MetrologicalCBOR.GO`. `cbor_bridge.go` handles wire decoding and order-preserving encoding. | [MetrologicalCBOR.GO](../libs/MetrologicalCBOR.GO) uses only the Go standard library. |
 
 The [MetrologicalCBORValidator application](../libs/MetrologicalCBORValidator) installs both
 `@vanaheimr/cose` and `@vanaheimr/metrological-cbor` under its **own** npm lockfile.
 Updating either TypeScript submodule leaves these installations unchanged.
+The validator currently uses a lockfile-verified COSE tarball from its vendor directory.
 Its second opinion page also uses COSE.RS and MetrologicalCBOR.RS from Git, at the
-commits in its `rust/second-opinion/Cargo.lock`. The suite does not run that page.
+commits in its `rust/second-opinion/Cargo.lock`. The separate `npm run validator:wasm` check exercises both engines on four certificate cases.
 For the six message types inside COSE.TS, see the
 [message architecture](https://github.com/Vanaheimr/COSE.TS/blob/master/docs/architecture.md).
 
@@ -134,5 +148,5 @@ lockfiles to identify npm versions.
 | Measurement specification or annex | Review the `specification` pin and [local vectors](../vectors/). Run the affected measurement and JSON profiles across all languages. |
 | .NET or Rust codec | Test the standalone COSE dependency and the suite's top-level codec pin independently. They can select different revisions. |
 | TypeScript codec | Test the checkout for measurements. To test a release inside COSE.TS or the validator, check each consumer's installed version separately. |
-| Python codec | Exercise the affected project directly. A measurement-codec change does not update the COSE wire parser. |
+| Python codec | For shared core edits, sync both copies and test each wheel in isolation. For profile changes, test the affected package and the profile boundaries. |
 | COSE behavior | Run the [full suite](running.md#setup) and `npm run docs:check`. For an intentional feature change, regenerate the matrix with `npm run docs:features` and review the diff. Run `npm run validator` for application changes. |

@@ -60,6 +60,52 @@ function generatedReadings() {
     return { suite: 'values', cases };
 }
 
+// Tag §3.1 and text §2.2 require the original scale, including zeros.
+// Encode the small set of boundary cases independently of every reader.
+function decimalBoundaries() {
+    const cases = [];
+    for (const scale of [27, 28, 29, 30]) {
+        const fraction = 'C48238' + (scale - 1).toString(16).toUpperCase();
+        const digits = '0.' + '0'.repeat(scale - 1);
+        for (const [kind, text, body] of [
+            ['positive', digits + '1 A', '82' + fraction + '0104'],
+            ['negative', '-' + digits + '9 A', '82' + fraction + '2804'],
+            ['zero', digits + '0 A', '82' + fraction + '0004'],
+            ['trailing', digits.slice(0, -1) + '10 A', '82' + fraction + '0A04'],
+            ['uncertainty', '(5 ±' + digits + '1) A', '84050400' + fraction + '01'],
+            ['factor', '(5 ±1) A, k=' + digits + '1', '84050400A2010102' + fraction + '01'],
+        ]) cases.push({ id: kind + scale, text, hex: 'D9ACDC' + body, outside: scale > 28 });
+    }
+    // Preferred positive bignums (RFC 8949 §3.4.3), one unit apart.
+    cases.push({ id: 'maximum', text: '79228162514264337593543950335 A',
+                 hex: 'D9ACDC82C24CFFFFFFFFFFFFFFFFFFFFFFFF04', outside: false },
+               { id: 'overflow', text: '79228162514264337593543950336 A',
+                 hex: 'D9ACDC82C24D0100000000000000000000000004', outside: true });
+    return cases;
+}
+
+function checkBoundaries(runner, results, boundaries) {
+    for (const { id, text, hex, outside } of boundaries) {
+        const row = results['values:' + id];
+        const fromJson = results['json-to-cbor:' + id].toCbor;
+        if (outside && runner === 'csharp') {
+            assert.ok(rejected(row.decode, 'decode'), id + ' decode');
+            assert.ok(rejected(row.parse, 'parse'), id + ' parse');
+            // Automatic recognition leaves unrepresentable strings intact.
+            const utf8 = Buffer.from(text);
+            const head = utf8.length < 24 ? [96 + utf8.length] : [120, utf8.length];
+            assert.equal(fromJson.hex, Buffer.concat([Buffer.from(head), utf8]).toString('hex').toUpperCase(), id);
+        } else {
+            assert.equal(row.parse.hex, hex, id + ' parse');
+            assert.equal(row.reencode.hex, hex, id + ' reencode');
+            assert.equal(row.format.text, text, id + ' format');
+            assert.equal(fromJson.hex, hex, id + ' JSON');
+        }
+    }
+    assert.equal(results['json-to-cbor:bare'].toCbor.hex, 'C482381C01');
+    for (const id of ['comma', 'grouped']) assert.ok(rejected(results['values-invalid:' + id].parse, 'parse'), id);
+}
+
 // Exercise the real adapters with deliberately mislabelled and malformed
 // fixtures. Keep these out of the published conformance vectors and counts.
 for (const runner of ['csharp', 'typescript', 'python', 'rust', 'go']) {
@@ -68,6 +114,14 @@ for (const runner of ['csharp', 'typescript', 'python', 'rust', 'go']) {
         t.after(() => rmSync(dir, { recursive: true, force: true }));
         const input = join(dir, 'input.json');
         const readings = generatedReadings();
+        const boundaries = decimalBoundaries();
+        readings.cases.push(...boundaries.map(({ id, hex, text }) => ({ id, hex, text })));
+        const json = join(dir, 'json.json');
+        writeFileSync(json, JSON.stringify({
+            suite: 'json-to-cbor',
+            cases: [...boundaries.map(({ id, text }) => ({ id, json: JSON.stringify(text) })),
+                    { id: 'bare', json: '1e-29' }],
+        }));
         const generated = join(dir, 'readings.json');
         writeFileSync(generated, JSON.stringify(readings));
         const output = join(dir, 'output.json');
@@ -75,6 +129,8 @@ for (const runner of ['csharp', 'typescript', 'python', 'rust', 'go']) {
             suite: 'values-invalid',
             cases: [
                 ...['7FFF', '8000', 'FFFF'].map(id => ({ id, hex: 'D9ACDC820519' + id })),
+                { id: 'comma', text: '1,25 A' },
+                { id: 'grouped', text: '1,2,5 A' },
                 { id: 'bad-hex', hex: 'GG' },
                 { id: 'bad-value', hex: '00' },
                 { id: 'bad-text', text: 'not a reading' },
@@ -83,26 +139,26 @@ for (const runner of ['csharp', 'typescript', 'python', 'rust', 'go']) {
         }));
         if (runner === 'csharp')
             execFileSync('dotnet', ['run', '--project', 'runners/csharp/ConformanceRunner',
-                                    '-c', 'Release', '--', output, input, generated]);
+                                    '-c', 'Release', '--', output, input, generated, json]);
         else if (runner === 'python')
-            execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', output, input, generated]);
+            execFileSync(pythonCommand, ['-B', 'runners/python/runner.py', output, input, generated, json]);
         else if (runner === 'rust') {
             ensureRustBinary('.');
-            execFileSync(rustBinary('.'), [output, input, generated]);
+            execFileSync(rustBinary('.'), [output, input, generated, json]);
         }
         else if (runner === 'go') {
             ensureGoBinary('.');
-            execFileSync(goBinary('.'), [output, input, generated]);
+            execFileSync(goBinary('.'), [output, input, generated, json]);
         }
         else
-            execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/record.ts', output, input, generated],
+            execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/record.ts', output, input, generated, json],
                          { cwd: 'runners/typescript' });
 
         const { results, protocolVersion, inputSha256, version, runtime } = JSON.parse(readFileSync(output, 'utf8'));
         assert.equal(protocolVersion, 1);
         assert.match(version, /^\d+\.\d+\.\d+/);
         assert.match(runtime, /^v?\d+\.\d+\.\d+/);
-        assert.deepEqual(inputSha256, [fileHash(input), fileHash(generated)]);
+        assert.deepEqual(inputSha256, [fileHash(input), fileHash(generated), fileHash(json)]);
         const at = id => results[`values-invalid:${id}`];
         for (const id of ['7FFF', '8000', 'FFFF']) assert.ok(rejected(at(id).decode, 'decode'));
         assert.equal(at('bad-hex').runner.status, 'error');
@@ -111,7 +167,8 @@ for (const runner of ['csharp', 'typescript', 'python', 'rust', 'go']) {
         assert.ok(rejected(at('bad-text').parse, 'parse'));
         assert.deepEqual(at('valid').decode, { status: 'ok' });
         assert.equal(at('valid').parse.hex, 'D9ACDC820504');
-        for (const { id, hex, text } of readings.cases) {
+        checkBoundaries(runner, results, boundaries);
+        for (const { id, hex, text } of generatedReadings().cases) {
             const result = results['values:' + id];
             assert.equal(result.parse.hex, hex, text);
             assert.equal(result.reencode.hex, hex, text);
@@ -119,6 +176,10 @@ for (const runner of ['csharp', 'typescript', 'python', 'rust', 'go']) {
         }
     });
 }
+
+test('Python CBOR profiles agree on the shared subset and preserve COSE header order', () => {
+    execFileSync(pythonCommand, ['-B', 'runners/python/cbor_profiles.py'], { stdio: 'inherit' });
+});
 
 test('independent Python unit tests', () => {
     execFileSync(pythonCommand, ['-B', '-m', 'unittest', 'discover', '-s', 'tests'],

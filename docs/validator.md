@@ -20,6 +20,16 @@ exported report is validated against the validator's Draft 2020-12 schema
 (`libs/MetrologicalCBORValidator/schemas/validation-report-v1.schema.json`).
 `compare/validator.test.mjs` runs the same harness as part of `npm test`.
 
+The validator lockfile selects a private COSE.TS build from commit
+`53d8c9d`. The three malformed keyUsage certificates in finding 40 are
+normative. The X.509 worker must refuse all three and accept the control.
+
+For a separate check of both second-opinion engines install the Rust
+`wasm32-unknown-unknown` target and run `npm run validator:wasm`. The command
+builds the locked Wasm module and checks the four certificates directly
+in TypeScript and Rust at the corpus validation time. The 380 normative checks
+cover the worker. They exclude these four additional comparisons.
+
 ## Supported operations
 
 | Operation | Validator mode / API | Shared suites exercised | Notes |
@@ -61,4 +71,4 @@ The validator is an inspection and conversion tool, not a signing or decryption 
 Only the validator's own repository tests these functions:
 
 - **Charging sessions**: the check from the start to the end reading.
-- **The second opinion**: a page that also runs COSE.RS and MetrologicalCBOR.RS as WebAssembly and compares the verdicts.
+- **The second opinion UI** and the comparisons beyond the four certificate cases above.

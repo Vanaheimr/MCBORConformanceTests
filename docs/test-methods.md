@@ -37,7 +37,9 @@ npm run differential -- --replay regressions/explicit-unity.json
 The [generator](../compare/differential/readings.mjs) builds exact signed
 integers around CBOR width boundaries and the JavaScript safe integer limit.
 It varies decimal scale, A/V/Wh, milli and kilo prefixes, uncertainty magnitude
-and scale, coverage factor and distribution. The generator computes reference
+and scale, coverage factor and distribution. The generator covers scales 0 through 28 for both value and uncertainty.
+A separate adapter regression checks scales 27 through 30 and both sides of
+the 96-bit coefficient limit. The generator computes reference
 bytes and text independently using BigInt. The scope is the shared measurement
 and JSON subset. COSE and X.509 have their own conformance profiles.
 
