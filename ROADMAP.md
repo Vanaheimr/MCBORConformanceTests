@@ -19,7 +19,7 @@ All planned roadmap milestones (`P0` through `P3.9`) are complete. New proposals
 |---|---|
 | P0 | [Explicit coverage factors and byte preservation](FINDINGS.md#current-decisions) |
 | P1 | [Divergence and coverage checks, registry and resource limits](docs/test-methods.md#regression-policy) |
-| P2 | [Differential tests](docs/test-methods.md#four-way-differential-tests), [benchmarks](docs/running.md#benchmarks), [coverage](docs/coverage.md#specification-coverage), [runtime and pin checks](docs/running.md#continuous-integration) |
+| P2 | [Differential tests](docs/test-methods.md#five-way-differential-tests), [benchmarks](docs/running.md#benchmarks), [coverage](docs/coverage.md#specification-coverage), [runtime and pin checks](docs/running.md#continuous-integration) |
 | P3.1 | [Interactive HTML report](docs/running.md#reading-the-results) (`compare/html-report.mjs` -> `results/report.html`) |
 | P3.2 | [JUnit XML export](docs/running.md#reading-the-results) (`compare/junit.mjs` -> `results/junit.xml`, surveys isolated from normative failures) |
 | P3.3 | [Versioned test vector bundles](docs/running.md#vector-bundles) (`compare/bundle-vectors.mjs`, SHA-256 manifest + verification) |

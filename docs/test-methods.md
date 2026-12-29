@@ -21,7 +21,7 @@ Separate processes check the default registry, register private IDs 32768
 and 65535, reject duplicate registrations and compare their exact wire bytes.
 Registration never changes the default-reader recordings.
 
-## Four-way differential tests
+## Five-way differential tests
 
 `npm test` runs the [regression corpus](../regressions/) and 128 generated
 readings after the conformance suite. CI uses seed 44252. Nightly runs
@@ -43,7 +43,7 @@ the 96-bit coefficient limit. The generator computes reference
 bytes and text independently using BigInt. The scope is the shared measurement
 and JSON subset. COSE and X.509 have their own conformance profiles.
 
-Each reading produces nineteen comparisons across C#, TypeScript, Python and Rust.
+Each reading produces nineteen comparisons across C#, TypeScript, Python, Rust and Go.
 They cover decoding, formatting, parsing canonical and supplied text, binary
 re-encoding, JSON array output, JSON round trips, JSON input, truncated CBOR
 and invalid uncertainty statements. Additional probes wrap a reading in an
@@ -51,7 +51,7 @@ array with true and null under one to four nested maps. They compare JSON
 output, round trips and input with independently constructed bytes. Three
 malformed CBOR variants and three malformed JSON variants must each fail
 in the expected operation. Each reader must satisfy the reference
-even if all four agree. The original binary representation of explicit
+even if all five agree. The original binary representation of explicit
 unity is checked separately from the canonical text. The differential counts
 are separate from the normative vector counts.
 

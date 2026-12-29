@@ -222,26 +222,30 @@ A holds a component of small order. No signer makes such a value, but the owner
 of a key can.
 
 Fifteen `survey` rows in
-[cose-sign1-messages](vectors/cose-sign1-messages.json) ask all four libraries.
+[cose-sign1-messages](vectors/cose-sign1-messages.json) ask all five libraries.
 [tools/EddsaCases](tools/EddsaCases/generate.mjs) generates them without using
 any of the libraries. The libraries disagree on seven rows:
 
-| Row | C# | TypeScript | Python | Rust |
-|---|---|---|---|---|
-| Ed25519, small-order component in R | verifies | verifies | refuses | refuses |
-| Ed25519, small-order component in the key | verifies | verifies | refuses | refuses |
-| Ed25519, R is the neutral element | verifies | verifies | verifies | refuses |
-| Ed448, small-order component in R | verifies | verifies | refuses | refuses |
-| Ed448, small-order component in the key | verifies | verifies | refuses | refuses |
-| Ed448, the same key, component cancelled | verifies | verifies | verifies | refuses |
-| Ed448, R is the neutral element | verifies | verifies | verifies | refuses |
+| Row | C# | TypeScript | Python | Rust | Go |
+|---|---|---|---|---|---|
+| Ed25519, small-order component in R | verifies | verifies | refuses | refuses | refuses |
+| Ed25519, small-order component in the key | verifies | verifies | refuses | refuses | refuses |
+| Ed25519, R is the neutral element | verifies | verifies | verifies | refuses | refuses |
+| Ed448, small-order component in R | verifies | verifies | refuses | refuses | refuses |
+| Ed448, small-order component in the key | verifies | verifies | refuses | refuses | verifies |
+| Ed448, the same key, component cancelled | verifies | verifies | verifies | refuses | verifies |
+| Ed448, R is the neutral element | verifies | verifies | verifies | refuses | verifies |
 
-C# and TypeScript verify with the cofactor, Python and Rust without. In the
+C# and TypeScript verify with the cofactor, Python and Rust without. On
+Ed25519, Go (`crypto/ed25519` plus COSE.GO's weak-point checks) matches Rust:
+it verifies without the cofactor and refuses a small-order R. On Ed448, Go
+(`cloudflare/circl/sign/ed448`) refuses a small-order component in R and
+accepts a small-order component in the key as well as a neutral R. In the
 third, sixth and seventh row both equations hold. Rust refuses them because of
 an R of small order, or on Ed448 a key with a small-order component. RFC 8032
 does not ask for either check.
 
-All four agree on the other eight rows. They verify the ordinary Ed448 signature
+All five agree on the other eight rows. They verify the ordinary Ed448 signature
 and the Ed25519 key whose component cancels. They refuse a key that is the
 neutral element, one written with y = p + 1 or with the sign bit set, and an S
 that is not smaller than the group order.
@@ -340,9 +344,9 @@ Tag §3.1 and text §2.2 require the scale to survive. The fixed .NET parser
 refuses values outside its exact Decimal range, including explicit trailing
 zeros. Automatic JSON reading detection preserves an unrecognized string.
 A bare JSON number still uses the general CBOR number converter. The other
-three readers represented the tested values exactly. The adapter regressions
-exercise both outcomes, independently specified bytes and the controls.
-These extra cases run outside the common 5,988 normative checks.
+four readers (TypeScript, Python, Rust and Go) represented the tested values
+exactly. The adapter regressions exercise both outcomes, independently specified
+bytes and the controls. These extra cases run outside the common normative checks.
 
 ## 42. Validator certificate checks (added 2026-12-29)
 
@@ -363,6 +367,36 @@ seeded samples and byte substitutions. All 289,443 comparisons matched on
 decoded representations and re-encoding or rejection class, including
 measurement error codes and offsets. COSE diagnostic wording was excluded.
 This is a compatibility sample. Independent vectors still determine conformance.
+
+## 44. Go as the fifth implementation (added 2026-12-29)
+
+[MetrologicalCBOR.GO](libs/MetrologicalCBOR.GO) (`4b957fa`) and
+[COSE.GO](libs/COSE.GO) (`64b9601`) joined the suite as the fifth language
+through [runners/go](runners/go/main.go). The first five-language conformance
+run found three real bugs in COSE.GO, all fixed in `64b9601`:
+
+- **Composite `ML-DSA-44-Ed25519` domain label:** COSE.GO originally encoded
+  the DER OID instead of the RFC 10073 §7 label `COMPSIG-MLDSA44-Ed25519-SHA512`.
+  After the fix its composite signatures match C#, TypeScript, Python and Rust
+  byte for byte.
+- **Explicit zero pair budget (`MaxVerificationPairs = 0`):** Using a plain
+  `int` fell back to the default `4096` when callers passed `0`. Switching the
+  option to `*int` enforces explicit zero limits on `COSE_Sign`.
+- **Strict RFC 8032 EdDSA point checks:** Go's `crypto/ed25519` accepted the
+  non-canonical neutral element with `x = 0` and the sign bit set
+  (`01 00..00 80`, RFC 8032 §5.1.3), and `circl/sign/ed448` accepted the
+  neutral element as a public key. COSE.GO now rejects both.
+
+With those fixes measured across the full suite (CI run `52590326091`):
+Go passes all 1,486 normative checks (71 survey observations), all 20 directed
+cross-feeds pass (`8,254 / 8,254` total normative checks across all five
+languages, 30/30 active sections), curated mutations score `31 / 31` (`100.0%`),
+differential testing passes `2,527 / 2,527` properties across five readers, and
+Wycheproof passes `13,079 / 13,079` (`65,395 / 65,395` across all five COSE
+libraries) with zero known deviations and identical counts on every `acceptable`
+group. Go introduces no new entries in
+[expected-divergences.json](compare/expected-divergences.json) beyond the seven
+EdDSA rows already documented in §38.
 
 ## Historical investigations
 

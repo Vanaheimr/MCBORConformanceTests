@@ -1,7 +1,7 @@
 # Working on MCBORConformanceTests
 
-This repository compares four implementations of Metrological CBOR and COSE, in
-C#, TypeScript, Python and Rust. It contains no implementation of its own. Read
+This repository compares five implementations of Metrological CBOR and COSE, in
+C#, TypeScript, Python, Rust and Go. It contains no implementation of its own. Read
 [docs/running.md](docs/running.md) for the profiles and commands and
 [docs/architecture.md](docs/architecture.md) for the structure. Use English for
 code, comments, documentation and commit messages.
@@ -31,7 +31,7 @@ code, comments, documentation and commit messages.
 - Do not change an expectation to get a green run. Fix the library, or record the
   difference with its reason and a reference to a section of `FINDINGS.md`.
 - Expected bytes come from the specification, an RFC or a program that uses none
-  of the four libraries. Agreement of the four is not proof.
+  of the five libraries. Agreement of the five is not proof.
 - Give a new refusal a control: the same case without the defect, which must be
   accepted.
 - Libraries are changed in their own repositories. Here you only move the pin.
@@ -58,8 +58,8 @@ Change the generator, run it and review the diff. Do not edit these by hand.
 
 ## Set up and test
 
-You need .NET SDK 11, Node.js 24.11.0 or newer, Python 3.10 or newer and Rust
-1.89 or newer.
+You need .NET SDK 11, Node.js 24.11.0 or newer, Python 3.10 or newer, Rust
+1.89 or newer and Go 1.26 or newer.
 
 ```sh
 git submodule update --init --recursive
@@ -69,11 +69,11 @@ npm test
 
 | Purpose | Command |
 | --- | --- |
-| All four libraries, without the tests of the harness | `npm run conformance` |
+| All five libraries, without the tests of the harness | `npm run conformance` |
 | One profile | `npm run conformance -- --profile cose` |
 | Judge the last recordings again | `npm run report` |
 | Check that the harness notices wrong results | `npm run mutation` |
-| Generated readings in all four libraries | `npm run differential` |
+| Generated readings in all five libraries | `npm run differential` |
 | The validator | `npm run validator` |
 | The Wycheproof vectors | `npm run wycheproof` |
 | Vector bundle | `npm run vectors:bundle`, then `npm run vectors:verify` |

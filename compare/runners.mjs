@@ -99,6 +99,18 @@ export function ensureGoBinary(root) {
     goBuilt = true;
 }
 
+export function runGoTests(root, relDir) {
+    const absDir = resolve(root, relDir);
+    if (hasNativeGo()) {
+        execFileSync('go', ['test', './...'], { cwd: absDir, stdio: 'inherit' });
+    } else if (process.platform === 'win32') {
+        const wslDir = toWslPath(absDir);
+        execFileSync('wsl', ['-e', 'sh', '-c', `cd '${wslDir}' && go test ./...`], { cwd: resolve(root), stdio: 'inherit' });
+    } else {
+        throw new Error('Go toolchain not found on PATH');
+    }
+}
+
 export function execute(root, impl, output, files, { profiles, offline, benchmark = false, peakFile }) {
     const env = peakFile ? { ...process.env, MCBOR_PEAK_FILE: peakFile } : process.env;
     const args = ['--protocol', String(protocolVersion), output, ...files];

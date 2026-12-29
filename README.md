@@ -20,6 +20,7 @@ understand each other.
 | TypeScript | [MetrologicalCBOR.TS](https://github.com/Vanaheimr/MetrologicalCBOR.TS) | [COSE.TS](https://github.com/Vanaheimr/COSE.TS) |
 | Python | [MetrologicalCBOR.PY](https://github.com/Vanaheimr/MetrologicalCBOR.PY) | [COSE.PY](https://github.com/Vanaheimr/COSE.PY) |
 | Rust | [MetrologicalCBOR.RS](https://github.com/Vanaheimr/MetrologicalCBOR.RS) | [COSE.RS](https://github.com/Vanaheimr/COSE.RS) |
+| Go | [MetrologicalCBOR.GO](https://github.com/Vanaheimr/MetrologicalCBOR.GO) | [COSE.GO](https://github.com/Vanaheimr/COSE.GO) |
 
 The [MetrologicalCBORValidator](https://github.com/Vanaheimr/MetrologicalCBORValidator),
 a browser application built on the two TypeScript libraries, is
@@ -29,38 +30,39 @@ a browser application built on the two TypeScript libraries, is
 
 **Conformance** means that each library does what the specification and the RFCs
 require. Every library gets the same test vectors. The expected results are fixed
-in advance, so a mistake that all four share still fails.
+in advance, so a mistake that all five share still fails.
 
 **Interoperability** means that each library can use what the others produce. The
-output of each one goes to the other three, in all twelve directions: text and
+output of each one goes to the other four, in all twenty directions: text and
 JSON are converted back to the same bytes, signatures and MACs are verified,
 messages are decrypted and certificate chains are validated.
 
 | Question | How it is checked |
 |---|---|
-| Is every part of the specification covered? | Each section that sets rules needs evidence from all four libraries, or the run fails. [Coverage](docs/coverage.md) |
+| Is every part of the specification covered? | Each section that sets rules needs evidence from all five libraries, or the run fails. [Coverage](docs/coverage.md) |
 | Is bad input refused? | Malformed CBOR, forged messages, invalid certificates and exceeded limits must be rejected. [Coverage](docs/coverage.md#size-limits) |
-| Do the libraries agree beyond the fixed vectors? | Generated readings are compared in all four, with new ones every night. [Differential tests](docs/test-methods.md#four-way-differential-tests) |
-| Does the cryptography withstand known mistakes? | The public Wycheproof vectors run against all four COSE libraries. [Wycheproof](docs/wycheproof.md) |
+| Do the libraries agree beyond the fixed vectors? | Generated readings are compared in all five, with new ones every night. [Differential tests](docs/test-methods.md#five-way-differential-tests) |
+| Does the cryptography withstand known mistakes? | The public Wycheproof vectors run against all five COSE libraries. [Wycheproof](docs/wycheproof.md) |
 | Can a difference go unnoticed? | Any difference that is not recorded with a reason fails the run. [Regression policy](docs/test-methods.md#regression-policy) |
 | Would the suite notice a fault? | Deliberate faults are built in, and each one must be detected. [Mutation tests](docs/test-methods.md#mutation-testing) |
 | Does it stay that way? | CI tests fixed versions on Windows, Ubuntu and Debian. Nightly tests the newest commits. [CI](docs/running.md#continuous-integration) |
 
 ## Current state
 
-Local results on December 29, 2026. Wycheproof and nightly figures come from earlier runs
-([CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52317265120),
+Results on December 29, 2026 across all five implementations
+([CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52590326091);
+nightly differential figure from
 [Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52302974735)):
 
 | Check | Result |
 |---|---:|
-| Required results, including the exchange between the libraries | 5,988 / 5,988 |
-| Specification sections with evidence | 20 / 20 |
+| Required results, including the exchange between the libraries | 8,254 / 8,254 |
+| Specification and RFC sections with evidence | 30 / 30 |
 | Validator | 380 / 380 |
-| Wycheproof | 52,316 / 52,316 |
+| Wycheproof | 65,395 / 65,395 |
 | Comparisons of generated readings, per night and platform | 39,007, no failure |
-| Local differential comparisons, seed 44252 | 2,527 / 2,527 |
-| Deliberate faults detected | 28 / 28 |
+| Differential comparisons, seed 44252 | 2,527 / 2,527 |
+| Deliberate faults detected | 31 / 31 |
 
 One deviation is known and accepted for now. It does not let anybody forge a
 signature:
@@ -71,7 +73,7 @@ signature:
 
 ## Quick start
 
-You need .NET SDK 11, Node.js 24.11, Python 3.10 and Rust 1.89, or newer.
+You need .NET SDK 11, Node.js 24.11, Python 3.10, Rust 1.89 and Go 1.26, or newer.
 
 ```sh
 git clone --recurse-submodules https://github.com/Vanaheimr/MCBORConformanceTests.git

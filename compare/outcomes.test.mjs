@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileHash } from './metadata.mjs';
-import { ensureGoBinary, ensureRustBinary, goBinary, pythonCommand, rustBinary } from './runners.mjs';
+import { ensureGoBinary, ensureRustBinary, goBinary, pythonCommand, runGoTests, rustBinary } from './runners.mjs';
 import { agreeOnVerdict, refusedCriticalHeader, refusedOpening, rejected, verdictOf } from './outcomes.mjs';
 
 const refused = { status: 'ok', verified: false };
@@ -189,6 +189,10 @@ test('independent Python unit tests', () => {
 test('independent Rust unit tests', () => {
     execFileSync('cargo', ['test', '--manifest-path', 'libs/MetrologicalCBOR.RS/Cargo.toml'],
                  { stdio: 'inherit' });
+});
+
+test('independent Go unit tests', () => {
+    runGoTests('.', 'libs/MetrologicalCBOR.GO');
 });
 
 test('TypeScript and Python agree on generated readings beyond the annex', () => {
