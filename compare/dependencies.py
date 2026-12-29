@@ -74,17 +74,30 @@ def dotnet(base, resolved):
     versions = {p.attrib["Include"]: p.attrib["Version"] for p in props.iter("PackageVersion")}
     release = project.findtext(".//Version", "SDK default")
     if resolved:
+        # MSBuild has evaluated conditions on both items and their ItemGroups.
+        # Only direct dependencies of the selected target belong in this row.
         assets = json.loads(read(directory / "obj/project.assets.json"))
         release = assets["project"]["version"]
+        target = project.findtext(".//TargetFramework")
         versions = dict(key.rsplit("/", 1) for key, entry in assets["libraries"].items()
                         if entry["type"] == "package")
-    deps = [code(name) + " " + code(versions[name])
-            for name in sorted(p.attrib["Include"] for p in project.iter("PackageReference"))]
-    for ref in project.iter("ProjectReference"):
-        path = ref.attrib["Include"]
-        if path.startswith("$("):
-            path = ET.parse(ROOT / "Directory.Build.props").findtext(".//" + path[2:-1])
-        deps.append(code(Path(path.replace("\\", "/")).parent.parent.name))
+        packages = assets["project"]["frameworks"][target].get("dependencies", {})
+        references = assets["project"]["restore"]["frameworks"][target].get("projectReferences", {})
+        deps = [code(name) + " " + code(versions[name]) for name in sorted(packages)]
+        deps.extend(code(Path(path.replace("\\", "/")).parent.parent.name) for path in sorted(references))
+    else:
+        deps = []
+        for ref in project.iter("PackageReference"):
+            name = ref.attrib["Include"]
+            label = code(name) + " " + code(versions[name])
+            if "Condition" in ref.attrib:
+                label += " (when " + code(ref.attrib["Condition"]) + ")"
+            deps.append(label)
+        for ref in project.iter("ProjectReference"):
+            path = ref.attrib["Include"]
+            if path.startswith("$("):
+                path = ET.parse(ROOT / "Directory.Build.props").findtext(".//" + path[2:-1])
+            deps.append(code(Path(path.replace("\\", "/")).parent.parent.name))
     return release, code(project.findtext(".//TargetFramework")), deps
 
 
