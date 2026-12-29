@@ -4,7 +4,7 @@ import { groups } from './profiles.mjs';
 import { cryptoTopics, sections } from './sections.mjs';
 
 const documents = { tag: 'README.md', text: 'metrological-text.md' };
-const readers = ['csharp', 'typescript', 'python', 'rust'];
+const readers = ['csharp', 'typescript', 'python', 'rust', 'go'];
 const suites = [...groups.mcbor, ...groups.json];
 
 export function coverageInputs(root) {
@@ -101,7 +101,7 @@ export function matrix({ vectors, verdicts, metadata, sources, mapping = section
     for (const suite of [...groups.cose, ...groups.x509]) {
         if (!Object.hasOwn(vectors, suite)) continue;
         const [rfc, number, title] = cryptoTopics[suite];
-        const peers = ['csharp', 'typescript', 'python', 'rust'];
+        const peers = ['csharp', 'typescript', 'python', 'rust', 'go'];
         if (suite === 'cose-x509-messages') peers.push('arbiter');
         const evidence = verdicts.filter(v => v.suite === suite && peers.includes(v.impl))
             .map(({ suite, caseId, check, impl, outcome }) => ({ suite, caseId, check, impl, outcome }));
@@ -149,8 +149,8 @@ export function renderCoverage({ rows, totals: t, unlinkedVectors, profile }) {
         'Counts refer to individual reader checks. A check can support multiple sections. Observations do not establish conformance.',
         'A passing section may still contain untested requirements, for example private unit IDs or decoder resource limits.',
         'RFC rows cover selected COSE and X.509 topics. DER checks cover framing only. Generated trials are separate.', '',
-        '| Document | Section | C# | TypeScript | Python | Rust | DER |',
-        '|---|---|---|---|---|---|---|',
+        '| Document | Section | C# | TypeScript | Python | Rust | Go | DER |',
+        '|---|---|---|---|---|---|---|---|',
     ];
     for (const row of rows) {
         if (!row.cells) continue;

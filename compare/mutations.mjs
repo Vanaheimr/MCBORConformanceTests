@@ -76,6 +76,7 @@ const observations = [
     ['print-unity', 'ts', 'coverage-factors:factor-one', 'format', { text: '(5 ±1) V, k=1' }],
     ['accept-float', 'python', 'values-invalid:value-float', 'decode', { status: 'ok' }],
     ['rust-drop-scale', 'rust', 'values:spec5-04-decimal-kilowatthour', 'reencode', { hex: 'D9ACDC83C482200B0203' }],
+    ['go-drop-scale', 'go', 'values:spec5-04-decimal-kilowatthour', 'reencode', { hex: 'D9ACDC83C482200B0203' }],
     ['accept-bad-utf8', 'ts', 'cbor-robustness:utf8-lone-continuation', 'decode', { status: 'ok', hex: '6180' }],
     ['round-json-integer', 'python', 'json-to-cbor:integer', 'toCbor', { hex: 'A1617806' }],
     ['lose-document', 'csharp', 'documents:meter-reading-sorted', 'toJson', { json: '{}' }],
@@ -84,9 +85,11 @@ const observations = [
     ['accept-invalid-signature', 'ts', 'cose-sign1-messages:ed25519-the-neutral-element-written-as-p-plus-one', 'verify', { verified: true }],
     ['python-accept-invalid-signature', 'python', 'cose-sign1-messages:ed25519-the-neutral-element-written-as-p-plus-one', 'verify', { verified: true }],
     ['rust-accept-invalid-signature', 'rust', 'cose-sign1-messages:ed25519-the-neutral-element-written-as-p-plus-one', 'verify', { verified: true }],
+    ['go-accept-invalid-signature', 'go', 'cose-sign1-messages:ed25519-the-neutral-element-written-as-p-plus-one', 'verify', { verified: true }],
     ['accept-invalid-chain', 'csharp', 'cose-x509-messages:thumbprint-labelled-with-a-signature-algorithm', 'validate', { verified: true }],
     ['python-accept-invalid-chain', 'python', 'cose-x509-messages:thumbprint-labelled-with-a-signature-algorithm', 'validate', { verified: true }],
     ['rust-accept-invalid-chain', 'rust', 'cose-x509-messages:thumbprint-labelled-with-a-signature-algorithm', 'validate', { verified: true }],
+    ['go-accept-invalid-chain', 'go', 'cose-x509-messages:thumbprint-labelled-with-a-signature-algorithm', 'validate', { verified: true }],
     ['wrong-der-count', 'arbiter', 'cose-x509-messages:thumbprint-labelled-with-sha-256', 'der', { certificates: 3 }],
 ];
 

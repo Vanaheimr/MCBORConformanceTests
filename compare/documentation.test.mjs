@@ -20,7 +20,7 @@ test('the repository map covers every top-level submodule', () => {
     const paths = [...read('.gitmodules').matchAll(/^\s*path\s*=\s*(\S+)/gm)].map(m => m[1]);
     assert.ok(paths.length > 0);
     for (const file of ['docs/architecture.md', 'docs/dependencies.md']) {
-        const links = new Set([...read(file).matchAll(/\]\(\.\.\/(libs\/[^)]+)\)/g)].map(m => m[1]));
+        const links = new Set([...read(file).matchAll(/\]\(\.\.\/(libs\/[^/)]+)(?:\/[^)]*)?\)/g)].map(m => m[1]));
         assert.deepEqual(links, new Set(paths), file);
     }
 });

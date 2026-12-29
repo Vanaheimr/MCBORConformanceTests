@@ -22,6 +22,7 @@ flowchart TD
     app -->|WebAssembly| mrs
     py["COSE.PY"] -->|internal module| bridge["cbor_bridge.py"]
     mpy["MetrologicalCBOR.PY"]
+    go["COSE.GO"] -->|Go module| mgo["MetrologicalCBOR.GO"]
 ```
 
 COSE.PY implements its own CBOR reader and writers. Its measurement counterpart
@@ -33,6 +34,7 @@ stands alone. None of the four measurement libraries requires a COSE package.
 | [COSE.TS](../libs/COSE.TS) uses `@noble` packages | `src/cbor.ts` imports the published npm package `@vanaheimr/metrological-cbor`. | [MetrologicalCBOR.TS](../libs/MetrologicalCBOR.TS) publishes that package with no required runtime dependencies. |
 | [COSE.PY](../libs/COSE.PY) uses `cryptography` | `vanaheimr_cose/cbor_bridge.py` handles CBOR within COSE.PY. | [MetrologicalCBOR.PY](../libs/MetrologicalCBOR.PY) uses the standard library. |
 | [COSE.RS](../libs/COSE.RS) uses RustCrypto and other crates | Cargo pulls `metrological-cbor` from Git for the value model and deterministic encoder. `src/cbor_bridge.rs` handles wire decoding and order-preserving encoding. | [MetrologicalCBOR.RS](../libs/MetrologicalCBOR.RS) has no third-party dependencies. |
+| [COSE.GO](../libs/COSE.GO) uses the Go standard library, `golang.org/x/crypto` and `cloudflare/circl` | Go module dependency on `github.com/Vanaheimr/MetrologicalCBOR.GO`. `cbor_bridge.go` handles wire decoding and order-preserving encoding. | [MetrologicalCBOR.GO](../libs/MetrologicalCBOR.GO) uses only the Go standard library. |
 
 The [MetrologicalCBORValidator application](../libs/MetrologicalCBORValidator) installs both
 `@vanaheimr/cose` and `@vanaheimr/metrological-cbor` under its **own** npm lockfile.
@@ -53,9 +55,9 @@ specification and its `MetrologicalCBOR/test-vectors/` annex.
 flowchart TD
     annex["Whitepapers annex"] --> inputs["Selected test vectors"]
     local["Suite vectors"] --> inputs
-    inputs --> runners[".NET · TypeScript · Python · Rust"]
+    inputs --> runners[".NET · TypeScript · Python · Rust · Go"]
     runners --> records["Recordings"]
-    records --> peers["Peer checks in the other three languages"]
+    records --> peers["Peer checks in the other four languages"]
     records --> verdicts["Suite verdicts"]
     peers --> verdicts
     inputs -->|X.509| der["DER framing check"]
@@ -91,6 +93,7 @@ flowchart TD
 | [TypeScript](../runners/typescript/runner.ts) | Imports both source trees directly. The measurement tests exercise the checkout, while COSE.TS internally loads the npm codec selected by `libs/COSE.TS/package-lock.json`. |
 | [Python](../runners/python/runner.py) | Puts both source roots on the import path and dispatches measurement and COSE cases separately. |
 | [Rust](../runners/rust/Cargo.toml) | Uses two path dependencies and patches the Git source so COSE.RS resolves the same local codec as the runner. |
+| [Go](../runners/go/go.mod) | Uses `replace` directives pointing at the top-level `libs/MetrologicalCBOR.GO` and `libs/COSE.GO` checkouts. |
 
 ## Which revision did I test?
 

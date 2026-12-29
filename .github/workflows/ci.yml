@@ -96,6 +96,11 @@ jobs:
         with:
           node-version: ${{ matrix.node || '24' }}
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+          cache-dependency-path: runners/go/go.sum
+
       # The TypeScript runner needs tsx (the library itself has no runtime
       # dependencies and is imported from source). Installed explicitly from
       # the lockfile rather than by the driver's fallback `npm install`, so
@@ -138,6 +143,14 @@ jobs:
       - name: Test the Rust COSE implementation
         working-directory: libs/COSE.RS
         run: cargo test --release
+
+      - name: Test the Go Metrological CBOR implementation
+        working-directory: libs/MetrologicalCBOR.GO
+        run: go test ./...
+
+      - name: Test the Go COSE implementation
+        working-directory: libs/COSE.GO
+        run: go test ./...
 
       - name: Test the .NET Metrological CBOR and COSE implementations
         run: |

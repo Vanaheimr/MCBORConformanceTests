@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { protocolVersion } from './schemas.mjs';
 
 export const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
@@ -31,6 +31,74 @@ export function ensureRustCoseBinary(root, offline = false) {
     rustCoseBuilt = true;
 }
 
+export function goBinary(root) {
+    return join(root, 'runners', 'go', 'bin',
+                process.platform === 'win32' ? 'cose-conformance.exe' : 'cose-conformance');
+}
+
+function hasNativeGo() {
+    try {
+        execFileSync('go', ['version'], { stdio: 'ignore' });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function toWslPath(winPath) {
+    const normalized = winPath.replaceAll('\\', '/');
+    const match = /^([A-Za-z]):\/(.*)$/.exec(normalized);
+    return match ? `/mnt/${match[1].toLowerCase()}/${match[2]}` : normalized;
+}
+
+function latestGoSourceMtime(dir) {
+    let newest = 0;
+    if (!existsSync(dir)) return newest;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('.') || entry.name === 'bin') continue;
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+            const sub = latestGoSourceMtime(full);
+            if (sub > newest) newest = sub;
+        } else if (entry.name.endsWith('.go') || entry.name === 'go.mod' || entry.name === 'go.sum') {
+            const mt = statSync(full).mtimeMs;
+            if (mt > newest) newest = mt;
+        }
+    }
+    return newest;
+}
+
+let goBuilt = false;
+export function ensureGoBinary(root) {
+    const absRoot = resolve(root);
+    const bin = goBinary(absRoot);
+    if (existsSync(bin)) {
+        if (goBuilt) return;
+        const binMtime = statSync(bin).mtimeMs;
+        const newest = Math.max(
+            latestGoSourceMtime(join(absRoot, 'runners', 'go')),
+            latestGoSourceMtime(join(absRoot, 'libs', 'MetrologicalCBOR.GO')),
+            latestGoSourceMtime(join(absRoot, 'libs', 'COSE.GO')),
+        );
+        if (binMtime >= newest) {
+            goBuilt = true;
+            return;
+        }
+    }
+    const goDir = join(absRoot, 'runners', 'go');
+    if (hasNativeGo()) {
+        execFileSync('go', ['build', '-buildvcs=false', '-o', bin, '.'], { cwd: goDir, stdio: 'inherit' });
+    } else if (process.platform === 'win32') {
+        const wslDir = toWslPath(goDir);
+        execFileSync('wsl', ['-e', 'sh', '-c',
+            `cd '${wslDir}' && mkdir -p bin && GOOS=windows GOARCH=amd64 go build -buildvcs=false -o bin/cose-conformance.exe .`],
+            { cwd: absRoot, stdio: 'inherit' });
+    } else {
+        throw new Error('Go toolchain not found on PATH');
+    }
+    goBuilt = true;
+}
+
 export function execute(root, impl, output, files, { profiles, offline, benchmark = false, peakFile }) {
     const env = peakFile ? { ...process.env, MCBOR_PEAK_FILE: peakFile } : process.env;
     const args = ['--protocol', String(protocolVersion), output, ...files];
@@ -47,6 +115,12 @@ export function execute(root, impl, output, files, { profiles, offline, benchmar
             if (crypto) ensureRustCoseBinary(root, offline);
             else ensureRustBinary(root, offline);
         }
+        execFileSync(bin, args, { cwd: root, stdio, env });
+        return;
+    }
+    if (impl === 'go') {
+        const bin = goBinary(root);
+        if (!benchmark || !existsSync(bin)) ensureGoBinary(root);
         execFileSync(bin, args, { cwd: root, stdio, env });
         return;
     }

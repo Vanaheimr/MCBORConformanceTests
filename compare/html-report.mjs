@@ -37,7 +37,7 @@ function buildVectorIndex(vectors) {
 }
 
 export function renderHtmlReport(context, report, coverage) {
-    const { profiles = [], vectors = {}, csharp, ts, python, rust, arbiter } = context;
+    const { profiles = [], vectors = {}, csharp, ts, python, rust, go, arbiter } = context;
     const { verdicts = [], divergences = [], arbiterDisagreements = [], metadata = {} } = report;
 
     const perImpl = {};
@@ -61,6 +61,7 @@ export function renderHtmlReport(context, report, coverage) {
         ['TypeScript', ts, 'Node'],
         ['Python', python, 'Python'],
         ['Rust', rust, 'rustc'],
+        ['Go', go, 'Go'],
         ['Arbiter (DER)', arbiter, '.NET'],
     ].filter(([, rec]) => Boolean(rec)).map(([label, rec, runtime]) => ({
         label,
@@ -114,6 +115,7 @@ export function renderHtmlReport(context, report, coverage) {
             <td>${escapeHtml(d.typescript)}</td>
             <td>${escapeHtml(d.python ?? '—')}</td>
             <td>${escapeHtml(d.rust ?? '—')}</td>
+            <td>${escapeHtml(d.go ?? '—')}</td>
         </tr>`).join('');
 
     const suiteOptions = [...suiteSet].sort().map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
@@ -224,7 +226,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <h2>Cross-Implementation Divergences (${divergences.length})</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Case</th><th>Check</th><th>C#</th><th>TypeScript</th><th>Python</th><th>Rust</th></tr></thead>
+        <thead><tr><th>Case</th><th>Check</th><th>C#</th><th>TypeScript</th><th>Python</th><th>Rust</th><th>Go</th></tr></thead>
         <tbody>${divergenceRows}</tbody>
       </table>
     </div>

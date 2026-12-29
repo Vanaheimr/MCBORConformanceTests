@@ -46,6 +46,7 @@ const csharp = run('csharp', vectors, Object.values(files));
 const ts = run('typescript', vectors, Object.values(files));
 const python = run('python', vectors, Object.values(files));
 const rust = run('rust', vectors, Object.values(files));
+const go = run('go', vectors, Object.values(files));
 const arbiterSuite = 'cose-x509-messages';
 let arbiter;
 if (profiles.includes('x509')) {
@@ -86,7 +87,7 @@ function cross(impl, source, selected = vectors, suffix = '-cross') {
 const csharpCross = cross('csharp', ts);
 const tsCross = cross('typescript', csharp);
 const extraExchanges = [];
-const allReaders = [csharp, ts, python, rust].filter(Boolean);
+const allReaders = [csharp, ts, python, rust, go].filter(Boolean);
 for (const source of allReaders) {
     for (const target of allReaders) {
         if (source === target) continue;
@@ -99,7 +100,7 @@ const recordingHashes = hashes(dir, recordings);
 if (skipRun) verifyReplay(metadata, profile, inputHashes, recordingHashes);
 else metadata.recordings = recordingHashes;
 
-const context = { profiles, vectors, csharp, ts, python, rust, extraExchanges, csharpCross, tsCross, arbiter };
+const context = { profiles, vectors, csharp, ts, python, rust, go, extraExchanges, csharpCross, tsCross, arbiter };
 const report = { metadata, ...evaluate(context) };
 validate(schemas.report, report, 'verdicts');
 const coverage = buildCoverage(root, vectors, report);

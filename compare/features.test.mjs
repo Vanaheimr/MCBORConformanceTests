@@ -72,7 +72,7 @@ test('the judge checks every position and failure reason, including aliases and 
 
 test('recordings require every applicable probe, including per-key results', () => {
     const digest = '0'.repeat(64);
-    for (const runner of ['typescript', 'csharp', 'python', 'rust']) {
+    for (const runner of ['typescript', 'csharp', 'python', 'rust', 'go']) {
         const checks = { verify: { status: 'ok', verified: true } };
         const record = { protocolVersion: 1, inputSha256: [digest], runner, implementation: 'fixture',
                          version: '1', results: { ['cose-verify:' + signer.id]: checks } };
@@ -85,12 +85,12 @@ test('recordings require every applicable probe, including per-key results', () 
     }
 });
 
-test('feature rows require detailed evidence from all four libraries', () => {
+test('feature rows require detailed evidence from all five libraries', () => {
     const vectors = { 'cose-sign': [signer] };
     const check = { impl: 'rust', suite: 'cose-sign', caseId: signer.id, klass: 'normative',
                     check: 'cross-verify csharp→rust', outcome: 'pass' };
     const page = featureMatrix(vectors, [check, { ...check, impl: 'python', outcome: 'fail' },
                                         { ...check, impl: 'typescript', klass: 'survey' }]);
-    assert.ok(page.includes('| COSE_Sign | Gap | Gap | Fail | Pass · 1 |'));
-    assert.ok(page.includes('| Per-signature and per-key results | Gap | Gap | Gap | Gap |'));
+    assert.ok(page.includes('| COSE_Sign | Gap | Gap | Fail | Pass · 1 | Gap |'));
+    assert.ok(page.includes('| Per-signature and per-key results | Gap | Gap | Gap | Gap | Gap |'));
 });

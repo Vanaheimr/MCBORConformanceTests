@@ -6,9 +6,10 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "NOT verified: The signature is not valid for this payload and this key!",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "NOT verified: The signature is not valid for this payload and this key!"
         },
-        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python, Rust and Go the second.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
     },
     {
@@ -18,9 +19,10 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "NOT verified: The signature is not valid for this payload and this key!",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "NOT verified: The signature is not valid for this payload and this key!"
         },
-        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python, Rust and Go the second.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
     },
     {
@@ -30,9 +32,10 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "verified",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "NOT verified: The signature is not valid for this payload and this key!"
         },
-        "reason": "Both equations of RFC 8032 hold. Rust also refuses an R of small order.",
+        "reason": "Both equations of RFC 8032 hold. Rust and Go also refuse an R of small order on Ed25519.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
     },
     {
@@ -42,9 +45,10 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "NOT verified: The signature is not valid for this payload and this key!",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "NOT verified: The signature is not valid for this payload and this key!"
         },
-        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python, Rust and Go the second.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
     },
     {
@@ -54,9 +58,10 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "NOT verified: The signature is not valid for this payload and this key!",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "verified"
         },
-        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C# and TypeScript use the first, Python and Rust the second.",
+        "reason": "RFC 8032 states the equation with the cofactor and allows the one without. C#, TypeScript and Go (circl) accept a small-order component in an Ed448 key, Python and Rust use the cofactorless equation.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
     },
     {
@@ -66,7 +71,8 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "verified",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "verified"
         },
         "reason": "Both equations of RFC 8032 hold. Rust also refuses an Ed448 key with a component of small order.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"
@@ -78,7 +84,8 @@
             "csharp": "verified",
             "typescript": "verified",
             "python": "verified",
-            "rust": "NOT verified: The signature is not valid for this payload and this key!"
+            "rust": "NOT verified: The signature is not valid for this payload and this key!",
+            "go": "verified"
         },
         "reason": "Both equations of RFC 8032 hold. Rust also refuses an R of small order.",
         "reference": "FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27"

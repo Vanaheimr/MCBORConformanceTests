@@ -20,7 +20,7 @@ const paths = Object.values(files);
 const expected = paths.map(fileHash);
 const metadata = captureMetadata(root, 'mcbor+json', hashes(root, inputs));
 const cases = Object.values(vectors).flat().length;
-const names = ['csharp', 'typescript', 'python', 'rust'];
+const names = ['csharp', 'typescript', 'python', 'rust', 'go'];
 const samples = Object.fromEntries(names.map(name => [name, []]));
 const peaks = Object.fromEntries(names.map(name => [name, []]));
 const versions = {};

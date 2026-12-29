@@ -1,4 +1,4 @@
-const readers = { csharp: 'COSE.NET', typescript: 'COSE.TS', python: 'COSE.PY', rust: 'COSE.RS' };
+const readers = { csharp: 'COSE.NET', typescript: 'COSE.TS', python: 'COSE.PY', rust: 'COSE.RS', go: 'COSE.GO' };
 const names = Object.keys(readers);
 const distinct = values => [...new Set(values.filter(Boolean))].sort();
 const key = (suite, id) => suite + ':' + id;
@@ -20,7 +20,7 @@ export function featureMatrix(vectors, verdicts) {
     const lines = [
         '# COSE feature matrix',
         '',
-        'Generated from the full conformance run for the four [pinned libraries](../libs).',
+        'Generated from the full conformance run for the five [pinned libraries](../libs).',
         'Each cell counts passing normative checks attributed to that implementation.',
         'Expected refusals count as passes. **Fail** indicates a wrong result, **Gap** missing evidence,',
         'and **—** no shared test for that API. Surveys and group comparisons are excluded.',
@@ -31,7 +31,7 @@ export function featureMatrix(vectors, verdicts) {
     ];
     function section(title) {
         lines.push('', '## ' + title, '', '| Feature | ' + Object.values(readers).join(' | ') + ' | Vectors |',
-                   '| --- | ---: | ---: | ---: | ---: | --- |');
+                   '| --- | ' + names.map(() => '---:').join(' | ') + ' | --- |');
     }
     function row(label, entries, method) {
         const cells = names.map(impl => {
@@ -80,7 +80,7 @@ export function featureMatrix(vectors, verdicts) {
         all: 'All signers', threshold: 'Threshold', details: 'Per-signature and per-key results',
     })) row(name, cases.filter(c => c.pairBudgets?.some(p => p.method === method)), method);
     lines.push('', 'All three rows exercise `maxVerificationPairs`. Each verifier receives messages',
-               'from the other three libraries. The threshold cases include duplicate keys,',
+               'from the other four libraries. The threshold cases include duplicate keys,',
                'the default budget of 4,096 pairs and an explicit increase.',
                'Detail checks compare both indices, each verdict and the presence of a failure',
                'reason, including reordered, repeated and empty key lists.');

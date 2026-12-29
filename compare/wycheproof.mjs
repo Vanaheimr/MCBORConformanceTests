@@ -14,7 +14,7 @@ import { execute } from './runners.mjs';
 import { validateRecording, validateSuite } from './validation.mjs';
 
 export const suite = 'cose-primitives';
-export const readers = ['csharp', 'typescript', 'python', 'rust'];
+export const readers = ['csharp', 'typescript', 'python', 'rust', 'go'];
 // Each runner works through the cases in this many processes.
 const parts = 4;
 

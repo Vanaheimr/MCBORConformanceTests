@@ -7,7 +7,8 @@
                 "csharp": 21,
                 "typescript": 21,
                 "python": 21,
-                "rust": 21
+                "rust": 21,
+                "go": 21
             }
         },
         "rsa_signature_2048_sha256": {
@@ -16,7 +17,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_2048_sha384": {
@@ -25,7 +27,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_2048_sha512": {
@@ -34,7 +37,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_3072_sha256": {
@@ -43,7 +47,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_3072_sha384": {
@@ -52,7 +57,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_3072_sha512": {
@@ -61,7 +67,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_4096_sha256": {
@@ -70,7 +77,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_4096_sha384": {
@@ -79,7 +87,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_4096_sha512": {
@@ -88,7 +97,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_signature_8192_sha256": {
@@ -97,7 +107,8 @@
                 "csharp": 0,
                 "typescript": 0,
                 "python": 0,
-                "rust": 0
+                "rust": 0,
+                "go": 0
             }
         },
         "rsa_pkcs1_2048_sig_gen": {
@@ -106,7 +117,8 @@
                 "csharp": 3,
                 "typescript": 3,
                 "python": 3,
-                "rust": 3
+                "rust": 3,
+                "go": 3
             }
         },
         "rsa_pkcs1_3072_sig_gen": {
@@ -115,7 +127,8 @@
                 "csharp": 2,
                 "typescript": 2,
                 "python": 2,
-                "rust": 2
+                "rust": 2,
+                "go": 2
             }
         },
         "ecdh_secp256r1_ecpoint": {
@@ -124,7 +137,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "ecdh_secp384r1_ecpoint": {
@@ -133,7 +147,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "ecdh_secp521r1_ecpoint": {
@@ -142,7 +157,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "ecdh_brainpoolP256r1": {
@@ -151,7 +167,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "ecdh_brainpoolP320r1": {
@@ -160,7 +177,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "ecdh_brainpoolP384r1": {
@@ -169,7 +187,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "ecdh_brainpoolP512r1": {
@@ -178,7 +197,8 @@
                 "csharp": 1,
                 "typescript": 1,
                 "python": 1,
-                "rust": 1
+                "rust": 1,
+                "go": 1
             }
         },
         "x25519": {
@@ -187,7 +207,8 @@
                 "csharp": 223,
                 "typescript": 223,
                 "python": 223,
-                "rust": 223
+                "rust": 223,
+                "go": 223
             }
         },
         "x448": {
@@ -196,7 +217,8 @@
                 "csharp": 234,
                 "typescript": 234,
                 "python": 234,
-                "rust": 234
+                "rust": 234,
+                "go": 234
             }
         }
     },

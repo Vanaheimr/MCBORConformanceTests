@@ -95,6 +95,11 @@ jobs:
         with:
           node-version: '24'
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+          cache-dependency-path: runners/go/go.sum
+
       - name: Install the TypeScript runner's toolchain
         working-directory: runners/typescript
         run: npm ci
@@ -131,6 +136,14 @@ jobs:
       - name: Test the Rust COSE implementation
         working-directory: libs/COSE.RS
         run: cargo test --release
+
+      - name: Test the Go Metrological CBOR implementation
+        working-directory: libs/MetrologicalCBOR.GO
+        run: go test ./...
+
+      - name: Test the Go COSE implementation
+        working-directory: libs/COSE.GO
+        run: go test ./...
 
       - name: Test the .NET Metrological CBOR and COSE implementations
         run: |

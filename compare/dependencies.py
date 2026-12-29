@@ -126,10 +126,42 @@ def rust(base, resolved):
     return package["version"], "Rust " + code(package["rust-version"]), deps
 
 
+def golang(base, resolved):
+    mod = read(base / "go.mod")
+    go_match = re.search(r"^go\s+(\S+)", mod, re.MULTILINE)
+    runtime = "Go " + code(">=" + go_match.group(1)) if go_match else "Go"
+    release = "0.1.0"
+    doc_path = base / "doc.go"
+    if doc_path.exists():
+        v_match = re.search(r'Version\s*=\s*"([^"]+)"', read(doc_path))
+        if v_match:
+            release = v_match.group(1)
+    deps = []
+    in_require = False
+    for line in mod.splitlines():
+        s = line.strip()
+        if s.startswith("require ("):
+            in_require = True
+            continue
+        if in_require and s == ")":
+            in_require = False
+            continue
+        if s.startswith("require ") and "(" not in s:
+            s = s[len("require "):].strip()
+        elif not in_require:
+            continue
+        if not s or s.startswith("//") or "// indirect" in s:
+            continue
+        parts = s.split()
+        if len(parts) >= 2:
+            deps.append(code(parts[0]) + " " + code(parts[1]))
+    return release, runtime, deps
+
+
 def render(resolved):
     modules = configparser.ConfigParser()
     modules.read(ROOT / ".gitmodules", encoding="utf-8")
-    readers = {".PY": python, ".RS": rust, ".NET": dotnet, ".TS": npm}
+    readers = {".PY": python, ".RS": rust, ".NET": dotnet, ".TS": npm, ".GO": golang}
     rows = []
     intro = ("Source versions, direct runtime requirements and pinned npm versions. "
              "NuGet versions come from central package properties. Rust and Python ranges "

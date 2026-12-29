@@ -24,11 +24,13 @@ export function evaluate(inputs) {
         ...impls,
         ...(inputs.python ? [['python', inputs.python]] : []),
         ...(inputs.rust ? [['rust', inputs.rust]] : []),
+        ...(inputs.go ? [['go', inputs.go]] : []),
     ];
     const readers = [
         ...impls,
         ...(inputs.python ? [['python', inputs.python]] : []),
         ...(inputs.rust ? [['rust', inputs.rust]] : []),
+        ...(inputs.go ? [['go', inputs.go]] : []),
     ];
     const exchanges = [
         ['csharp', csharp, 'typescript', tsCross],
