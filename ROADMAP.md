@@ -4,7 +4,9 @@
 
 ## Next work
 
-All planned roadmap milestones (`P0` through `P3.10`) are complete. New proposals will be tracked here as the specification and ecosystem evolve.
+All planned milestones through P3.13 are complete. The [validator tests](docs/validator.md)
+exercise the worker and both verification engines. Browser interaction remains
+outside this suite.
 
 ## Ongoing checks
 
@@ -24,9 +26,12 @@ All planned roadmap milestones (`P0` through `P3.10`) are complete. New proposal
 | P3.2 | [JUnit XML export](docs/running.md#reading-the-results) (`compare/junit.mjs` -> `results/junit.xml`, surveys isolated from normative failures) |
 | P3.3 | [Versioned test vector bundles](docs/running.md#vector-bundles) (`compare/bundle-vectors.mjs`, SHA-256 manifest + verification) |
 | P3.4 | [Runner SDK (Protocol v1)](docs/runner-sdk.md) with reference adapter (`examples/runner-sdk/sample-runner.mjs`) and validation tests |
-| P3.5 | [Validator integration](docs/validator.md) with 601 normative checks across 18 suites, Draft 2020-12 report validation and 17 TypeScript and Rust/Wasm tests |
+| P3.5 | [Validator integration](docs/validator.md) with 631 required checks across 19 suites and Draft 2020-12 report validation |
 | P3.6 | [Python COSE and X.509](docs/coverage.md#libraries-and-profiles) (`libs/COSE.PY`, full 4-way COSE/X.509 cross-verification across C#, TypeScript, Python and Rust) |
 | P3.7 | [Mutation testing](docs/test-methods.md#mutation-testing) across comparison code and recorded observations |
 | P3.8 | [Generated mutation testing](docs/test-methods.md#generated-mutations) (`compare/generated-mutations.mjs`, scheduled in Nightly) |
 | P3.9 | [Wycheproof vectors](docs/wycheproof.md) (`libs/wycheproof`, `compare/wycheproof.mjs`, 13,079 cases for signatures and key agreement in all five languages) |
 | P3.10 | [Go MetrologicalCBOR and COSE](FINDINGS.md#44-go-as-the-fifth-implementation-added-2026-12-29) (`libs/MetrologicalCBOR.GO`, `libs/COSE.GO`, full 5-way conformance, differential and Wycheproof coverage across C#, TypeScript, Python, Rust and Go) |
+| P3.11 | [Dependency pins](docs/running.md#dependency-pins) check both MetrologicalCBOR.NET gitlinks and their checkouts in CI and before Nightly advances upstream |
+| P3.12 | [Validator second opinions and mutations](docs/validator.md#second-opinions-and-mutations) run 17 TypeScript and Rust/Wasm comparisons and detect three simulated worker faults |
+| P3.13 | [Charging session conformance](docs/validator.md#charging-sessions) covers 30 cases with signed records, split documents, meter identity, time, exact energy and report checks |

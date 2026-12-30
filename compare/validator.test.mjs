@@ -37,14 +37,20 @@ test('MetrologicalCBORValidator passes shared conformance suites and report sche
         required('cose-encrypt', id);
     required('validator-nested-record', 'encrypted-sign1');
     required('validator-nested-record', 'encrypted-sign1:disabled');
+    for (const id of ['signed-example', 'two-documents', 'end-first', 'station-transaction', 'invalid-second',
+                      'changed-start-signature', 'changed-end-signature', 'mac-as-signature', 'changed-key',
+                      'different-meter', 'different-transaction', 'earlier-across-offset', 'one-watt-hour',
+                      'decreasing-energy', 'different-energy-units'])
+        required('validator-charging-sessions', id);
     for (const [suite, minimum] of Object.entries({
         'cose-mac0': 34, 'cose-encrypt': 73, 'cose-ecdh': 11,
         'validator-countersignatures': 98, 'validator-examples': 3, 'validator-nested-record': 4,
+        'validator-charging-sessions': 30,
     })) {
         assert.ok(report.suites[suite]?.pass >= minimum, 'Missing normative coverage for ' + suite);
     }
     assert.equal(report.totals.fail, 0, 'Expected zero validator conformance failures');
-    assert.ok(report.totals.pass >= 601, `Expected broad vector coverage, got ${report.totals.pass}`);
+    assert.ok(report.totals.pass >= 631, `Expected broad vector coverage, got ${report.totals.pass}`);
     for (const suite of [
         'values',
         'coverage-factors',

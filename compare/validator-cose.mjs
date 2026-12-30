@@ -1,7 +1,6 @@
 import { X509Certificate } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { CoseKey, curveByName } from '../libs/MetrologicalCBORValidator/node_modules/@vanaheimr/cose/dist/index.js';
-import { handleRequest } from '../libs/MetrologicalCBORValidator/src/worker.ts';
 import { buildExamples } from '../libs/MetrologicalCBORValidator/src/examples.ts';
 import { signatureStatus } from '../libs/MetrologicalCBORValidator/src/report.ts';
 import { authorKey, changed, counterKey, countersigned, envelope, message, signed,
@@ -14,14 +13,14 @@ const roleOf = c => c.shape.startsWith('mac') ? 'mac' : 'encrypt';
 const entry = (role, status = 'verified', path = '$', trust = null) => ({ role, status, path, trust });
 const signature = (path, status, trust) => entry('signature', status, path, trust);
 
-export function checkValidatorCose({ vectors, corpus, baseRequest, record, checkReportSchema }) {
+export function checkValidatorCose({ vectors, corpus, baseRequest, record, checkReportSchema, worker }) {
     // A worker exception, missing check or wrong diagnostic cannot stand in for
     // authentication failure. Check both the worker and the public export.
     function check(suite, id, request, entries, {
         kind = 'ok', code, path = '$', detached = false, coversAad, readings = [], preview,
         unsorted = false, certificate, klass = 'normative',
     } = {}) {
-        const res = handleRequest({ ...baseRequest, ...request });
+        const res = worker({ ...baseRequest, ...request }, suite, id);
         const detachedBytes = request.payload?.length ?? null;
         const aadBytes = request.externalAad?.length ?? null;
         const report = checkReportSchema(suite, id, 'decode', res, detachedBytes, aadBytes);

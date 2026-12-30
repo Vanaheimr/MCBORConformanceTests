@@ -70,6 +70,13 @@ jobs:
         if: runner.os == 'Linux'
         run: git config --global --add safe.directory '*'
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check direct and nested MetrologicalCBOR.NET pins before advancing upstream
+        run: npm run pins:check
+
       # What makes this the drift detector: every submodule moves from the
       # pinned commit to its current master before the suite runs. Nothing is
       # committed — the point is the verdict, not a bump.
@@ -90,10 +97,6 @@ jobs:
         if: runner.os == 'Windows'
         with:
           python-version: '3.13'
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
 
       - uses: actions/setup-go@v6
         with:
@@ -167,6 +170,12 @@ jobs:
 
       - name: Run the validator conformance checks
         run: npm run validator
+
+      - name: Check the validator's TypeScript and Rust second opinions
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run validator:wasm
 
       - name: Run the Wycheproof vectors
         timeout-minutes: 20

@@ -20,13 +20,16 @@ function head(major, n) {
     throw new RangeError('Fixture exceeds the supported CBOR size');
 }
 
-function encode(item) {
+export const tagged = (tag, value) => ({ tag, value });
+
+export function encode(item) {
     if (item === null) return Buffer.from([0xf6]);
     if (Number.isInteger(item)) return item < 0 ? head(1, -1 - item) : head(0, item);
     if (Buffer.isBuffer(item)) return Buffer.concat([head(2, item.length), item]);
     if (typeof item === 'string') return Buffer.concat([head(3, Buffer.byteLength(item)), Buffer.from(item)]);
     if (Array.isArray(item)) return Buffer.concat([head(4, item.length), ...item.map(encode)]);
     if (item instanceof Map) return Buffer.concat([head(5, item.size), ...[...item].flat().map(encode)]);
+    if (item && Number.isInteger(item.tag)) return Buffer.concat([head(6, item.tag), encode(item.value)]);
     throw new TypeError('Unsupported fixture value');
 }
 
@@ -140,15 +143,19 @@ export function withCounterCertificate(target, corpus, protect = true) {
     return message(target, headers);
 }
 
-export function signed(payload, multi = false) {
-    const headers = new Map([[4, author.kid]]);
+export function signed(payload, multi = false, signer = author) {
+    const headers = new Map([[4, signer.kid]]);
     if (multi) {
-        const signature = author.sign(['Signature', empty, eddsa, empty, payload]);
+        const signature = signer.sign(['Signature', empty, eddsa, empty, payload]);
         return { tag: 98, protectedBytes: empty, headers: new Map(), payload,
             body: [payload, [[eddsa, headers, signature]]] };
     }
-    const signature = author.sign(['Signature1', eddsa, empty, payload]);
+    const signature = signer.sign(['Signature1', eddsa, empty, payload]);
     return { tag: 18, protectedBytes: eddsa, headers, payload, body: [payload, signature], other: signature };
+}
+
+export function signedByAnotherKey(payload) {
+    return signed(payload, false, counter);
 }
 
 // RFC 9338 §3.3 and RFC 8152 §4.4. Only v2 countersignatures on Sign1,

@@ -49,20 +49,21 @@ messages are decrypted and certificate chains are validated.
 
 ## Current state
 
-Results on December 29, 2026 across all five implementations
-([CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52590326091);
-nightly differential figure from
-[Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52302974735)):
+The five-library results come from [CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52802123041)
+and [Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52302974735).
+The validator rows include local checks on December 30, 2026.
 
 | Check | Result |
 |---|---:|
 | Required results, including the exchange between the libraries | 8,254 / 8,254 |
 | Specification and RFC sections with evidence | 30 / 30 |
-| [Validator](docs/validator.md) (local run on December 30, `b693123`) | 601 / 601 |
+| [Validator](docs/validator.md) at `b693123`, including 30 charging session cases | 631 / 631 |
+| Validator second opinions in TypeScript and Rust/Wasm | 17 / 17 |
+| Deliberate validator faults detected | 3 / 3 |
 | Wycheproof | 65,395 / 65,395 |
 | Comparisons of generated readings, per night and platform | 39,007, no failure |
 | Differential comparisons, seed 44252 | 2,527 / 2,527 |
-| Deliberate faults detected | 31 / 31 |
+| Deliberate faults detected in the five-library comparison | 31 / 31 |
 
 The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
 cover six IDs in each language (30 cases outside the required result count).
@@ -83,10 +84,14 @@ git clone --recurse-submodules https://github.com/Vanaheimr/MCBORConformanceTest
 cd MCBORConformanceTests
 npm ci
 npm ci --omit=dev --prefix libs/MetrologicalCBORValidator
+npm run pins:check
 npm test
 ```
 
 The report is in `results/report.md` and, with filters, in `results/report.html`.
+The [pin check](docs/running.md#dependency-pins) compares the direct and nested
+MetrologicalCBOR.NET revisions. See [validator tests](docs/validator.md) for
+charging sessions, fault injection and the separate Wasm build.
 
 ## Documentation
 

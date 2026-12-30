@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { loadVectors, load, corpusName } from './profiles.mjs';
 import { checkValidatorCose } from './validator-cose.mjs';
+import { checkValidatorSessions } from './validator-sessions.mjs';
 import { CoseKey, algorithmByName, curveByName } from '../libs/MetrologicalCBORValidator/node_modules/@vanaheimr/cose/dist/index.js';
 import { bytesToHex, hexToBytes } from '../libs/MetrologicalCBORValidator/node_modules/@vanaheimr/metrological-cbor/dist/index.js';
 import { handleRequest } from '../libs/MetrologicalCBORValidator/src/worker.ts';
@@ -55,7 +56,7 @@ function coseKeyHexFromPublicKey(algorithmName, curveName, publicKeyHex) {
     throw new Error(`Unsupported validator test public key curve: ${curveName}`);
 }
 
-export async function runValidatorConformance(root, { writeReports = true } = {}) {
+export async function runValidatorConformance(root, { writeReports = true, coseWorker = handleRequest } = {}) {
     const { vectors } = loadVectors(root, ['mcbor', 'json', 'cose', 'x509']);
     const corpus = load(join(root, 'vectors', corpusName));
     const versions = validatorVersions(root);
@@ -401,7 +402,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
             ? `caught tampered reading at byte 226 + 3 broken signatures`
             : `diagnostics: ${JSON.stringify(nestedBad.diagnostics)}`);
 
-    checkValidatorCose({ vectors, corpus, baseRequest, record, checkReportSchema });
+    checkValidatorCose({ vectors, corpus, baseRequest, record, checkReportSchema, worker: coseWorker });
+    checkValidatorSessions({ vectors, baseRequest, record, checkReportSchema, signedRecord, keyBundle });
 
     const totals = {
         pass: checks.filter(c => c.outcome === 'pass').length,

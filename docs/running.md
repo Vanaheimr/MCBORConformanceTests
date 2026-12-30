@@ -13,6 +13,7 @@ repository root before using any driver entry point.
 git submodule update --init --recursive
 npm ci
 npm ci --omit=dev --prefix libs/MetrologicalCBORValidator
+npm run pins:check
 npm test
 ```
 
@@ -135,6 +136,20 @@ deterministic `manifest.json` (recording specification/conformance commits and
 per-file SHA-256 hashes) and `SHA256SUMS`. Run `npm run vectors:verify` to
 verify bundle integrity.
 
+## Dependency pins
+
+`npm run pins:check` reads the direct MetrologicalCBOR.NET pin from HEAD and
+the nested pin from the COSE.NET commit recorded there. It also checks the
+three working revisions. This catches disagreement that the project override
+in [Directory.Build.props](../Directory.Build.props) can hide from the build.
+If it fails, inspect `git submodule status --recursive` before updating any
+checkout. When upgrading the codec, update its pin inside COSE.NET first,
+then align both top-level pins for the same CI run.
+
+CI checks every pinned checkout. Nightly checks it before switching to branch
+tips, where the direct codec may intentionally be newer. The check covers
+these Git dependencies only. The validator uses its own npm and Cargo locks.
+
 ## Continuous integration
 
 CI exercises the pinned submodules on Windows with Node.js 24.11.0 and
@@ -143,6 +158,10 @@ Node.js 26 and Python 3.12. All three jobs run on pushes to master and
 pull requests targeting master.
 Nightly tests the configured branch tips of all top-level submodules on Windows and Debian.
 Only Wycheproof stays at its pin.
+
+Every job runs the [validator mutations](validator.md#second-opinions-and-mutations)
+as part of `npm test`. Ubuntu in CI and Debian in Nightly also install
+`wasm32-unknown-unknown` and run `npm run validator:wasm`.
 
 Nightly runs nine benchmark rounds per reader. Each platform keeps up to
 30 observations in the Actions cache and uploads a copy of the history

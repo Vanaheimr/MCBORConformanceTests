@@ -96,6 +96,9 @@ jobs:
         with:
           node-version: ${{ matrix.node || '24' }}
 
+      - name: Check direct and nested MetrologicalCBOR.NET pins
+        run: npm run pins:check
+
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26'
@@ -176,6 +179,12 @@ jobs:
 
       - name: Run the validator conformance checks
         run: npm run validator
+
+      - name: Check the validator's TypeScript and Rust second opinions
+        if: matrix.leg == 'ubuntu-node26-python312'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm run validator:wasm
 
       - name: Run the Wycheproof vectors
         timeout-minutes: 20

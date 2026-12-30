@@ -437,6 +437,26 @@ to infer the type from an arbitrary array. We record that detection as a
 survey. These [checks](docs/validator.md) exercise the worker, reports and
 selected second-opinion results. They do not establish browser UI behaviour.
 
+## 47. Two codec pins and one build (added 2026-12-30)
+
+The direct MetrologicalCBOR.NET pin had reached `90f892f` while COSE.NET
+still recorded `9ba4418`. [Directory.Build.props](Directory.Build.props)
+selects the direct project in this checkout, so passing the C# runner could
+not establish what standalone COSE.NET would build. COSE.NET `11b7a8c`
+aligned the pins. The [pin check](compare/pins.mjs) reads both committed
+gitlinks and compares them with the three working revisions before CI tests
+them. Nightly deliberately moves to upstream tips after this check.
+
+## 48. Charging session and document verdicts (added 2026-12-30)
+
+At validator `b693123` a correctly signed reading can belong to a session
+that fails. In the [session cases](compare/validator-sessions.mjs), changing
+the meter and signing the end reading again produces a session error and
+`WARN_CHARGING_SESSION` on the first document. Changing only the signing key
+leaves the session unconfirmed. Corrupting the first signature produces a
+document error. We compare these outcomes separately. They test the validator's
+documented policy and do not impose new acceptance rules on the five codecs.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

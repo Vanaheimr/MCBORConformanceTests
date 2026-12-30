@@ -25,13 +25,24 @@ The validator lockfile selects the published `@vanaheimr/cose` 0.21.0 and
 keyUsage certificates in finding 40 are normative. The X.509 worker must refuse
 all three and accept the control.
 
+## Second opinions and mutations
+
 For a separate check of both second-opinion engines install the Rust
 `wasm32-unknown-unknown` target and run `npm run validator:wasm`. The command
 builds the locked Wasm module. Its 17 tests cover four certificate cases,
 eight MAC and encryption cases, four countersignature labels and a
 countersigner's certificate at two dates. Each engine must meet the expected
 results, including the SHA-256 digest of the decrypted bytes. These tests run
-separately from the 601 normative worker checks and 30 survey observations.
+separately from the 631 required worker checks and 30 survey observations.
+CI uses Ubuntu for this build and Nightly uses Debian. Both install the
+target with `rustup target add wasm32-unknown-unknown`.
+
+`npm run validator:mutation` runs the [three worker mutations](../compare/validator-mutations.test.mjs)
+also included in `npm test`. Two substitute an intact MAC or countersignature
+for a tampered one. The third enables decryption without permission. Each
+experiment must fail exactly the targeted check and pass its control. A worker
+exception, invalid report or unrelated failure cannot satisfy the test. The
+experiments run in memory and leave the normal reports intact.
 
 ## Supported operations
 
@@ -48,7 +59,29 @@ separately from the 601 normative worker checks and 30 survey observations.
 | Built-in examples | `buildExamples()`, `handleRequest` | `validator-examples` | Checks all four readings in the MAC and encryption examples and the default with decryption off. |
 | `COSE_Sign1` X.509 certificate chain validation (`x5chain`, `x5t`) | `keyText` (DER/PEM trust anchors) | `cose-x509-messages` | Validates strict DER, RFC 5280 paths and `x5t` binding at the [chosen time](#validation-time). Missing anchors leave trust unchecked. Unprotected certificates trigger `WARN_COSE_CERTIFICATE_UNPROTECTED`. In `a-countersignature0-beside-the-chain` the supplied keys lack the algorithm required for label 12, so the primary signature stays trusted and the countersignature remains unchecked. |
 | `COSE_Sign` X.509 certificate chain validation | `mode: 'decode'`, `keyText` (DER/PEM trust anchors) | `cose-x509-signers` | Every signature is judged by its own chain, with the same checks and warnings as `COSE_Sign1`. A chain in the header of the message body is ignored. A `crit` of the signature that names `x5chain` is met with or without a trust anchor. |
-| Versioned JSON validation report export | `validationReport(...)` | All 18 suites | Every generated report is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
+| Charging session | `handleRequest`, optional `second` | `validator-charging-sessions` | Verifies the session and document verdicts separately, including warnings in exported reports. |
+| Versioned JSON validation report export | `validationReport(...)` | All 19 suites | Every generated report is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
+
+## Charging sessions
+
+The [30 session cases](../compare/validator-sessions.mjs) exercise the
+[validator's session rules](../libs/MetrologicalCBORValidator/README.md#checking-a-charging-session).
+These are application requirements. The [signed example](../libs/specification/MetrologicalCBOR/tag-44252-signed-example.md)
+provides a reference with two signed readings and a station bundle. Subtracting
+1234.567 from 1259.869 gives 25.302 kWh. With coverage factor 2 the standard
+uncertainty bounds are 0.15 and 12.45 kWh.
+
+Independent Ed25519 fixtures cover both orders of two documents, missing or
+duplicate readings, an unreadable second document and a conflicting station
+transaction. The tests sign changed meter, time and energy fields again so
+each semantic check is isolated. Other cases alter only a signature, change
+the signing key or supply a MAC. The energy cases include a 1 Wh difference
+reported as 0.001 kWh, a zero difference, a falling register and incompatible
+units. Times with different UTC offsets are compared as instants.
+
+An inconsistent session can produce `WARN_CHARGING_SESSION` on an otherwise
+valid document. A broken primary signature remains an error. The report must
+carry the document diagnostics and omit the session amount and second input.
 
 ## COSE inputs and verdicts
 
@@ -95,7 +128,5 @@ uses the current one.
 
 ## Not tested here yet
 
-Only the validator's own repository tests these functions:
-
-- **Charging sessions**: the check from the start to the end reading.
-- Browser interaction with the second opinion, certificate viewer and downloads.
+Browser interaction with the second opinion, certificate viewer and downloads
+is tested in the validator's own repository.
