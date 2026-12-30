@@ -118,7 +118,9 @@ p95, throughput, environment and peak resident memory in bytes. Each runner
 reports its own process high-water mark including startup, runtime and loaded
 libraries. The report lists each sample, the median peak and the maximum.
 This measures the runner workload as a whole. Use `npm run benchmark -- --quick` for one
-smoke sample in a separate directory. For individual operations, large
+smoke sample in a separate directory. CI runs this check on all three platforms
+so a runner that omits its peak memory measurement fails before Nightly.
+For individual operations, large
 documents, memory and bundle measurements, run `npm run benchmark` inside
 `libs/MetrologicalCBOR.TS`. Timing differences depend on the machine and
 load. Regression tests check the results and statistics without imposing a

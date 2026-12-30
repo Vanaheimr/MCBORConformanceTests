@@ -2622,6 +2622,13 @@ func runConformance(output string, inputs []string) error {
 	if err := os.WriteFile(output, encoded, 0o644); err != nil {
 		return fmt.Errorf("failed to write %s: %w", output, err)
 	}
+	if path := os.Getenv("MCBOR_PEAK_FILE"); path != "" {
+		peak, err := peakWorkingSetBytes()
+		if err != nil {
+			return fmt.Errorf("measure peak working set: %w", err)
+		}
+		return os.WriteFile(path, []byte(strconv.FormatUint(peak, 10)), 0o644)
+	}
 	return nil
 }
 
