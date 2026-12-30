@@ -416,6 +416,27 @@ register 0, 4, 40 and 32767. ID 4 still decodes as `5 A`. Only the two
 private controls, 32768 and 65535, become readable as `5 pulse`.
 These six samples per language do not exhaust the registry.
 
+## 46. Validator MACs, decryption and countersignatures (added 2026-12-30)
+
+At [validator revision b693123](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/b6931235c521b8c7eb34872290dfc5b12999e0d0),
+the [worker tests](compare/validator-cose.mjs) distinguish the verdict on a
+document from the result of each COSE operation. All seven complete positive
+ECDH examples authenticate or decrypt successfully, even though their map
+order triggers a CBOR warning. The four negative messages produce decryption
+errors as well. A warning alone cannot satisfy either check.
+
+With decryption off, the worker verifies countersignatures on the ciphertext
+of both Encrypt0 and Encrypt without exposing the inner reading. With
+decryption on, it finds and verifies a Sign1 inside Encrypt0. Changing just
+the countersignature leaves the primary check intact. A countersigner's
+unprotected certificate triggers a warning even with a trusted path.
+
+The worker warns about an untagged Mac0 but treats the three elements of an
+untagged Encrypt0 as ordinary CBOR. RFC 9052 does not require the application
+to infer the type from an arbitrary array. We record that detection as a
+survey. These [checks](docs/validator.md) exercise the worker, reports and
+selected second-opinion results. They do not establish browser UI behaviour.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

@@ -27,9 +27,11 @@ all three and accept the control.
 
 For a separate check of both second-opinion engines install the Rust
 `wasm32-unknown-unknown` target and run `npm run validator:wasm`. The command
-builds the locked Wasm module and checks the four certificates directly
-in TypeScript and Rust at the corpus validation time. The 380 normative checks
-cover the worker. They exclude these four additional comparisons.
+builds the locked Wasm module. Its 17 tests cover four certificate cases,
+eight MAC and encryption cases, four countersignature labels and a
+countersigner's certificate at two dates. Each engine must meet the expected
+results, including the SHA-256 digest of the decrypted bytes. These tests run
+separately from the 601 normative worker checks and 30 survey observations.
 
 ## Supported operations
 
@@ -39,10 +41,34 @@ cover the worker. They exclude these four additional comparisons.
 | Tag 44252 reading extraction & canonical formatting | `mode: 'decode'` (`readings[]`) | `values`, `coverage-factors`, `values-invalid` | Normalizes unity coverage factors (`k=1`, `k=1.00`) in text output per `metrological-text.md` §2.5, computes `u = U / k` notes when `k != 1`, and rejects invalid tag-44252 items with `diagnostics`. An untagged CBOR array (such as `values-invalid:untagged-array`) is valid CBOR with zero readings. |
 | CBOR → JSON conversion & RFC 8949 diagnostic notation | `mode: 'decode'` (`json`, `diag`) | `documents`, `json-tags`, `json-escapes` (write) | Pretty-prints §3.1 JSON; documents outside §3.1 (e.g. byte strings, non-text map keys, unknown tags) fall back to an explicitly flagged extended JSON rendering (`json.note`) instead of failing silently. |
 | JSON → deterministic CBOR conversion | `mode: 'encode'`, `detect: true` / `false` | `json-to-cbor`, `default-readings`, `json-escapes` (read) | Converts reading-like strings to tag 44252 when `detect: true`, preserves all strings verbatim when `detect: false`, and enforces RFC 8259 syntax and duplicate-key rejection. |
-| `COSE_Sign1` & `COSE_Sign` signature verification | `mode: 'decode'`, `keyText` (COSE_Key / X.509 DER or PEM) | `cose-sign1-messages`, `validator-nested-record` | Follows nested COSE payloads recursively and verifies RFC 9338 v2 (`label 11`) and RFC 8152 v1 (`label 7`) countersignatures. |
-| `COSE_Sign1` X.509 certificate chain validation (`x5chain`, `x5t`) | `mode: 'decode'`, `keyText` (DER/PEM trust anchors) | `cose-x509-messages` | Validates strict DER, RFC 5280 paths, and `x5t` binding against supplied trust anchors at the time in `validationTime`. See [the validation time](#validation-time). Without a supplied anchor, an embedded `x5chain` yields `trust: 'unchecked'` and `verdict.kind === 'warn'` (never trusted). A trusted message whose certificate COSE does not protect gets the warning `WARN_COSE_CERTIFICATE_UNPROTECTED`. The rows with `requireProtectedCertificate` check that it appears exactly where that demand is refused. An abbreviated countersignature (`label 12`) cannot be verified. The message stays trusted, but the verdict is `warn` with `WARN_COSE_SIGNATURE_UNCHECKED` (`a-countersignature0-beside-the-chain`). |
+| `COSE_Sign1` and `COSE_Sign` | `keyText` | `cose-sign1-messages`, `validator-nested-record` | Follows nested COSE messages, including a signed reading inside an encrypted payload. |
+| `COSE_Mac0` and `COSE_Mac` | `keyText`, `payload`, `externalAad` | `cose-mac0`, `cose-encrypt`, `cose-ecdh` | Checks HMACs with direct, wrapped and derived keys. |
+| `COSE_Encrypt0` and `COSE_Encrypt` | `decrypt: true`, `keyText`, `payload`, `externalAad` | `cose-encrypt`, `cose-ecdh` | Tests AES-GCM and ChaCha20/Poly1305. Checks both recipients separately where two keys wrap the same content key. |
+| Full and abbreviated countersignatures | `keyText`, `validationTime` | `validator-countersignatures` | RFC 8152 labels 7 and 9 and RFC 9338 labels 11 and 12 on all six message types and individual signers. Also covers a nested countersignature and a countersigner's own `x5chain`. |
+| Built-in examples | `buildExamples()`, `handleRequest` | `validator-examples` | Checks all four readings in the MAC and encryption examples and the default with decryption off. |
+| `COSE_Sign1` X.509 certificate chain validation (`x5chain`, `x5t`) | `keyText` (DER/PEM trust anchors) | `cose-x509-messages` | Validates strict DER, RFC 5280 paths and `x5t` binding at the [chosen time](#validation-time). Missing anchors leave trust unchecked. Unprotected certificates trigger `WARN_COSE_CERTIFICATE_UNPROTECTED`. In `a-countersignature0-beside-the-chain` the supplied keys lack the algorithm required for label 12, so the primary signature stays trusted and the countersignature remains unchecked. |
 | `COSE_Sign` X.509 certificate chain validation | `mode: 'decode'`, `keyText` (DER/PEM trust anchors) | `cose-x509-signers` | Every signature is judged by its own chain, with the same checks and warnings as `COSE_Sign1`. A chain in the header of the message body is ignored. A `crit` of the signature that names `x5chain` is met with or without a trust anchor. |
-| Versioned JSON validation report export | `validationReport(...)` | All 13 suites above | Every generated report (pass, warning, and error cases) is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
+| Versioned JSON validation report export | `validationReport(...)` | All 18 suites | Every generated report is validated against `schemas/validation-report-v1.schema.json` (Draft 2020-12). |
+
+## COSE inputs and verdicts
+
+The [fixture builder](../compare/validator-fixtures.mjs) uses Node's crypto
+module and a small CBOR writer independent of the five libraries. It checks
+published authentication tags and wrapped keys and compares complete messages
+where reference bytes exist. The ECDH tests use the eleven complete messages
+in the shared vectors. Seven further vectors describe sender inputs only.
+
+The [worker checks](../compare/validator-cose.mjs) distinguish a missing key
+or detached input (unchecked) from an incorrect one (failed). They check
+external data that is required, changed or supplied but outside the authenticated
+bytes. With decryption off, the ciphertext can still carry a verifiable
+countersignature. No inner reading may appear. With decryption on, the tests
+also check plaintext and recursively discovered signatures.
+
+The untagged Mac0 array must trigger the documented `WARN_COSE_UNTAGGED`.
+Recognition of an untagged three-item Encrypt0 array is recorded separately as
+a survey. The worker sees ordinary CBOR. The library tests for the bytes covered
+by authentication remain normative in both cases.
 
 ## Validation time
 
@@ -57,19 +83,19 @@ exported report has to name the chosen time. These rows end in `:expired`.
 The suite does not check what happens without a chosen time, when the validator
 uses the current one.
 
-## Unsupported operations (outside scope)
+## Outside the worker tests
 
-The validator is an inspection and conversion tool, not a signing or decryption endpoint. The following conformance suites are therefore intentionally not exercised against it:
-
-- **COSE signing & critical-header authoring** (`cose-sign`, `cose-crit`): the validator only verifies signatures; it never holds private keys to sign messages (if a private `COSE_Key` is pasted into the key field, only its public half is used).
-- **COSE MACs & encryption** (`cose-mac0`, `cose-encrypt`, `cose-ecdh`, `cose-decrypt`, `cose-mac0-verify`): symmetric MAC verification and AEAD/ECDH-ES decryption are out of scope for the browser validator.
-- **Revocation**: the validator does not fetch CRLs or ask an OCSP responder.
-- **A caller's own certificate limit or algorithm** (`maxCertificates` and `expectedAlgorithm` in `cose-x509-messages`): the validator has neither option, so those rows are skipped.
-- **Standalone bare metrological text parsing** (`parse-texts`, `default-encoding`, text-only cases of `values-invalid`): text readings enter the validator wrapped inside JSON strings (`mode: 'encode'`), not as bare text input.
+- The validator verifies messages. The suite leaves signing, MAC creation and
+  encryption to the library runners.
+- The validator does not fetch CRLs or contact an OCSP responder.
+- The worker exposes neither `maxCertificates` nor `expectedAlgorithm`.
+  The corresponding rows of `cose-x509-messages` are skipped.
+- Text readings enter the validator as JSON strings. The suite exercises
+  standalone metrological text parsing in the library runners.
 
 ## Not tested here yet
 
 Only the validator's own repository tests these functions:
 
 - **Charging sessions**: the check from the start to the end reading.
-- **The second opinion UI** and the comparisons beyond the four certificate cases above.
+- Browser interaction with the second opinion, certificate viewer and downloads.

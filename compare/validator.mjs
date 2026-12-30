@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { loadVectors, load, corpusName } from './profiles.mjs';
+import { checkValidatorCose } from './validator-cose.mjs';
 import { CoseKey, algorithmByName, curveByName } from '../libs/MetrologicalCBORValidator/node_modules/@vanaheimr/cose/dist/index.js';
 import { bytesToHex, hexToBytes } from '../libs/MetrologicalCBORValidator/node_modules/@vanaheimr/metrological-cbor/dist/index.js';
 import { handleRequest } from '../libs/MetrologicalCBORValidator/src/worker.ts';
@@ -60,7 +61,7 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
     const versions = validatorVersions(root);
     const validateReport = buildReportValidator(root);
 
-    // Check certificate chains at the same instant as the four library runners, and
+    // Check certificate chains at the same instant as the five library runners, and
     // once more after every certificate of the corpus has expired.
     const validateAt = Date.parse(corpus.validateAt);
     const afterExpiry = Date.parse('2050-01-01T00:00:00Z');
@@ -75,8 +76,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         checks.push({ suite, caseId, klass, outcome, pass: Boolean(pass), detail });
     }
 
-    function checkReportSchema(suite, caseId, mode, response, detachedBytes = null) {
-        const rep = validationReport({ ...versions, mode, detachedBytes }, response);
+    function checkReportSchema(suite, caseId, mode, response, detachedBytes = null, externalAadBytes = null) {
+        const rep = validationReport({ ...versions, mode, detachedBytes, externalAadBytes }, response);
         const valid = validateReport(rep);
         if (!valid) {
             const msg = (validateReport.errors ?? []).map(e => `${e.instancePath || '/'} ${e.message}`).join('; ');
@@ -285,8 +286,7 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         }
 
         if (c.expected === 'accept') {
-            // The validator cannot verify an abbreviated countersignature (label 12). It
-            // trusts the message all the same, but warns and lists what it left unchecked.
+            // This input supplies no algorithm-bearing key for label 12.
             const abbreviated = c.id === 'a-countersignature0-beside-the-chain';
             const codes = (report.diagnostics ?? []).map(d => d.code).join();
             const unchecked = res.signatures?.find(s => s.path.endsWith('[12]'));
@@ -304,7 +304,7 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
                 const csEntry = res.signatures.find(s => s.path.endsWith(`[${c.countersignature.label}]`));
                 const csOk = c.countersignature.expected === 'verifies'
                     ? Boolean(csEntry && isVerified(csEntry))
-                    : Boolean(!csEntry || isFailed(csEntry));
+                    : Boolean(csEntry && isFailed(csEntry));
                 record('cose-x509-messages', `${c.id}:countersignature`, csOk,
                     csEntry ? `${csEntry.title.en} (${isVerified(csEntry) ? 'verified' : 'failed'})` : 'not found',
                     c.countersignature.class ?? klass);
@@ -400,6 +400,8 @@ export async function runValidatorConformance(root, { writeReports = true } = {}
         tamperCaught
             ? `caught tampered reading at byte 226 + 3 broken signatures`
             : `diagnostics: ${JSON.stringify(nestedBad.diagnostics)}`);
+
+    checkValidatorCose({ vectors, corpus, baseRequest, record, checkReportSchema });
 
     const totals = {
         pass: checks.filter(c => c.outcome === 'pass').length,

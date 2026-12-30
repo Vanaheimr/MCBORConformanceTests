@@ -53,7 +53,12 @@ The [MetrologicalCBORValidator application](../libs/MetrologicalCBORValidator) i
 `@vanaheimr/cose` and `@vanaheimr/metrological-cbor` under its **own** npm lockfile.
 Updating either TypeScript submodule leaves these installations unchanged.
 Its second opinion page also uses COSE.RS and MetrologicalCBOR.RS from Git, at the
-commits in its `rust/second-opinion/Cargo.lock`. The separate `npm run validator:wasm` check exercises both engines on four certificate cases.
+commits in its `rust/second-opinion/Cargo.lock`. The separate `npm run validator:wasm`
+check exercises both engines on certificates, MACs, decryption and countersignatures.
+The [validator fixtures](../compare/validator-fixtures.mjs) use Node's crypto
+module to supply complete COSE messages where the shared vectors give only
+the inputs. The [worker checks](../compare/validator-cose.mjs) examine both
+the worker response and the exported report.
 For the six message types inside COSE.TS, see the
 [message architecture](https://github.com/Vanaheimr/COSE.TS/blob/master/docs/architecture.md).
 

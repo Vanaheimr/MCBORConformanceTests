@@ -12,6 +12,7 @@ repository root before using any driver entry point.
 ```sh
 git submodule update --init --recursive
 npm ci
+npm ci --omit=dev --prefix libs/MetrologicalCBORValidator
 npm test
 ```
 

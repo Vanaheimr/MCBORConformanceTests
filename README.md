@@ -58,7 +58,7 @@ nightly differential figure from
 |---|---:|
 | Required results, including the exchange between the libraries | 8,254 / 8,254 |
 | Specification and RFC sections with evidence | 30 / 30 |
-| Validator | 380 / 380 |
+| [Validator](docs/validator.md) (local run on December 30, `b693123`) | 601 / 601 |
 | Wycheproof | 65,395 / 65,395 |
 | Comparisons of generated readings, per night and platform | 39,007, no failure |
 | Differential comparisons, seed 44252 | 2,527 / 2,527 |
@@ -82,6 +82,7 @@ You need .NET SDK 11, Node.js 24.11, Python 3.10, Rust 1.89 and Go 1.26, or newe
 git clone --recurse-submodules https://github.com/Vanaheimr/MCBORConformanceTests.git
 cd MCBORConformanceTests
 npm ci
+npm ci --omit=dev --prefix libs/MetrologicalCBORValidator
 npm test
 ```
 
