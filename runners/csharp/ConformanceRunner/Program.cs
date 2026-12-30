@@ -21,6 +21,18 @@ using org.GraphDefined.Vanaheimr.MetrologicalCBOR;
 using org.GraphDefined.Vanaheimr.COSE;
 
 // Keep process-wide private registrations out of default-registry recordings.
+if (args is ["--probe-unit", var idText, var hex])
+{
+    var bytes = Convert.FromHexString(hex);
+    String? ReadUnit()
+        => MetrologicalValue.TryParse(bytes, out var value, out _) ? value.ToString() : null;
+
+    var before     = ReadUnit();
+    var registered = UnitOfMeasure.TryRegister("pulse", "pulse", UInt16.Parse(idText), out _);
+    Console.WriteLine(JsonSerializer.Serialize(new { before, registered, after = ReadUnit() }));
+    return 0;
+}
+
 if (args is ["--private-units"])
 {
     foreach (var (id, symbol) in new (UInt16, String)[] { (32768, "pulse"), (65535, "tick") })

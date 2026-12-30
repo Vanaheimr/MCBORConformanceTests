@@ -1943,8 +1943,34 @@ fn run_conformance(output: PathBuf, inputs: Vec<PathBuf>) -> Result<(), String> 
     Ok(())
 }
 
+fn probe_unit(id: u16, wire: &[u8]) -> Value {
+    let standard = UnitRegistry::standard();
+    let read = |registry: &UnitRegistry| {
+        metrological_cbor::Measurement::from_cbor_with_options(
+            wire, &DecodeLimits::DEFAULT, true, registry,
+        )
+        .ok()
+        .map(|reading| reading.to_text())
+    };
+    let before = read(&standard);
+    let extended = standard.register(id, "pulse", &[]);
+    json!({
+        "before": before,
+        "registered": extended.is_ok(),
+        "after": read(extended.as_ref().unwrap_or(&standard)),
+    })
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let [flag, id, wire] = args.as_slice() {
+        if flag == "--probe-unit" {
+            let id = id.parse().expect("invalid probe unit ID");
+            let bytes = from_hex(wire).expect("invalid probe bytes");
+            println!("{}", probe_unit(id, &bytes));
+            return;
+        }
+    }
     let mut i = 0;
     let mut protocol: Option<String> = None;
     let mut positional: Vec<String> = Vec::new();

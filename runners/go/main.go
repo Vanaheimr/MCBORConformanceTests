@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 
 	cose "github.com/Vanaheimr/COSE.GO"
@@ -2455,6 +2456,31 @@ func runCOSEX509Signers(c obj, corp *corpus, checks obj) {
 
 // ------------------------------------------------------------------ Main --
 
+func probeUnit(idText, wire string) error {
+	id, err := strconv.ParseUint(idText, 10, 16)
+	if err != nil {
+		return err
+	}
+	data, err := hex.DecodeString(wire)
+	if err != nil {
+		return err
+	}
+	reg := mcbor.StandardRegistry()
+	readUnit := func() any {
+		reading, err := mcbor.MeasurementFromCBORWithOptions(data, mcbor.DefaultDecodeLimits(), true, reg)
+		if err != nil {
+			return nil
+		}
+		return reading.ToText()
+	}
+	before := readUnit()
+	extended, err := reg.Register(uint16(id), "pulse")
+	if err == nil {
+		reg = extended
+	}
+	return json.NewEncoder(os.Stdout).Encode(obj{"before": before, "registered": err == nil, "after": readUnit()})
+}
+
 func runPrivateUnits() error {
 	reg, err := mcbor.StandardRegistry().Register(0x8000, "foo")
 	if err != nil {
@@ -2603,6 +2629,13 @@ func main() {
 	args := os.Args[1:]
 	var protocol string
 	var positional []string
+	if len(args) == 3 && args[0] == "--probe-unit" {
+		if err := probeUnit(args[1], args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--private-units":

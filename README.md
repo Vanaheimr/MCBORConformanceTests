@@ -64,6 +64,9 @@ nightly differential figure from
 | Differential comparisons, seed 44252 | 2,527 / 2,527 |
 | Deliberate faults detected | 31 / 31 |
 
+The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
+cover six IDs in each language (30 cases outside the required result count).
+
 One deviation is known and accepted for now. It does not let anybody forge a
 signature:
 

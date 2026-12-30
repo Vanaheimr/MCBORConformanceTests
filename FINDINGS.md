@@ -398,6 +398,24 @@ group. Go introduces no new entries in
 [expected-divergences.json](compare/expected-divergences.json) beyond the seven
 EdDSA rows already documented in §38.
 
+## 45. Private unit registration (added 2026-12-30)
+
+[Tag 44252 §4](libs/specification/MetrologicalCBOR/README.md#4-unit-registry)
+reserves zero on the wire, assigns IDs 1..32767 to the specification and
+leaves IDs 32768..65535 for private use. At MetrologicalCBOR.NET `9ba4418`,
+the default registry refused `D9ACDC820500` (a reading of 5 with unit ID 0).
+After `TryRegister("pulse", "pulse", 0, out _)` the same bytes decoded as
+`5 pulse`. Registration also succeeded for 40 and 32767. The earlier tests
+checked unregistered IDs and the two valid private endpoints separately.
+
+The .NET fix separates built-in definitions from public registration and
+rejects zero when reading a numeric unit. The [adapter regression](compare/outcomes.test.mjs)
+tries each ID in a fresh process, since a previous registration of the same
+symbol could otherwise hide a range error. All five readers now refuse to
+register 0, 4, 40 and 32767. ID 4 still decodes as `5 A`. Only the two
+private controls, 32768 and 65535, become readable as `5 pulse`.
+These six samples per language do not exhaust the registry.
+
 ## Historical investigations
 
 The archive keeps the original section numbers, observations and dates.

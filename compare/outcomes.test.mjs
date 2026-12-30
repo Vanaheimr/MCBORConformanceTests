@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileHash } from './metadata.mjs';
-import { ensureGoBinary, ensureRustBinary, goBinary, pythonCommand, runGoTests, rustBinary } from './runners.mjs';
+import { ensureGoBinary, ensureRustBinary, ensureRustCoseBinary, goBinary, pythonCommand, runGoTests,
+         rustBinary, rustCoseBinary } from './runners.mjs';
 import { agreeOnVerdict, refusedCriticalHeader, refusedOpening, rejected, verdictOf } from './outcomes.mjs';
 
 const refused = { status: 'ok', verified: false };
@@ -199,6 +200,37 @@ test('TypeScript and Python agree on generated readings beyond the annex', () =>
     execFileSync(process.execPath, ['--import', 'tsx', '../../libs/MetrologicalCBOR.TS/scripts/interop.ts',
                                    '../python/runner.py'], { cwd: 'runners/typescript', stdio: 'inherit' });
 });
+
+// Tag 44252 §§3.2 and 4. Each wire value is 44252([5, id]) with a preferred
+// unsigned integer. Only the ID changes. A failed registration must leave
+// unknown IDs unreadable and the existing ampere definition intact.
+const registrationCases = [
+    [    0, 'D9ACDC820500',     null,  false, null],
+    [    4, 'D9ACDC820504',     '5 A', false, '5 A'],
+    [   40, 'D9ACDC82051828',   null,  false, null],
+    [32767, 'D9ACDC8205197FFF', null,  false, null],
+    [32768, 'D9ACDC8205198000', null,  true,  '5 pulse'],
+    [65535, 'D9ACDC820519FFFF', null,  true,  '5 pulse'],
+];
+
+for (const [reader, command, args, cwd] of [
+    ['csharp', 'dotnet', ['runners/csharp/ConformanceRunner/bin/Release/net11.0/ConformanceRunner.dll', '--probe-unit']],
+    ['typescript', process.execPath, ['--import', 'tsx', 'probe-unit.ts'], 'runners/typescript'],
+    ['python', pythonCommand, ['-B', 'runners/python/probe_unit.py']],
+    ['rust', rustCoseBinary('.'), ['--probe-unit']],
+    ['go', goBinary('.'), ['--probe-unit']],
+]) {
+    test(`${reader} restricts private registration to IDs 32768..65535`, () => {
+        if (reader === 'rust') ensureRustCoseBinary('.');
+        if (reader === 'go') ensureGoBinary('.');
+        // A fresh process per ID prevents a previous registration of "pulse"
+        // from hiding an out-of-range registration in a global registry.
+        for (const [id, hex, before, registered, after] of registrationCases) {
+            const output = execFileSync(command, [...args, String(id), hex], { cwd, encoding: 'utf8' });
+            assert.deepEqual(JSON.parse(output), { before, registered, after }, `${reader} unit ${id} (${hex})`);
+        }
+    });
+}
 
 test('private registry endpoints round trip identically in isolated processes', () => {
     ensureRustBinary('.');
