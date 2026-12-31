@@ -9,8 +9,9 @@ uncertainty, for example `(230.00 ±0.12) V, k=2`. COSE signs and encrypts it. A
 signature covers bytes, so if two libraries encode the same reading differently,
 a signature made with one fails in the other.
 
-This project checks that the libraries below follow the specifications and
-understand each other.
+This suite checks five implementations against the same vectors, then passes
+each implementation's output to the other four. [See the results](#current-state)
+or [run the suite](#quick-start).
 
 ## Projects under test
 
@@ -22,9 +23,9 @@ understand each other.
 | Rust | [MetrologicalCBOR.RS](https://github.com/Vanaheimr/MetrologicalCBOR.RS) | [COSE.RS](https://github.com/Vanaheimr/COSE.RS) |
 | Go | [MetrologicalCBOR.GO](https://github.com/Vanaheimr/MetrologicalCBOR.GO) | [COSE.GO](https://github.com/Vanaheimr/COSE.GO) |
 
-The suite also [tests](docs/validator.md) the
-[MetrologicalCBORValidator](https://github.com/Vanaheimr/MetrologicalCBORValidator),
-which uses both TypeScript libraries. [Open the validator](https://vanaheimr.github.io/MetrologicalCBORValidator/).
+The [online validator](https://vanaheimr.github.io/MetrologicalCBORValidator/)
+uses both TypeScript libraries. See the [validator tests](docs/validator.md)
+and [source code](https://github.com/Vanaheimr/MetrologicalCBORValidator).
 
 ## Conformance and interoperability
 
@@ -32,10 +33,10 @@ which uses both TypeScript libraries. [Open the validator](https://vanaheimr.git
 require. Every library gets the same test vectors. The expected results are fixed
 in advance, so a mistake that all five share still fails.
 
-**Interoperability** means that each library can use what the others produce. The
-output of each one goes to the other four, in all twenty directions: text and
-JSON are converted back to the same bytes, signatures and MACs are verified,
-messages are decrypted and certificate chains are validated.
+**Interoperability** means that each library can use what the others produce.
+The suite checks all twenty directions. Readers convert text and JSON back to
+the same bytes, verify signatures and MACs, decrypt messages and validate
+certificate chains.
 
 | Question | How it is checked |
 |---|---|
@@ -45,11 +46,11 @@ messages are decrypted and certificate chains are validated.
 | Does the cryptography withstand known mistakes? | The public Wycheproof vectors run against all five COSE libraries. [Wycheproof](docs/wycheproof.md) |
 | Can a difference go unnoticed? | Any difference that is not recorded with a reason fails the run. [Regression policy](docs/test-methods.md#regression-policy) |
 | Would the suite notice a fault? | Deliberate faults are built in, and each one must be detected. [Mutation tests](docs/test-methods.md#mutation-testing) |
-| Does it stay that way? | CI tests fixed versions on Windows, Ubuntu and Debian. Nightly tests the newest commits. [CI](docs/running.md#continuous-integration) |
+| Does it stay that way? | [CI](docs/running.md#continuous-integration) tests pinned revisions. Nightly follows upstream branches and keeps Wycheproof pinned. |
 
 ## Current state
 
-[CI at `3359570`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52879881937)
+[CI at `f8abce4`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52896152198)
 passed on Windows, Ubuntu and Debian 13 on 2026-12-31. The run used the
 pinned libraries and [validator `0106aa8`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/0106aa8ee3532da2b8b051f74c50879484778bfa).
 
@@ -75,6 +76,16 @@ tested upstream revisions on 2026-12-30. Windows and Debian 13 each passed
 The only recorded differences concern
 [seven EdDSA survey cases](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
 These cases are separate from the normative checks.
+
+For the full [report](docs/running.md#reading-the-results), download a
+`test-results-*` artifact from the CI run, extract it and open `report.html`.
+
+## Roadmap
+
+The [completed milestones](ROADMAP.md#completed) through P3.13 include
+charging session checks and independent TypeScript and Rust/Wasm verdicts.
+The [next proposals](ROADMAP.md#next-work) are a public results dashboard,
+badges for individual checks and a history of changes across runs.
 
 ## Quick start
 
@@ -103,7 +114,7 @@ charging sessions, fault injection and the separate Wasm build.
 - [Repository map](docs/architecture.md) and [dependencies](docs/dependencies.md)
 - [Findings](FINDINGS.md): what the tests found and what was decided
 - [Runner SDK](docs/runner-sdk.md): how to add another implementation
-- [Roadmap](ROADMAP.md) and [notes for contributors and coding agents](AGENTS.md)
+- [Notes for contributors and coding agents](AGENTS.md)
 
 ## License
 

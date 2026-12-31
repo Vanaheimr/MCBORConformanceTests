@@ -4,9 +4,54 @@
 
 ## Next work
 
-All planned milestones through P3.13 are complete. The [validator tests](docs/validator.md)
-exercise the worker and both verification engines. Browser interaction remains
-outside this suite.
+The suite covers five implementations and all twenty directions of exchange.
+[Milestones through P3.13](#completed) are complete. The following three
+milestones are proposals.
+
+### P3.14 Public conformance dashboard
+
+Publish the [HTML report](docs/running.md#reading-the-results) on GitHub Pages
+so readers can inspect a result without downloading an Actions artifact.
+
+- Show which implementations produced and consumed each message. Let readers
+  trace a result to the test case, platform, workflow run and pinned revisions.
+- Show specification coverage, validator results and Wycheproof results
+  separately. Keep survey observations distinct from required checks.
+- Link the [verified vector bundle](docs/running.md#vector-bundles) and the
+  [online validator](https://vanaheimr.github.io/MetrologicalCBORValidator/).
+
+### P3.15 Interoperability badges
+
+Publish Shields.io JSON files alongside the dashboard. Each badge should link
+to the cases it summarizes and identify the revision tested.
+
+- Report signing, encryption, MACs, countersignatures and X.509 separately.
+  Count a direction as passing only when all required cases for that pair pass.
+- Give validator, coverage and Wycheproof checks their own totals. Derive
+  every count from the run and show missing or incomplete results explicitly.
+- Test that a failure in one area changes its badge and leaves unrelated
+  results intact.
+
+### P3.16 Run history and regressions
+
+Build on the [Nightly history](docs/running.md#continuous-integration) and
+[trend summaries](compare/trends.mjs). Nightly already retains up to 30
+observations per platform.
+
+- Compare pinned CI runs with upstream Nightly runs. Show which revisions,
+  vectors and platforms changed between the selected runs.
+- Identify newly failing and recovered cases, changes in coverage and changes
+  in the [COSE feature matrix](docs/cose-features.md). Mark gaps in the history.
+- Compare runtime and peak memory for matching workloads on the same platform.
+  Keep performance changes advisory on shared runners.
+
+## Deferred
+
+Revisit an optional Charging Tickets profile for all five implementations
+when the [draft](libs/specification/ChargingTickets/README.md) stabilizes.
+Start with the five reference vectors in §12. The existing
+[charging session checks](docs/validator.md#charging-sessions) cover signed
+meter readings and session verdicts.
 
 ## Ongoing checks
 
@@ -14,6 +59,8 @@ outside this suite.
 - Map new specification sections and keep selected RFC topics linked to test evidence.
 - Review automated pin proposals against CI and inspect the [Nightly results](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml).
 - Turn each newly discovered blind spot into a [mutation](docs/test-methods.md#mutation-testing) and a regression.
+- Keep browser interaction tests in the [validator repository](https://github.com/Vanaheimr/MetrologicalCBORValidator).
+  This suite checks the worker, exported reports and both verification engines.
 
 ## Completed
 
