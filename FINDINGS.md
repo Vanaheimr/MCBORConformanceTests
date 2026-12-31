@@ -4,12 +4,18 @@
 
 ## Current decisions
 
-On 2026-12-28 all four implementations passed the 5,988 normative checks and
-agreed on every shared mCBOR and JSON check. The
-[exception list](compare/expected-divergences.json) holds the seven EdDSA rows of
-[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27), and by the
-maintainer's decision they stay for now. No specification decision is pending
-for the four former coverage-factor differences.
+On 2026-12-31, [CI at `3359570`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52879881937)
+passed all **8,254 normative checks** on Windows, Ubuntu and Debian 13.
+The total comprises 7,385 checks on individual implementations, 739 checks
+across implementations and 130 checks by the independent DER reader.
+
+The five implementations agree on every shared mCBOR and JSON check. The
+only recorded differences are the seven EdDSA survey cases in
+[§38](#38-one-eddsa-signature-two-verdicts-added-2026-12-27). The maintainer
+has kept them on the [exception list](compare/expected-divergences.json).
+
+The four former coverage-factor differences are resolved. All five
+implementations follow these rules.
 
 | Input | Typed CBOR round trip | Canonical text and JSON strings |
 |---|---|---|
@@ -20,11 +26,11 @@ for the four former coverage-factor differences.
 
 ### What the checks establish
 
-- C#, TypeScript, Python and Rust exchange text and JSON in all twelve
+- C#, TypeScript, Python, Rust and Go exchange text and JSON in all twenty
   directions. Vector expectations also catch shared errors.
-- All four exercise COSE and X.509 and verify each other's messages. The
-  independent DER reader checks certificate counts and framing. It does not
-  decide trust.
+- All five verify each other's COSE signatures and MACs, decrypt messages
+  and validate X.509 certificate chains. The independent DER reader checks
+  certificate counts and framing. It does not decide trust.
 - The [coverage matrix](docs/coverage.md#specification-coverage) links verdicts to
   20 active specification sections and ten selected COSE and X.509 topics. Individual
   clauses can still lack tests.

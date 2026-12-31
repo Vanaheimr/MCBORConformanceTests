@@ -22,9 +22,9 @@ understand each other.
 | Rust | [MetrologicalCBOR.RS](https://github.com/Vanaheimr/MetrologicalCBOR.RS) | [COSE.RS](https://github.com/Vanaheimr/COSE.RS) |
 | Go | [MetrologicalCBOR.GO](https://github.com/Vanaheimr/MetrologicalCBOR.GO) | [COSE.GO](https://github.com/Vanaheimr/COSE.GO) |
 
-The [MetrologicalCBORValidator](https://github.com/Vanaheimr/MetrologicalCBORValidator),
-a browser application built on the two TypeScript libraries, is
-[tested as well](docs/validator.md).
+The suite also [tests](docs/validator.md) the
+[MetrologicalCBORValidator](https://github.com/Vanaheimr/MetrologicalCBORValidator),
+which uses both TypeScript libraries. [Open the validator](https://vanaheimr.github.io/MetrologicalCBORValidator/).
 
 ## Conformance and interoperability
 
@@ -49,31 +49,32 @@ messages are decrypted and certificate chains are validated.
 
 ## Current state
 
-The five-library results come from [CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52802123041)
-and [Nightly](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52302974735).
-The validator rows include local checks on December 30, 2026.
+[CI at `3359570`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52879881937)
+passed on Windows, Ubuntu and Debian 13 on 2026-12-31. The run used the
+pinned libraries and [validator `0106aa8`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/0106aa8ee3532da2b8b051f74c50879484778bfa).
 
 | Check | Result |
 |---|---:|
-| Required results, including the exchange between the libraries | 8,254 / 8,254 |
+| [Normative checks](FINDINGS.md#current-decisions), including 739 across implementations | 8,254 / 8,254 |
 | Specification and RFC sections with evidence | 30 / 30 |
-| [Validator](docs/validator.md) at `b693123`, including 30 charging session cases | 631 / 631 |
-| Validator second opinions in TypeScript and Rust/Wasm | 17 / 17 |
+| [Validator](docs/validator.md), including 30 charging session cases | 631 / 631 |
+| Validator second opinions in TypeScript and Rust/Wasm on Ubuntu | 17 / 17 |
 | Deliberate validator faults detected | 3 / 3 |
-| Wycheproof | 65,395 / 65,395 |
-| Comparisons of generated readings, per night and platform | 39,007, no failure |
+| Wycheproof across five libraries | 65,395 / 65,395 |
 | Differential comparisons, seed 44252 | 2,527 / 2,527 |
 | Deliberate faults detected in the five-library comparison | 31 / 31 |
 
 The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
 cover six IDs in each language (30 cases outside the required result count).
 
-One deviation is known and accepted for now. It does not let anybody forge a
-signature:
+[Nightly at `263b231`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52855617901)
+tested upstream revisions on 2026-12-30. Windows and Debian 13 each passed
+39,007 differential checks on 2,053 readings (seed 156) and detected all
+40 [sampled mutations](docs/test-methods.md#generated-mutations).
 
-- The libraries disagree on
-  [seven unusual EdDSA signatures](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27)
-  that only the owner of a key can make.
+The only recorded differences concern
+[seven EdDSA survey cases](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
+These cases are separate from the normative checks.
 
 ## Quick start
 
