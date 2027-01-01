@@ -1,4 +1,4 @@
-// Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
+// Copyright (c) 2027 GraphDefined GmbH <achim.friedland@graphdefined.com>
 // SPDX-License-Identifier: Apache-2.0
 
 //go:build linux || darwin || freebsd || openbsd || netbsd || dragonfly
