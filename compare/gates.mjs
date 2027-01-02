@@ -20,6 +20,9 @@ export function evaluateGates(divergences, coverage, expected) {
     }
     if (coverage.profile === 'all')
         for (const id of pending.keys()) warnings.push('Divergence resolved, review entry ' + id);
+    for (const error of coverage.requirements?.errors ?? []) errors.push('Requirement coverage · ' + error);
+    for (const row of coverage.requirements?.rows ?? [])
+        if (row.status === 'fail') errors.push('Failed requirement ' + row.id);
     for (const row of coverage.rows) {
         if (['pass', 'context'].includes(row.status)) continue;
         if (row.status === 'outside' && coverage.profile !== 'all') continue;

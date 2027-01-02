@@ -33,6 +33,14 @@ test('badges and the versioned download', async ({ request }) => {
                 const base = 'results/pages/' + run.kind + '/' + p;
                 const cases = JSON.parse(readFileSync(base + '/vectors.json'));
                 expect(cases.length).toBeGreaterThan(0);
+                const { coverage } = JSON.parse(readFileSync(base + '/metrics.json'));
+                if (coverage.requirements) {
+                    const info = JSON.parse(readFileSync(base + '/requirements.json'));
+                    expect(info.totals).toEqual(coverage.requirements);
+                    const ids = new Set(cases.map(c => c.suite + ':' + c.id));
+                    const links = info.rows.flatMap(row => row.evidence.map(e => e.suite + ':' + e.caseId));
+                    expect(links.filter(id => !ids.has(id))).toEqual([]);
+                }
                 for (const c of cases) {
                     const item = JSON.parse(readFileSync(base + '/cases/' + c.number + '.json'));
                     expect([item.suite, item.vector.id]).toEqual([c.suite, c.id]);
@@ -82,6 +90,53 @@ test('matrices, case links, evidence and run history', async ({ page }) => {
         if (tab === 'releases') await expect(page.locator('#view tbody').first().locator('tr')).toHaveCount(5);
         await audit(page);
     }
+    expect(errors).toEqual([]);
+});
+
+test('requirements distinguish controls, gaps, surveys and individual reader evidence', async ({ page, request }, info) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto('?tab=requirements');
+    const unavailable = page.locator('#view .warning, #notice .warning').filter({ hasText: /No requirement evidence|No results/ });
+    await expect(page.locator('#req-count').or(unavailable)).toBeVisible();
+    if (!await page.locator('#req-count').count()) {
+        await expect(unavailable).toBeVisible();
+        return;
+    }
+    const grid = page.locator('#req-grid');
+    const url = await page.getByText('Evidence JSON', { exact: false }).getAttribute('href');
+    const report = await (await request.get(url)).json();
+    await expect(grid.locator('[data-rule]')).toHaveCount(report.totals.total);
+    await page.selectOption('#req-side', 'negative');
+    await page.selectOption('#req-result', 'gap');
+    await expect(grid.locator('[data-rule]')).toHaveCount(report.negative.gap);
+    await page.click('#req-clear');
+    await page.selectOption('#req-level', 'SHOULD');
+    await page.selectOption('#req-result', 'survey');
+    await expect(grid.locator('[data-rule="json.escape"]')).toBeVisible();
+    await page.click('#req-clear');
+    await page.fill('#req-search', 'value.float');
+    await page.click('[data-rule="value.float"]');
+    await expect(grid.locator('.req-detail')).toContainText('Positive evidence');
+    await expect(grid.locator('.req-detail')).toContainText('Negative evidence');
+    await expect(grid.locator('.req-detail')).toContainText('values-invalid / value-float');
+    await expect(grid.getByText('Rule link')).toHaveAttribute('href', /rule=value.float/);
+    await audit(page);
+    if (process.env.MCBOR_SCREEN_DIR) await page.screenshot({
+        path: join(process.env.MCBOR_SCREEN_DIR, 'requirements-' + info.project.name + '.png'), fullPage: true,
+    });
+    const vector = grid.getByText('values-invalid / value-float');
+    if (await vector.getAttribute('href')) {
+        await vector.click();
+        await expect(page.locator('#case h3').first()).toHaveText('value-float');
+    }
+    await page.goto('?tab=requirements&rule=security.limits');
+    await expect(grid.locator('.req-detail')).toContainText('numeric reconstruction bound');
+    await expect(grid.locator('.req-detail .warning')).toBeVisible();
+    await page.click('#req-clear');
+    await expect(page).not.toHaveURL(/rule=/);
+    await expect(grid.locator('[data-rule]')).toHaveCount(report.totals.total);
     expect(errors).toEqual([]);
 });
 

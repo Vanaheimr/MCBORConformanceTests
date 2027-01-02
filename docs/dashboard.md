@@ -16,6 +16,14 @@ Extract it and check the directory with
 The publisher verifies the hashes against the run and builds the archive
 from the manifest. Missing results stay visible, even for failed runs.
 
+## Requirements
+
+Open the [requirement matrix](https://vanaheimr.github.io/MCBORConformanceTests/?tab=requirements)
+and select **Negative** and **gap** to locate missing refusal tests.
+Choose a row to inspect the exact rule, reader outcomes and linked vectors.
+**Evidence JSON** downloads the selected platform's mapping. The section
+badge remains independent. See [coverage rules](coverage.md#requirement-coverage).
+
 ## Vector explorer
 
 [Open a reading](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-01-int-ampere)

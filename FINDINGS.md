@@ -4,7 +4,7 @@
 
 ## Current decisions
 
-On 2027-01-02, [CI at `bde0b13`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53244409801)
+On 2027-01-02, [CI at `44d92b0`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53252784860)
 passed all **8,254 normative checks** on Windows, Ubuntu and Debian 13.
 The total comprises 7,385 checks on individual implementations, 739 checks
 across implementations and 130 checks by the independent DER reader.
@@ -32,8 +32,8 @@ implementations follow these rules.
   and validate X.509 certificate chains. The independent DER reader checks
   certificate counts and framing. It does not decide trust.
 - The [coverage matrix](docs/coverage.md#specification-coverage) links verdicts to
-  20 active specification sections and ten selected COSE and X.509 topics. Individual
-  clauses can still lack tests.
+  20 active specification sections and ten selected COSE and X.509 topics. [§50](#50-requirement-coverage-added-2027-01-02)
+  identifies gaps within those sections.
 - A [mutation experiment](docs/test-methods.md#mutation-testing) found a missing
   reference byte check for the integer `-1`. The current regression checks
   require `20` and cover the transitions at `-24/-25` and `-256/-257`.
@@ -488,6 +488,40 @@ The display decoder could expand at least one tree in 460 cases. The other
 21 cases with bytes include duplicate keys, invalid UTF-8 and inputs that
 exceed the display limits. These counts describe the recording and viewer.
 The normative totals are independent of them.
+
+## 50. Requirement coverage (added 2027-01-02)
+
+We applied the [P3.23 catalogue](compare/requirements.mjs) locally to the five
+readers' verdicts with the same pins as [CI at `44d92b0`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53252784860).
+All 30 active section rows passed. A single section can contain many obligations.
+The catalogue has 219 references to checks across 159 distinct test cases.
+Several rules share a control, so those references do not increase the count of
+normative checks.
+
+| Scope | Rows | Pass | Gap | Survey | Fail |
+|---|---:|---:|---:|---:|---:|
+| Tag specification | 44 | 35 | 7 | 2 | 0 |
+| Text and JSON mapping | 27 | 24 | 1 | 2 | 0 |
+| Selected RFC exercises | 9 | 9 | 0 | 0 | 0 |
+| Parser limit policy | 1 | 1 | 0 | 0 | 0 |
+| Total | 81 | 69 | 8 | 4 | 0 |
+
+Positive evidence passed for 71 of 81 rows. Of 45 rows with a negative side,
+43 had passing rejection evidence in every reader. For example, the five
+readers accept a decimal control and reject a binary float in the value slot.
+For numeric resource limits we have large exact values, but no matching
+refusal beyond a documented reconstruction limit.
+
+The other seven gaps concern absolute and affine temperatures, registry ID
+stability across revisions, aliases in binary unit fields, re-encoding after
+lenient acceptance, deterministic bytes at the signing boundary and JSON
+Pointer selection. Some require application behaviour or other revisions.
+A gap makes no claim that a library violates the rule.
+
+The strict and lenient decoder profiles and two JSON escaping recommendations
+have survey evidence. We keep those observations separate from normative
+passes. The [matrix](docs/coverage.md#requirement-coverage) counts selected
+checks. It cannot certify every input, every prose clause or an entire RFC.
 
 ## Historical investigations
 

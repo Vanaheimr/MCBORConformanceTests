@@ -83,10 +83,108 @@ function exchange(id, metrics, base, pair) {
     update();
 }
 
+function requirementView(info, run, platform, base, hasVectors) {
+    const { rows, totals, positive, negative, errors } = info;
+    const context = { run: run.kind, platform };
+    const source = r => r.document + ' §' + r.number;
+    const names = Object.keys(readers);
+    const results = ['pass', 'fail', 'gap', 'survey'];
+    const status = s => s === 'na' ? '<span title="Not applicable">—</span>' : flag(s);
+    const readerCell = (name, value) => '<span class="reader-label">' +
+        (name === 'typescript' ? 'TS' : readers[name]) + '</span>' + value;
+    const choices = values => values.map(v => option(v, v, false)).join('');
+    const rate = t => num(t.pass) + ' / ' + num(t.total - t.na);
+    const filters = '<div class="items filters"><label>Search requirements<input type="search" id="req-search" ' +
+        'placeholder="Rule, section, suite or case ID"></label><label>Level<select id="req-level">' +
+        option('', 'All levels') + choices([...new Set(rows.map(r => r.level))].sort()) + '</select></label>' +
+        '<label>Evidence<select id="req-side"><option value="status">Both</option>' +
+        '<option value="positive">Positive</option><option value="negative">Negative</option></select></label>' +
+        '<label>Result<select id="req-result">' + option('', 'All results') + choices(results) +
+        '</select></label><button id="req-clear">Reset</button></div>';
+    $('view').innerHTML = panel('<div class="bar"><h2>Requirement coverage</h2>' +
+        link(base + 'requirements.json', 'Evidence JSON ↗') + '</div>' +
+        '<p>Mapped clauses and selected test topics. A pass requires evidence from all five readers.</p>' +
+        '<div class="items req-counts">' + results.map(s => flag(s) + ' <b>' + num(totals[s]) + '</b>').join('') +
+        '<span>Positive · ' + rate(positive) + '</span><span>Negative · ' + rate(negative) + '</span></div>' +
+        errors.map(warning).join('') + filters +
+        '<p>Choose “Both” to see positive evidence first and negative evidence second. A dash means no refusal applies. ' +
+        'Select a rule for test cases and gaps.</p><p id="req-count" role="status"></p><div id="req-grid"></div>');
+    function detail(r) {
+        const ref = /^https:\/\//.test(r.url) ? link(r.url, source(r) + (r.line ? ' · line ' + r.line : '')) : esc(source(r));
+        const sides = ['positive', 'negative'].map(side => {
+            const probes = r.evidence.filter(e => e.side === side);
+            const items = probes.map(e => {
+                const label = e.suite + ' / ' + e.caseId;
+                const vector = hasVectors ? link(href({ ...context, tab: 'vectors', suite: e.suite, case: e.caseId }), label) : esc(label);
+                return [vector, '<code>' + esc(e.check.replace('{pair}', 'each peer → reader')) + '</code>',
+                    ...names.map(name => readerCell(name, status(e.outcomes[name])))];
+            });
+            return '<h3>' + (side === 'positive' ? 'Positive' : 'Negative') + ' evidence · ' + status(r[side]) + '</h3>' +
+                (items.length ? table(['Vector', 'Check', ...Object.values(readers)], items) :
+                    r.gaps[side] ? warning(r.gaps[side]) : '<p>No refusal applies.</p>');
+        });
+        return '<div class="bar">' + ref + link(href({ ...context, tab: 'requirements', rule: r.id }), 'Rule link') +
+            '</div>' + sides.join('');
+    }
+    const grid = $('req-grid');
+    function expand(button) {
+        const tr = button.closest('tr');
+        const open = button.getAttribute('aria-expanded') === 'true';
+        button.setAttribute('aria-expanded', String(!open));
+        if (open) tr.nextElementSibling.remove();
+        else {
+            const r = rows.find(row => row.id === button.dataset.rule);
+            tr.insertAdjacentHTML('afterend', '<tr class="req-detail"><td colspan="7">' + detail(r) + '</td></tr>');
+        }
+    }
+    grid.onclick = event => {
+        const button = event.target.closest('button[data-rule]');
+        if (button) expand(button);
+    };
+    function update() {
+        const q = $('req-search').value.trim().toLowerCase();
+        const level = $('req-level').value, side = $('req-side').value, result = $('req-result').value;
+        const matches = rows.filter(r => (!level || r.level === level) && r[side] !== 'na' &&
+            (!result || r[side] === result) && [r.id, source(r), r.title, ...r.evidence.flatMap(e => [e.suite, e.caseId, e.check])]
+                .join(' ').toLowerCase().includes(q));
+        $('req-count').textContent = matches.length + ' of ' + rows.length + ' mapped rows';
+        grid.innerHTML = matches.length ? table(['Requirement', 'Result', ...Object.values(readers)], matches.map(r => [
+            '<button aria-expanded="false" data-rule="' + esc(r.id) + '"><strong>' + esc(r.level) + '</strong> ' +
+            esc(r.title) + '<small>' + esc(source(r)) + ' · ' + esc(r.id) + '</small></button>', status(r[side]),
+            ...names.map(name => readerCell(name, side === 'status' ?
+                status(r.cells[name].positive) + '<span class="separator"> / </span>' + status(r.cells[name].negative) :
+                status(r.cells[name][side]))),
+        ]), 'requirements') : '<p>No matching requirements.</p>';
+    }
+    const params = new URLSearchParams(location.search);
+    const rule = params.get('rule');
+    if (rule) $('req-search').value = rule;
+    update();
+    if (rule) {
+        const button = [...grid.querySelectorAll('button')].find(b => b.dataset.rule === rule);
+        if (button) expand(button);
+        else grid.innerHTML = warning('Requirement unavailable in this run.');
+    }
+    function filter() {
+        if (params.has('rule')) {
+            params.delete('rule');
+            history.replaceState({}, '', '?' + params);
+        }
+        update();
+    }
+    for (const id of ['req-search', 'req-level', 'req-side', 'req-result']) $(id).oninput = filter;
+    $('req-clear').onclick = () => {
+        $('req-search').value = $('req-level').value = $('req-result').value = '';
+        $('req-side').value = 'status';
+        filter();
+    };
+}
+
 function evidence(id, metrics, data) {
     const m = metrics[id];
     let detail;
-    if (id === 'coverage') detail = table(['Section', 'Title', 'Result'], m.sections.map(r =>
+    if (id === 'coverage') detail = (m.requirements ? link(href({ run: $('run').value, platform: $('platform').value,
+        tab: 'requirements' }), 'Inspect ' + m.requirements.total + ' mapped requirements and topics ↗') : '') + table(['Section', 'Title', 'Result'], m.sections.map(r =>
         [/^https:\/\//.test(r.url) ? link(r.url, r.id) : esc(r.id), esc(r.title), flag(r.status)]));
     if (id === 'validator') detail = '<p>' + num(m.survey) + ' survey observations are excluded.</p>' +
         table(['Suite', 'Case', 'Result'], m.checks.map(c => [esc(c.suite), esc(c.id), flag(c.status)]));
@@ -321,7 +419,7 @@ async function render() {
     const p = packages ? run.platforms.at(-1) : run.platforms.includes(q.get('platform')) ? q.get('platform') : run.focus[q.get('area') ?? 'signing'] ?? run.platforms[0];
     const base = run.kind + '/' + p + '/';
     const id = Object.hasOwn(labels, q.get('area')) ? q.get('area') : 'signing';
-    const tab = ['sources', 'history', 'vectors', 'releases'].includes(q.get('tab')) ? q.get('tab') :
+    const tab = ['sources', 'history', 'vectors', 'releases', 'requirements'].includes(q.get('tab')) ? q.get('tab') :
         Object.hasOwn(areas, id) ? 'exchange' : 'evidence';
     $('run').innerHTML = runs.filter(r => r.latest).map(r => option(r.kind, runName(r), r === run)).join('');
     $('platform').innerHTML = run.platforms.map(k => option(k, platformName(k), p === k)).join('');
@@ -358,6 +456,16 @@ async function render() {
             href({ run: run.kind, platform: p, area: k }), metrics[k].fail)).join('') +
         card('Survey observations', data.survey, null, data.passed == null ? workflow(run) : base + 'report.html?outcome=info');
     if (tab === 'history') return historyView(run, p, data);
+    if (tab === 'requirements') {
+        if (!metrics.coverage.requirements) {
+            $('view').innerHTML = warning('No requirement evidence was recorded for this run and platform.');
+            return;
+        }
+        const info = await get(base + 'requirements.json');
+        if (ticket === generation) requirementView(info, run, p, base,
+            !data.missing.some(v => ['vectors', 'verdicts'].includes(v)));
+        return;
+    }
     if (tab === 'vectors') {
         if (data.missing.some(v => ['vectors', 'verdicts'].includes(v))) return;
         const list = await get(base + 'vectors.json');
@@ -388,7 +496,7 @@ document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
     const { tab, area, pair } = button.dataset;
-    if (tab) navigate({ tab, area: tab === 'evidence' ? 'coverage' : null, pair: null });
+    if (tab) navigate({ tab, rule: null, area: tab === 'evidence' ? 'coverage' : null, pair: null });
     if (area) navigate({ area, pair: null });
     if (pair) navigate({ pair });
 });

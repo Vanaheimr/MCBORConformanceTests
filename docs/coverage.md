@@ -20,6 +20,42 @@ All four profiles exchange outputs in all twenty directions across C#, TypeScrip
 Shared verdicts compare the five writers directly as well as checking
 each one against the vectors. A shared mistake still fails the vector.
 
+## Requirement coverage
+
+[Requirements](https://vanaheimr.github.io/MCBORConformanceTests/?tab=requirements)
+shows the selected run and platform. Search by requirement ID, text, section
+or vector ID. Filter by level, evidence side and result. Select a row for
+the source, positive and negative cases, operations and per-reader outcomes.
+The vector link keeps the run and platform. A rule link opens the same row.
+Older reports without requirement data show an unavailable message.
+
+The [catalogue](../compare/requirements.mjs) separates explicit MUST,
+MUST NOT, SHOULD and MAY clauses from selected prose or grammar rules
+(`Rule`), RFC exercises (`Topic`) and implementation limits (`Policy`).
+RECOMMENDS is classified as SHOULD. The two ways of selecting JSON strings
+are separate rows. Keyword strength describes the source. It never changes
+the normative or survey class of a recorded check.
+
+- Positive probes check accepted inputs, output bytes or text. Negative probes
+  check required refusals. Each side needs every listed check in all five
+  readers. A peer exchange requires all four incoming directions per reader.
+- A failure takes precedence over a gap, then survey, then pass. An inapplicable
+  negative side is excluded from that denominator. Explicit gaps have reasons.
+  A survey includes observations without a normative decision on that side.
+- The [coverage evaluator](../compare/requirement-coverage.mjs) matches suite,
+  case ID, operation and reader exactly. Unknown vectors, missing or duplicate
+  decisions, changed classes and failed requirements fail the run. A recorded
+  gap stays visible while the section gate and all existing verdicts still apply.
+- Anchors are resolved within numbered sections of the pinned tag and text
+  documents. New uppercase obligations, lost anchors and ambiguous references
+  require review. The scanner skips fenced examples except the normative ABNF
+  uncertainty comment. It excludes two explanations of existing recommendations.
+  Unmarked prose and changes in meaning still need human review.
+- A profile lists only its mapped requirements. A full run includes all four
+  profiles. `coverage.json` contains `requirements.rows`, totals for both sides
+  and mapping errors. `coverage.md` contains the matrix and case lists. The
+  manifest hashes the catalogue and its evaluator for replay.
+
 ## Specification coverage
 
 Every conformance run writes a section matrix to `report.md` and the

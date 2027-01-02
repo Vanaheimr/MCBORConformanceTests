@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requirementCoverage, renderRequirements } from './requirement-coverage.mjs';
 import { groups } from './profiles.mjs';
 import { cryptoTopics, sections } from './sections.mjs';
 
@@ -11,6 +12,8 @@ export function coverageInputs(root) {
     return [
         ...Object.values(documents).map(file => join(root, 'libs', 'specification', 'MetrologicalCBOR', file)),
         join(root, 'compare', 'sections.mjs'),
+        join(root, 'compare', 'requirements.mjs'),
+        join(root, 'compare', 'requirement-coverage.mjs'),
     ];
 }
 
@@ -112,7 +115,7 @@ export function matrix({ vectors, verdicts, metadata, sources, mapping = section
         const document = rfc === null ? 'Library policy' : 'RFC ' + rfc;
         const url = rfc === null ? 'https://github.com/Vanaheimr/MCBORConformanceTests/blob/master/vectors/' + suite + '.json'
             : 'https://www.rfc-editor.org/rfc/rfc' + rfc + '.html#section-' + number;
-        rows.push({ document, number, title, status, cells, evidence, url });
+        rows.push({ suite, document, number, title, status, cells, evidence, url });
     }
     const active = rows.filter(r => ['pass', 'fail', 'survey', 'gap'].includes(r.status));
     const count = status => rows.filter(r => r.status === status).length;
@@ -129,7 +132,10 @@ export function buildCoverage(root, vectors, report) {
     const paths = coverageInputs(root);
     const sources = Object.fromEntries(Object.keys(documents).map((name, i) =>
         [name, readFileSync(paths[i], 'utf8')]));
-    return matrix({ ...report, vectors, sources });
+    const coverage = matrix({ ...report, vectors, sources });
+    coverage.requirements = requirementCoverage({ sources, sections: coverage.rows, readers,
+        profile: coverage.profile, vectors, verdicts: report.verdicts });
+    return coverage;
 }
 
 function label(cell) {
@@ -138,7 +144,7 @@ function label(cell) {
             cell.info && cell.info + ' obs.'].filter(Boolean).join(', ');
 }
 
-export function renderCoverage({ rows, totals: t, unlinkedVectors, profile }) {
+export function renderCoverage({ rows, totals: t, unlinkedVectors, profile, requirements }) {
     const lines = [
         '## Specification coverage', '',
         'Profile **' + profile + '**. ' + (t.active
@@ -158,7 +164,10 @@ export function renderCoverage({ rows, totals: t, unlinkedVectors, profile }) {
         lines.push('| ' + row.document + ' | ' + link + ' | ' + [...readers, 'arbiter'].map(n => row.cells[n] ? label(row.cells[n]) : '—').join(' | ') + ' |');
     }
     lines.push('', 'See coverage.json for individual checks and coverage.md for the vector index.', '');
+    const detail = requirements && renderRequirements(requirements, readers);
+    if (detail) lines.push(detail.summary);
     const summary = lines.join('\n');
+    if (detail) lines.push(detail.markdown);
     lines.push('## Vector index', '');
     for (const row of rows) {
         lines.push('### ' + row.document + ' ' + row.number + ' ' + row.title, '');

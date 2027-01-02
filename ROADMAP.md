@@ -14,6 +14,11 @@ with Git or [inspect one vector](docs/dashboard.md#vector-explorer) across all f
 The [structure comparison](docs/dashboard.md#comparing-cbor-structures) shows
 byte offsets, encoded lengths and COSE fields for two sources in one case.
 
+[Requirement coverage](docs/coverage.md#requirement-coverage) tracks evidence
+for each reader and distinguishes accepted inputs, expected refusals and gaps.
+The [first assessment](FINDINGS.md#50-requirement-coverage-added-2027-01-02)
+records the limits of the current probes.
+
 ## Proposed
 
 - P3.20 · Reproduce an individual case locally from its suite and ID.
@@ -28,6 +33,8 @@ meter readings and session verdicts.
 
 ## Ongoing checks
 
+- Review new normative wording, map new probes to exact verdicts and revisit
+  known gaps, starting with wire aliases, JSON Pointer selection and numeric limits.
 - Review new package names and verify publisher ownership before enabling a first release on NuGet, PyPI or crates.io.
 - Investigate package regressions and check the Pages smoke test after each deployment.
 - Review new [divergences](compare/expected-divergences.json) and retire resolved exceptions.
@@ -64,3 +71,4 @@ meter readings and session verdicts.
 | P3.18 | [Release conformance](docs/dashboard.md#published-packages) compares published library pairs with Git in Ubuntu CI and reports a separate badge for each of five registries |
 | P3.19 | [Vector explorer](docs/dashboard.md#vector-explorer) shows the original case, CBOR representations, five recordings and judge decisions, with case links, JSON downloads and validator handoff |
 | P3.21 | [CBOR structure comparison](docs/dashboard.md#comparing-cbor-structures) pairs inputs, expected encodings and recorded outputs by wire order, highlights differing bytes and expands COSE headers and embedded CBOR |
+| P3.23 | [Requirement coverage](docs/coverage.md#requirement-coverage) maps clauses and selected test topics to positive and negative checks per reader, detects lost evidence and links the dashboard to vectors and sources |

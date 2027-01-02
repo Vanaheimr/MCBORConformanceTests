@@ -97,6 +97,43 @@ pre{background:#f4f7fa;border-radius:6px;padding:12px}
  .wire-hex>div{padding:7px}
  .wire-pair{gap:4px}
 }
+.req-counts{align-items:center;gap:6px;margin:16px 0}
+.req-counts b,.req-counts span:not(.status){margin-right:14px}
+.survey{background:#e8e9fa;color:#42367e}
+#req-count{font-weight:600;margin-top:12px}
+#req-grid .scroll{padding:3px}
+#req-grid .status{font-size:12px;padding:2px 5px}
+.requirements{min-width:920px}
+.requirements>tbody>tr>td{vertical-align:middle;padding:8px 4px;white-space:nowrap}
+.requirements>tbody>tr>td:first-child{width:37%;white-space:normal}
+.requirements button{width:100%;text-align:left;border:1px solid transparent;padding:6px 8px;white-space:normal}
+.requirements button::before{content:'▸ ';color:var(--blue)}
+.requirements button[aria-expanded=true]::before{content:'▾ '}
+.requirements button:hover,.requirements button[aria-expanded=true]{background:#eaf3fa;border-color:#aec6da}
+.requirements button strong{color:var(--blue);font-size:12px}
+.requirements small{display:block;color:var(--muted);margin-top:3px}
+.requirements .req-detail>td{background:#f4f7fa}
+.req-detail .bar,.req-detail h3,.req-detail p{margin:10px}
+.req-detail table{background:white}
+.req-detail td:first-child{width:32%}
+.reader-label{display:none}
+@media(max-width:1060px){
+ .requirements,.requirements table,.requirements tbody,.requirements .req-detail{display:block;min-width:0}
+ .requirements thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .requirements tbody>tr:not(.req-detail){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;border-bottom:1px solid var(--border);padding:6px 0}
+ #req-grid .requirements td{width:auto;min-width:0;border:none;white-space:normal;padding:4px 1px}
+ .requirements td:first-child{grid-column:span 4}
+ .requirements td:nth-child(2){text-align:center}
+ .requirements td:nth-child(n+3){display:grid;justify-items:center;gap:3px}
+ .requirements .separator{display:none}
+ .reader-label{display:block;color:var(--muted);font-size:12px;font-weight:600}
+ .requirements button{font-size:13px}
+ .req-detail>td{display:block}
+ .req-detail td:first-child{grid-column:span 3}
+ .req-detail td:nth-child(2){grid-column:span 2}
+ .req-detail a{overflow-wrap:anywhere}
+ .req-counts span:not(.status){font-size:13px}
+}
 #delta h3{margin-top:18px}
 #delta>p{margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}

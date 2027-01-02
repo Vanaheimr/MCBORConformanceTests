@@ -121,6 +121,10 @@ export function collect(dir, run, platform, output) {
             publishVectors(output, context, report.verdicts);
             writeFileSync(join(output, 'report.html'), renderHtmlReport(context, report, coverage));
         }
+        if (coverage?.requirements) {
+            metrics.coverage.requirements = coverage.requirements.totals;
+            writeFileSync(join(output, 'requirements.json'), JSON.stringify(coverage.requirements));
+        }
         writeFileSync(join(output, 'metrics.json'), JSON.stringify(metrics));
     }
     return { entry, metrics };
