@@ -70,7 +70,7 @@ function build(github, offline) {
     // Only replace the generated site. Never copy a downloaded directory to Pages.
     rmSync(site, { recursive: true, force: true });
     for (const dir of ['badges', 'history']) mkdirSync(join(site, dir), { recursive: true });
-    for (const file of ['index.html', 'style.css', 'app.mjs', 'model.mjs'])
+    for (const file of ['index.html', 'style.css', 'app.mjs', 'model.mjs', 'inspection.mjs'])
         copyFileSync(new URL(file, import.meta.url), join(site, file));
 
     for (const run of rows) {

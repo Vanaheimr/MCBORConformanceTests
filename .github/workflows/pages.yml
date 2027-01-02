@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test compare/dashboard.test.mjs
+      - run: node --test compare/dashboard.test.mjs compare/structure.test.mjs
       - uses: actions/cache@v6
         with:
           path: results/pages-history/history.json

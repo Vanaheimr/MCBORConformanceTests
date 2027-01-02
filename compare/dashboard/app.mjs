@@ -1,3 +1,4 @@
+import { sources as byteSources, inspection } from './inspection.mjs';
 import { readers, areas, labels, platforms, directions, compare } from './model.mjs';
 
 const $ = id => document.getElementById(id);
@@ -224,6 +225,9 @@ function explorer(list, base, run, platform, query) {
         const data = await get(base + 'cases/' + item.number + '.json');
         if (request !== ticket || !target.isConnected) return;
         const { vector, observations, examples, checks } = data;
+        const choices = byteSources(examples);
+        const selector = (id, name) => '<label>' + name + '<select id="' + id + '">' +
+            choices.map((e, i) => option(i, e.label, false)).join('') + '</select></label>';
         if (vector.id !== item.id || data.suite !== item.suite) throw new Error('Vector index mismatch');
         const download = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({
             suite: item.suite, cases: [vector],
@@ -232,9 +236,9 @@ function explorer(list, base, run, platform, query) {
         target.innerHTML = panel('<div class="bar"><h3>' + esc(item.id) + '</h3>' + flag(item.status) +
             link(url, 'Case link') + '<a download="vector-' + item.number + '.json" href="' + download +
             '">Download JSON ↓</a></div><p>' + esc(item.description ?? item.suite) + '</p>' +
-            (examples.length ? '<div class="items"><label>CBOR source<select id="bytes">' +
-                examples.map((e, i) => option(i, e.label, i === 0)).join('') + '</select></label>' +
-                '<div id="validator-link"></div></div><dl id="formats"></dl>' :
+            (examples.length ? '<div class="items">' + selector('bytes', 'CBOR source') +
+                (choices.length > 1 ? selector('compare-bytes', 'Compare with') : '') +
+                '<div id="validator-link"></div></div><dl id="formats"></dl><div id="inspection"></div>' :
                 '<p>No CBOR bytes available for this case.</p>') +
             details('Input and expectations', pretty(vector))) +
             panel('<h3>Recorded results</h3>' + Object.entries(readers).map(([id, name]) => {
@@ -246,16 +250,48 @@ function explorer(list, base, run, platform, query) {
                     results(rows) + pretty(observations[id]));
             }).join('') + (other.length ? details('Agreement and independent checks', results(other)) : ''));
         if (!examples.length) return;
+        const compareWith = $('compare-bytes');
+        if (compareWith) {
+            const firstReader = choices.findIndex(c => !/^(Input|Expected)/.test(c.label));
+            compareWith.selectedIndex = Math.max(1, firstReader);
+        }
+        let previous = 0;
         const show = () => {
-            const { hex, base64, notation } = examples[$('bytes').selectedIndex];
-            $('formats').innerHTML = [['Hex', hex], ['Base64', base64], ['CBOR diagnostic', notation ??
+            const index = $('bytes').selectedIndex;
+            if (compareWith) {
+                if (compareWith.selectedIndex === index) compareWith.selectedIndex = previous;
+                compareWith.options[previous].disabled = false;
+                compareWith.options[index].disabled = true;
+            }
+            previous = index;
+            const left = choices[index], right = compareWith && choices[compareWith.selectedIndex];
+            const { hex, base64, notation } = left.example;
+            $('inspection').classList.toggle('paired', !!right);
+            $('inspection').innerHTML = inspection(left, right, esc);
+            const toggle = $('tree-toggle');
+            if (toggle) {
+                const branches = [...document.querySelectorAll('.wire-tree details')];
+                const update = () => {
+                    toggle.textContent = branches.every(d => d.open) ? 'Collapse all' : 'Expand all';
+                };
+                toggle.hidden = !branches.length;
+                for (const branch of branches) branch.ontoggle = update;
+                toggle.onclick = () => {
+                    const open = !branches.every(d => d.open);
+                    for (const branch of branches) branch.open = open;
+                    update();
+                };
+                update();
+            }
+            $('formats').innerHTML = [['Base64', base64], ['CBOR diagnostic', notation ??
                 'Unavailable for this input']].map(([label, value]) => '<dt>' + label +
-                    '</dt><dd><code>' + esc(value) + '</code></dd>').join('');
+                    '</dt><dd tabindex="0"><code>' + esc(value) + '</code></dd>').join('');
             $('validator-link').innerHTML = hex.length <= 65536 && /^(?:[0-9A-F]{2})+$/.test(hex)
                 ? '<a target="_blank" rel="noopener noreferrer" href="https://vanaheimr.github.io/MetrologicalCBORValidator/#cbor=' +
                     hex + '">Open in validator ↗</a>' : 'Exceeds the 32 KiB link limit.';
         };
         $('bytes').onchange = show;
+        if (compareWith) compareWith.onchange = show;
         show();
     }
     const refresh = (update = true) => {

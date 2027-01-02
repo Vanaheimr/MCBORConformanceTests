@@ -4,7 +4,7 @@
 
 ## Current decisions
 
-On 2026-12-31, [CI at `3359570`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52879881937)
+On 2027-01-02, [CI at `bde0b13`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53244409801)
 passed all **8,254 normative checks** on Windows, Ubuntu and Debian 13.
 The total comprises 7,385 checks on individual implementations, 739 checks
 across implementations and 130 checks by the independent DER reader.
@@ -462,6 +462,32 @@ the meter and signing the end reading again produces a session error and
 leaves the session unconfirmed. Corrupting the first signature produces a
 document error. We compare these outcomes separately. They test the validator's
 documented policy and do not impose new acceptance rules on the five codecs.
+
+## 49. Comparing input and canonical bytes (added 2027-01-02)
+
+In [spec5-07-symbolic-unit](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-07-symbolic-unit)
+the specification supplies both the input and the canonical encoding of
+`5.0 mA`. The [recordings at bde0b13](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53244409801)
+show that all five implementations re-encoded the value as expected.
+
+| Source | Bytes from offset 9 | Unit | Offset of the final exponent |
+|---|---|---|---:|
+| Input | `61 41 22` | Text `"A"` | 11 |
+| Expected and all five re-encodings | `04 22` | Integer `4` | 10 |
+
+The final byte `22` still represents −3. The unit takes one byte less, so
+the exponent moves. A difference from the input can therefore be required.
+The [structure view](docs/dashboard.md#comparing-cbor-structures) shows
+differences in the selected bytes. The judge continues to use the vector's
+expectation. Comparing two readers alone cannot establish conformance.
+
+On each of the three CI platforms the explorer found at least two labelled
+sources in 241 of the 502 cases. Identical bytes can have several sources.
+Another 240 cases had one source and 21 had no CBOR bytes to display.
+The display decoder could expand at least one tree in 460 cases. The other
+21 cases with bytes include duplicate keys, invalid UTF-8 and inputs that
+exceed the display limits. These counts describe the recording and viewer.
+The normative totals are independent of them.
 
 ## Historical investigations
 

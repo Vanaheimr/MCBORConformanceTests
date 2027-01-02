@@ -61,6 +61,42 @@ pre,dd{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 pre{background:#f4f7fa;border-radius:6px;padding:12px}
 #case h3+p,#case .bar+p,.panel>p{margin-top:8px}
 @media(max-width:630px){#formats{display:block}dd{margin:2px 0 12px}.filters label{flex:1 1 100px}}
+#inspection{margin:18px 0;border-top:1px solid var(--border);padding-top:16px}
+#inspection .bar{gap:8px 18px}
+#inspection [role=status]{font-size:14px;font-weight:600;color:var(--blue)}
+#inspection h3,#inspection p{margin-right:auto}
+#inspection button{font-size:13px;padding:5px 10px}
+.wire-hex,.wire-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.paired :is(.wire-hex,.wire-pair){grid-template-columns:repeat(2,minmax(0,1fr))}
+.wire-hex{margin:12px 0;font-size:13px}
+.wire-hex>div{border:1px solid var(--border);padding:10px;border-radius:8px}
+.wire-hex code{display:block;max-height:9rem;overflow:auto;margin-top:6px;line-height:1.75}
+.wire-hex code:focus-visible,#formats dd:focus-visible,.wire-tree:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wire-hex mark{background:#ffdfad;color:#662e00;font-weight:700}
+.wire-hex>div+div mark{background:#b4eddf;color:#034d40}
+.wire-tree{margin-top:10px;overflow:auto;max-height:580px}
+.wire-tree details,.wire-leaf{border:0;border-radius:0;padding:0;margin:3px 0}
+.wire-tree details>:is(details,.wire-leaf){margin-left:12px;border-left:1px solid var(--border)}
+.wire-tree summary{font-weight:400;display:flex;align-items:center}
+.wire-tree details[open]>summary{margin-bottom:0}
+.wire-tree summary::before{content:'▸';flex:none;text-align:center;width:22px;color:var(--blue)}
+.wire-tree details[open]>summary::before{content:'▾'}
+.wire-tree summary:hover .wire-cell{outline:1px solid var(--blue);outline-offset:-1px}
+.wire-leaf{padding-left:22px}
+.wire-pair{flex:1;min-width:0;font-size:13px}
+.wire-cell{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:3px 10px;padding:7px 10px;border-radius:6px;background:#f3f6fa}
+.wire-cell b{color:var(--blue);margin-right:5px}
+.wire-cell small,.wire-cell code{font:12px ui-monospace,monospace;color:#41566c}
+.wire-cell code{grid-column:1/-1}
+.different .wire-cell{background:#fff3df;border-left:3px solid #ae5700}
+.different .wire-cell+.wire-cell{background:#e1f6f1;border-left-color:#137562}
+@media(max-width:700px){
+ .wire-tree details>:is(details,.wire-leaf){margin-left:5px}
+ .wire-cell{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px;font-size:12px}
+ .wire-cell code,.wire-cell small,.wire-hex code{font-size:11px}
+ .wire-hex>div{padding:7px}
+ .wire-pair{gap:4px}
+}
 #delta h3{margin-top:18px}
 #delta>p{margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}

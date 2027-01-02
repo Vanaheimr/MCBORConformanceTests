@@ -63,9 +63,9 @@ certificate chains.
 
 The badges show the latest completed pinned CI run. The figures below document a specific run.
 
-[CI at `c1c43a7`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53239922599)
+[CI at `bde0b13`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53244409801)
 passed on Windows, Ubuntu and Debian 13 on 2027-01-02. The run used the
-pinned libraries and [validator `95d29df`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/95d29dfd414206e4e5c9c5476179be045cdae0c8).
+pinned libraries and [validator `61fa6ac`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/61fa6ac39b1f84b71d696a5ce25eea70988447e2).
 
 | Check | Result |
 |---|---:|
@@ -81,9 +81,9 @@ pinned libraries and [validator `95d29df`](https://github.com/Vanaheimr/Metrolog
 The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
 cover six IDs in each language (30 cases outside the required result count).
 
-[Nightly at `c1c43a7`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53242654431)
+[Nightly at `bde0b13`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53250243172)
 tested upstream revisions on 2027-01-02. Windows and Debian 13 each passed
-39,007 differential checks on 2,053 readings (seed 159) and detected all
+39,007 differential checks on 2,053 readings (seed 160) and detected all
 40 [sampled mutations](docs/test-methods.md#generated-mutations).
 
 The only recorded differences concern
@@ -104,8 +104,10 @@ Select a direction on the [dashboard](https://vanaheimr.github.io/MCBORConforman
 
 ## Roadmap
 
-[Milestones through P3.19](ROADMAP.md#completed) include desktop and mobile
-checks, package comparisons and a [vector explorer](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-01-int-ampere). See [ongoing checks](ROADMAP.md#ongoing-checks).
+[P3.21](ROADMAP.md#completed) adds a [CBOR structure comparison](docs/dashboard.md#comparing-cbor-structures)
+to the vector explorer. [Inspect the symbolic unit](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-07-symbolic-unit)
+to see where the input and canonical encoding differ, then compare the expected
+bytes with any reader. See [ongoing checks](ROADMAP.md#ongoing-checks).
 
 ## Quick start
 

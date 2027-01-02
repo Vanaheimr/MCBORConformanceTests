@@ -121,6 +121,40 @@ test('vector search, five observations, deep link, JSON and validator', async ({
         await expect(validator.locator('#input')).toHaveValue(/D9ACDC\s*82\s*05\s*04/i, { timeout: 25000 });
         await expect(validator).toHaveURL(/MetrologicalCBORValidator\/$/);
     }
+    await page.fill('#search', 'spec5-07-symbolic-unit');
+    await expect(page.locator('#inspection [role=status]')).toHaveText('First difference at byte 9 · 12 bytes vs 11 bytes');
+    await expect(page.locator('.wire-hex mark')).toHaveText(['61 41', '04']);
+    await expect(page.locator('.wire-tree')).toContainText('@9 · 2 B');
+    await expect(page.locator('.wire-tree')).toContainText('@9 · 1 B');
+    await audit(page);
+    if (process.env.MCBOR_SCREEN_DIR) await page.locator('#case .panel').first().screenshot({
+        path: join(process.env.MCBOR_SCREEN_DIR, 'structure-' + info.project.name + '.png'),
+    });
+    await page.selectOption('#bytes', { label: 'Expected · reencode' });
+    for (const name of ['C#', 'TypeScript', 'Python', 'Rust', 'Go']) {
+        await page.selectOption('#compare-bytes', { label: name + ' · reencode' });
+        await expect(page.locator('#inspection [role=status]')).toHaveText('Identical bytes · 11 bytes');
+        await expect(page.locator('.wire-hex mark')).toHaveCount(0);
+    }
+    await page.fill('#search', 'sign1-non-canonical-payload');
+    await expect(page.locator('.wire-tree')).toContainText('COSE_Sign1');
+    await page.getByRole('button', { name: 'Expand all' }).click();
+    await expect(page.locator('.wire-tree')).toContainText('Protected map');
+    await expect(page.locator('.wire-tree')).toContainText('Algorithm');
+    await expect(page.locator('.wire-tree')).toContainText('Unprotected');
+    await expect(page.locator('.wire-tree')).toContainText('Embedded CBOR');
+    await expect(page.locator('.wire-tree')).toContainText('Signature');
+    await audit(page);
+    await page.getByRole('button', { name: 'Collapse all' }).click();
+    await expect(page.locator('.wire-tree details[open]')).toHaveCount(0);
+    await page.fill('#search', 'utf8-lone-continuation');
+    await expect(page.locator('.wire-hex .warning')).toContainText('INVALID_UTF8');
+    await expect(page.locator('.wire-hex code')).toHaveText('61 80');
+    await expect(page.locator('#compare-bytes')).toHaveCount(0);
+    await expect(page.locator('.wire-tree')).toHaveCount(0);
+    await page.fill('#search', 'a-chain-of-seventeen-certificates');
+    await expect(page.locator('.wire-tree')).toContainText('Certificate chain');
+    await audit(page);
     await page.fill('#search', 'no-such-vector');
     await expect(page.locator('#case')).toContainText('No matching cases');
     expect(errors).toEqual([]);

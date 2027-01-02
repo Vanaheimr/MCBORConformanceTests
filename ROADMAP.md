@@ -4,12 +4,19 @@
 
 ## Current scope
 
-[Milestones through P3.19](#completed) cover five implementations and all
+[Completed milestones](#completed) cover five implementations and all
 twenty directions of exchange. The [dashboard](https://vanaheimr.github.io/MCBORConformanceTests/)
 shows the latest pinned CI and upstream Nightly results. Use the
 [history view](https://vanaheimr.github.io/MCBORConformanceTests/?tab=history)
 to trace a regression before changing a pin. Compare [published packages](docs/dashboard.md#published-packages)
 with Git or [inspect one vector](docs/dashboard.md#vector-explorer) across all five implementations.
+
+The [structure comparison](docs/dashboard.md#comparing-cbor-structures) shows
+byte offsets, encoded lengths and COSE fields for two sources in one case.
+
+## Proposed
+
+- P3.20 · Reproduce an individual case locally from its suite and ID.
 
 ## Deferred
 
@@ -56,3 +63,4 @@ meter readings and session verdicts.
 | P3.17 | [Browser checks](docs/dashboard.md#browser-checks) test desktop and mobile layouts, accessibility, badge endpoints, links and downloads before publication and smoke-test the live deployment |
 | P3.18 | [Release conformance](docs/dashboard.md#published-packages) compares published library pairs with Git in Ubuntu CI and reports a separate badge for each of five registries |
 | P3.19 | [Vector explorer](docs/dashboard.md#vector-explorer) shows the original case, CBOR representations, five recordings and judge decisions, with case links, JSON downloads and validator handoff |
+| P3.21 | [CBOR structure comparison](docs/dashboard.md#comparing-cbor-structures) pairs inputs, expected encodings and recorded outputs by wire order, highlights differing bytes and expands COSE headers and embedded CBOR |

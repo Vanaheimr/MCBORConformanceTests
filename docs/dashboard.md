@@ -32,11 +32,37 @@ JSON** saves a one-case document. Some inputs reference the separate X.509
 corpus included in the bundle. Fixture keys are public test data.
 
 Select an input, expected encoding or recorded output to see hex, Base64 and
-CBOR diagnostic notation. Identical bytes appear once. Diagnostics use the
+CBOR diagnostic notation. Identical bytes retain each source label. Diagnostics use the
 npm decoder for display only. Malformed bytes may have no diagnostic and a
 refused text input may have no CBOR at all. **Open in validator** puts only the
 selected CBOR bytes (up to 32 KiB) in a URL fragment. The validator removes it
 on load. Keys, trust anchors and other case fields are not passed separately.
+
+### Comparing CBOR structures
+
+Open [spec5-07-symbolic-unit](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-07-symbolic-unit).
+Choose **Input** and **C# · reencode**. The first difference is at byte 9.
+Now choose **Expected · reencode** on the left and switch between readers
+on the right. All five outputs match the expected bytes. The source on the
+left also controls Base64, diagnostic notation and **Open in validator**.
+
+- Each node shows its absolute offset from zero, its encoded length including
+  the header and up to twelve original bytes. Expand individual branches or
+  use **Expand all**. With only one source, a single tree is shown.
+- The hex views highlight the span between the common prefix and suffix.
+  An empty span is marked ∅. The trees pair children in encoded order.
+  A ≠ marks differing encodings, including differences inside a container.
+  Moving an unchanged field to another offset does not change its bytes.
+  Reordered map entries are compared by position.
+- In [a signed document](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=cose-sign&case=sign1-non-canonical-payload),
+  expand **Protected** for its header map and **Payload** for embedded CBOR.
+  The viewer also recognises tag 24, signers, recipients and countersignatures.
+  A payload is interpreted as CBOR only when one complete item consumes the
+  byte string. This is a display hint. Signatures, MACs and ciphertext stay opaque.
+- The tree uses the npm decoder in permissive mode. Its display limits are
+  128 KiB per encoding, 32 levels and 2,048 items. Invalid data or limits can
+  prevent expansion. Hex and the original observations remain available.
+  Neither tree decoding nor byte highlighting affects a verdict.
 
 ## Published packages
 
@@ -156,4 +182,4 @@ Open [the local dashboard](http://127.0.0.1:8080/). Use
 `npm run dashboard -- --github` instead of `npm run dashboard` to include
 CI and Nightly history. Add `--offline` to replay downloaded artifacts.
 All output stays in the ignored `results/` directory. Run
-`node --test compare/dashboard.test.mjs` to check the badge and comparison rules.
+`node --test compare/dashboard.test.mjs compare/structure.test.mjs` to check the badge and comparison rules.
