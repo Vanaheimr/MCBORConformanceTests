@@ -83,6 +83,10 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Record the checkout revision even when the runner owns the mount
+        if: matrix.container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
@@ -160,6 +164,9 @@ jobs:
           dotnet test libs/MetrologicalCBOR.NET/MetrologicalCBORTests/MetrologicalCBORTests.csproj --configuration Release
           dotnet test libs/COSE.NET/COSETests/COSETests.csproj --configuration Release
 
+      - name: Build and verify the versioned test vector bundle
+        run: npm run vectors:bundle && npm run vectors:verify
+
       - name: Run the conformance suite
         timeout-minutes: 30
         run: npm test
@@ -189,9 +196,6 @@ jobs:
       - name: Run the Wycheproof vectors
         timeout-minutes: 20
         run: npm run wycheproof
-
-      - name: Build and verify the versioned test vector bundle
-        run: npm run vectors:bundle && npm run vectors:verify
 
       # The verdict table and — on a red run — the normative failures, on the
       # Actions front page, so that "which implementation failed which vector"

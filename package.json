@@ -5,7 +5,8 @@
     "license":     "Apache-2.0",
     "description": "Cross-implementation conformance tests for Metrological CBOR (tag 44252) in C#, TypeScript, Python, Rust and Go.",
     "scripts": {
-        "test":   "node --test compare/features.test.mjs compare/documentation.test.mjs compare/mutations.test.mjs compare/trends.test.mjs compare/validation.test.mjs compare/profiles.test.mjs compare/coverage.test.mjs compare/reports.test.mjs compare/bundle-vectors.test.mjs compare/runner-sdk.test.mjs compare/pins.test.mjs compare/validator.test.mjs compare/validator-mutations.test.mjs compare/wycheproof.test.mjs compare/generated-mutations.test.mjs compare/differential/readings.test.mjs && node compare/run.mjs",
+        "test":   "node --test compare/dashboard.test.mjs compare/features.test.mjs compare/documentation.test.mjs compare/mutations.test.mjs compare/trends.test.mjs compare/validation.test.mjs compare/profiles.test.mjs compare/coverage.test.mjs compare/reports.test.mjs compare/bundle-vectors.test.mjs compare/runner-sdk.test.mjs compare/pins.test.mjs compare/validator.test.mjs compare/validator-mutations.test.mjs compare/wycheproof.test.mjs compare/generated-mutations.test.mjs compare/differential/readings.test.mjs && node compare/run.mjs",
+        "dashboard": "node compare/dashboard/build.mjs",
         "pins:check": "node compare/pins.mjs",
         "posttest": "node --test compare/outcomes.test.mjs && npm run differential",
         "differential": "node compare/differential/run.mjs",

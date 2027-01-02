@@ -44,7 +44,7 @@ export function trends(previous, current) {
     return { history, markdown: lines.join('\n') + '\n' };
 }
 
-if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const read = file => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     const path = 'results/trends/history.json';
     const run = process.env.GITHUB_RUN_ID

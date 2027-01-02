@@ -152,6 +152,10 @@ these Git dependencies only. The validator uses its own npm and Cargo locks.
 
 ## Continuous integration
 
+The [public dashboard](dashboard.md) publishes the latest pinned CI and
+upstream Nightly evidence from master, including incomplete runs. Select a
+platform to open the report and download the verified vector bundle.
+
 CI exercises the pinned submodules on Windows with Node.js 24.11.0 and
 on Debian 13 with the latest 24.x, both with Python 3.13. Ubuntu uses
 Node.js 26 and Python 3.12. All three jobs run on pushes to master and

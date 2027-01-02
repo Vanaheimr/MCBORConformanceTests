@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <meta name="color-scheme" content="light">
+  <title>Conformance · Metrological CBOR</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 23V9L16 2l12 7v14l-12 7z"/><path d="m9 17 5 5 9-12"/></svg>Metrological CBOR</strong>
+    <a href="https://vanaheimr.github.io/MetrologicalCBORValidator/">Validator ↗</a>
+    <a href="https://github.com/Vanaheimr/MCBORConformanceTests">GitHub ↗</a>
+  </div></header>
+  <main class="wrap">
+    <div class="bar intro"><h1>Conformance dashboard</h1>
+      <label>Run<select id="run"></select></label>
+      <label>Platform<select id="platform"></select></label>
+    </div>
+    <div id="origin" class="bar"></div>
+    <div id="summary"></div>
+    <nav aria-label="Results">
+      <button data-tab="exchange">Interoperability</button>
+      <button data-tab="evidence">Evidence</button>
+      <button data-tab="history">Run history</button>
+      <button data-tab="sources">Revisions</button>
+    </nav>
+    <div id="notice" role="status">Loading results…</div>
+    <div id="view"></div>
+    <noscript>Enable JavaScript to inspect the results.</noscript>
+  </main>
+  <footer class="wrap">Metrological CBOR &amp; COSE · <a href="https://github.com/Vanaheimr/MCBORConformanceTests/blob/master/docs/dashboard.md">How to read these results</a></footer>
+</body>
+</html>

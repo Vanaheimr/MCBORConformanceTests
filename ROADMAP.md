@@ -2,48 +2,13 @@
 
 [Current findings](FINDINGS.md) · [Running the tests](docs/running.md#setup)
 
-## Next work
+## Current scope
 
-The suite covers five implementations and all twenty directions of exchange.
-[Milestones through P3.13](#completed) are complete. The following three
-milestones are proposals.
-
-### P3.14 Public conformance dashboard
-
-Publish the [HTML report](docs/running.md#reading-the-results) on GitHub Pages
-so readers can inspect a result without downloading an Actions artifact.
-
-- Show which implementations produced and consumed each message. Let readers
-  trace a result to the test case, platform, workflow run and pinned revisions.
-- Show specification coverage, validator results and Wycheproof results
-  separately. Keep survey observations distinct from required checks.
-- Link the [verified vector bundle](docs/running.md#vector-bundles) and the
-  [online validator](https://vanaheimr.github.io/MetrologicalCBORValidator/).
-
-### P3.15 Interoperability badges
-
-Publish Shields.io JSON files alongside the dashboard. Each badge should link
-to the cases it summarizes and identify the revision tested.
-
-- Report signing, encryption, MACs, countersignatures and X.509 separately.
-  Count a direction as passing only when all required cases for that pair pass.
-- Give validator, coverage and Wycheproof checks their own totals. Derive
-  every count from the run and show missing or incomplete results explicitly.
-- Test that a failure in one area changes its badge and leaves unrelated
-  results intact.
-
-### P3.16 Run history and regressions
-
-Build on the [Nightly history](docs/running.md#continuous-integration) and
-[trend summaries](compare/trends.mjs). Nightly already retains up to 30
-observations per platform.
-
-- Compare pinned CI runs with upstream Nightly runs. Show which revisions,
-  vectors and platforms changed between the selected runs.
-- Identify newly failing and recovered cases, changes in coverage and changes
-  in the [COSE feature matrix](docs/cose-features.md). Mark gaps in the history.
-- Compare runtime and peak memory for matching workloads on the same platform.
-  Keep performance changes advisory on shared runners.
+[Milestones through P3.16](#completed) cover five implementations and all
+twenty directions of exchange. The [dashboard](https://vanaheimr.github.io/MCBORConformanceTests/)
+shows the latest pinned CI and upstream Nightly results. Use the
+[history view](https://vanaheimr.github.io/MCBORConformanceTests/?tab=history)
+to trace a regression before changing a pin.
 
 ## Deferred
 
@@ -82,3 +47,6 @@ meter readings and session verdicts.
 | P3.11 | [Dependency pins](docs/running.md#dependency-pins) check both MetrologicalCBOR.NET gitlinks and their checkouts in CI and before Nightly advances upstream |
 | P3.12 | [Validator second opinions and mutations](docs/validator.md#second-opinions-and-mutations) run 17 TypeScript and Rust/Wasm comparisons and detect three simulated worker faults |
 | P3.13 | [Charging session conformance](docs/validator.md#charging-sessions) covers 30 cases with signed records, split documents, meter identity, time, exact energy and report checks |
+| P3.14 | [Public dashboard](docs/dashboard.md) publishes the HTML report, per-direction case links, revisions and verified vector download for each current platform |
+| P3.15 | [Interoperability badges](docs/dashboard.md#badge-rules) evaluate signing, encryption, MACs, countersignatures and X.509 separately and report coverage, validator and Wycheproof totals |
+| P3.16 | [Run history](docs/dashboard.md#comparing-runs) compares pinned and upstream results, changes in revisions, vectors, cases, coverage and features, and matched benchmark measurements |

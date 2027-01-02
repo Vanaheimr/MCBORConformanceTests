@@ -97,14 +97,16 @@ export function renderHtmlReport(context, report, coverage) {
             <td class="num info">${c.info}</td>
         </tr>`).join('');
 
+    const sectionCount = (row, outcome) => row[outcome] ?? Object.values(row.cells ?? {})
+        .reduce((n, cell) => n + (cell[outcome] ?? 0), 0);
     const coverageTableRows = coverageRows.map(r => `
         <tr>
             <td><code>${escapeHtml(r.document)} ${escapeHtml(r.number)}</code></td>
             <td>${escapeHtml(r.title)}</td>
             <td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
-            <td class="num">${r.pass ?? 0}</td>
-            <td class="num ${(r.fail ?? 0) ? 'err' : 'muted'}">${r.fail ?? 0}</td>
-            <td class="num info">${r.info ?? 0}</td>
+            <td class="num">${sectionCount(r, 'pass')}</td>
+            <td class="num ${(sectionCount(r, 'fail')) ? 'err' : 'muted'}">${sectionCount(r, 'fail')}</td>
+            <td class="num info">${sectionCount(r, 'info')}</td>
         </tr>`).join('');
 
     const divergenceRows = divergences.map(d => `
@@ -342,7 +344,18 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 
   [fSuite, fImpl, fOutcome].forEach(el => el.addEventListener('change', render));
   fSearch.addEventListener('input', render);
+  const query = new URLSearchParams(location.search);
+  fOutcome.value = query.get('outcome') || '';
+  fSuite.value = query.get('suite') || '';
+  fImpl.value = query.get('impl') || '';
+  fSearch.value = query.get('case') || '';
   render();
+  const selected = data.verdicts.find(v => v.suite === query.get('suite') &&
+    v.caseId === query.get('case') && v.impl === query.get('impl') && v.check === query.get('check'));
+  if (selected) {
+    showDetail(selected);
+    drawer.scrollIntoView();
+  }
 })();
 </script>
 </body>

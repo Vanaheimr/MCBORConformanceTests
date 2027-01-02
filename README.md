@@ -13,6 +13,17 @@ This suite checks five implementations against the same vectors, then passes
 each implementation's output to the other four. [See the results](#current-state)
 or [run the suite](#quick-start).
 
+[Explore the dashboard](https://vanaheimr.github.io/MCBORConformanceTests/) · [Compare runs](https://vanaheimr.github.io/MCBORConformanceTests/?tab=history) · [Tested revisions](https://vanaheimr.github.io/MCBORConformanceTests/?tab=sources)
+
+[![Signing](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fsigning.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=signing)
+[![Encryption](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fencryption.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=encryption)
+[![MACs](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fmacs.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=macs)
+[![Countersignatures](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fcountersignatures.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=countersignatures)
+[![X.509](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fx509.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=x509)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fcoverage.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=coverage)
+[![Validator](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fvalidator.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=validator)
+[![Wycheproof](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fwycheproof.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=wycheproof)
+
 ## Projects under test
 
 | Language | Measured values | Signatures, encryption and certificates |
@@ -50,9 +61,11 @@ certificate chains.
 
 ## Current state
 
-[CI at `f8abce4`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52896152198)
-passed on Windows, Ubuntu and Debian 13 on 2026-12-31. The run used the
-pinned libraries and [validator `0106aa8`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/0106aa8ee3532da2b8b051f74c50879484778bfa).
+The badges show the latest completed pinned CI run. The figures below document a specific run.
+
+[CI at `becaa23`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53209133967)
+passed on Windows, Ubuntu and Debian 13 on 2027-01-01. The run used the
+pinned libraries and [validator `95d29df`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/95d29dfd414206e4e5c9c5476179be045cdae0c8).
 
 | Check | Result |
 |---|---:|
@@ -68,24 +81,21 @@ pinned libraries and [validator `0106aa8`](https://github.com/Vanaheimr/Metrolog
 The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
 cover six IDs in each language (30 cases outside the required result count).
 
-[Nightly at `263b231`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/52855617901)
-tested upstream revisions on 2026-12-30. Windows and Debian 13 each passed
-39,007 differential checks on 2,053 readings (seed 156) and detected all
+[Nightly at `520880a`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53141300959)
+tested upstream revisions on 2027-01-01. Windows and Debian 13 each passed
+39,007 differential checks on 2,053 readings (seed 158) and detected all
 40 [sampled mutations](docs/test-methods.md#generated-mutations).
 
 The only recorded differences concern
 [seven EdDSA survey cases](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
 These cases are separate from the normative checks.
 
-For the full [report](docs/running.md#reading-the-results), download a
-`test-results-*` artifact from the CI run, extract it and open `report.html`.
+Select a direction on the [dashboard](https://vanaheimr.github.io/MCBORConformanceTests/) to inspect individual checks. Each badge combines all pinned CI platforms. See [badge rules and local builds](docs/dashboard.md).
 
 ## Roadmap
 
-The [completed milestones](ROADMAP.md#completed) through P3.13 include
-charging session checks and independent TypeScript and Rust/Wasm verdicts.
-The [next proposals](ROADMAP.md#next-work) are a public results dashboard,
-badges for individual checks and a history of changes across runs.
+[Milestones through P3.16](ROADMAP.md#completed) include the dashboard,
+interoperability badges and run history. See [ongoing checks](ROADMAP.md#ongoing-checks).
 
 ## Quick start
 
