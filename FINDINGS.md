@@ -4,7 +4,7 @@
 
 ## Current decisions
 
-On 2027-01-02, [CI at `44d92b0`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53252784860)
+On 2027-01-02, [CI #230 at `921583d`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53293301008)
 passed all **8,254 normative checks** on Windows, Ubuntu and Debian 13.
 The total comprises 7,385 checks on individual implementations, 739 checks
 across implementations and 130 checks by the independent DER reader.
@@ -522,6 +522,33 @@ The strict and lenient decoder profiles and two JSON escaping recommendations
 have survey evidence. We keep those observations separate from normative
 passes. The [matrix](docs/coverage.md#requirement-coverage) counts selected
 checks. It cannot certify every input, every prose clause or an entire RFC.
+
+## 51. TypeScript pin review (added 2027-01-02)
+
+The two TypeScript checkouts moved one commit each after
+[CI #230](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53293301008).
+
+| Library | Previous pin | New pin | Published version tested in CI #230 |
+|---|---|---|---|
+| [MetrologicalCBOR.TS](https://github.com/Vanaheimr/MetrologicalCBOR.TS/compare/c78e765...2c92c03) | `c78e765` | [`2c92c03`](https://github.com/Vanaheimr/MetrologicalCBOR.TS/commit/2c92c03f66895b0958a1ed60bd5de8f30dc2ee67) | `0.16.0` |
+| [COSE.TS](https://github.com/Vanaheimr/COSE.TS/compare/8063918...b1a535b) | `8063918` | [`b1a535b`](https://github.com/Vanaheimr/COSE.TS/commit/b1a535bb39a318136889dff2df29f58f5df690b1) | `0.21.0` |
+
+Both diffs only change copyright notices to 2026–2027. Package manifests,
+lockfiles and executable code are unchanged. CI #230 found no verdict changes
+when it substituted the published npm pair for the previous Git revisions.
+The [TypeScript runner](docs/architecture.md#how-each-runner-resolves-its-libraries)
+loads the two source trees directly. COSE.TS also uses its locked npm codec
+internally.
+
+[Nightly #163](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53345668073)
+started from `921583d` and selected both new TypeScript revisions. It also
+advanced the specification from `e61a5da` to `5ecd45a`. The
+[only change](https://github.com/OpenChargingTechnology/Whitepapers/compare/e61a5da...5ecd45a)
+concerns OCPI over WebSocket and SSH. We kept the specification at `e61a5da`
+and reran the suite locally with only the two TypeScript pins changed.
+All 8,254 normative checks passed. The seven EdDSA survey differences and
+the [requirement counts](#50-requirement-coverage-added-2027-01-02) stayed
+the same.
 
 ## Historical investigations
 

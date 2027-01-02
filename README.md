@@ -63,7 +63,7 @@ certificate chains.
 
 The badges show the latest completed pinned CI run. The figures below document a specific run.
 
-[CI at `44d92b0`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53252784860)
+[CI #230 at `921583d`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53293301008)
 passed on Windows, Ubuntu and Debian 13 on 2027-01-02. The run used the
 pinned libraries and [validator `61fa6ac`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/61fa6ac39b1f84b71d696a5ce25eea70988447e2).
 
@@ -81,9 +81,11 @@ pinned libraries and [validator `61fa6ac`](https://github.com/Vanaheimr/Metrolog
 The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
 cover six IDs in each language (30 cases outside the required result count).
 
-[Nightly at `44d92b0`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53256562847)
-tested upstream revisions on 2027-01-02. Windows and Debian 13 each passed
-39,007 differential checks on 2,053 readings (seed 161) and detected all
+[Nightly #163 at `921583d`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53345668073)
+tested upstream revisions on 2027-01-02, including the
+[two new TypeScript pins](FINDINGS.md#51-typescript-pin-review-added-2027-01-02).
+Windows and Debian 13 each passed 39,007 differential checks on 2,053
+readings (seed 163) and detected all
 40 [sampled mutations](docs/test-methods.md#generated-mutations).
 
 The only recorded differences concern
@@ -95,8 +97,8 @@ Select a direction on the [dashboard](https://vanaheimr.github.io/MCBORConforman
 ### Requirement coverage
 
 [Explore the matrix](https://vanaheimr.github.io/MCBORConformanceTests/?tab=requirements)
-or open `results/coverage.md` after a full run. Applying the P3.23 catalogue to
-the recordings at `44d92b0` gives **69 passing rows, 8 gaps and 4 survey rows**.
+or open `results/coverage.md` after a full run. All three platforms in CI #230
+reported **69 passing rows, 8 gaps and 4 survey rows**.
 The 81 rows include 71 specification clauses, nine selected RFC exercises and
 one parser policy. [Findings §50](FINDINGS.md#50-requirement-coverage-added-2027-01-02)
 explains why all 30 section checks can pass while individual probes are missing.

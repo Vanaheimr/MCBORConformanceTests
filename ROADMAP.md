@@ -19,6 +19,10 @@ for each reader and distinguishes accepted inputs, expected refusals and gaps.
 The [first assessment](FINDINGS.md#50-requirement-coverage-added-2027-01-02)
 records the limits of the current probes.
 
+The [TypeScript pin review](FINDINGS.md#51-typescript-pin-review-added-2027-01-02)
+compares the revisions tested in CI #230 and Nightly #163. We adopted both
+TypeScript updates and kept the specification pin and test expectations unchanged.
+
 ## Proposed
 
 - P3.20 · Reproduce an individual case locally from its suite and ID.
