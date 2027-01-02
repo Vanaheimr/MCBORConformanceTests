@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      index_sha: ${{ steps.index.outputs.sha }}
     if: >-
       github.repository == 'Vanaheimr/MCBORConformanceTests' &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
@@ -43,12 +45,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run dashboard -- --github
+      - run: npx playwright install --with-deps chromium
+      - name: Check desktop, mobile, accessibility and downloads
+        run: npm run dashboard:test
+      - id: index
+        run: echo "sha=$(sha256sum results/pages/index.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: results/pages
 
   deploy:
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -59,3 +68,24 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
+
+  smoke:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Check the published dashboard and validator handoff
+        env:
+          DASHBOARD_INDEX_SHA: ${{ needs.build.outputs.index_sha }}
+          DASHBOARD_URL: ${{ needs.deploy.outputs.page_url }}
+        run: npm run dashboard:test

@@ -4,7 +4,7 @@ Source versions, direct runtime requirements and pinned npm versions. NuGet vers
 
 | Project | Version | Target | Direct dependencies |
 | --- | --- | --- | --- |
-| MCBORConformanceTests | private | Node.js `>=24.11.0` | `ajv` `^8.21.0` → `8.21.0` |
+| MCBORConformanceTests | private | Node.js `>=24.11.0` | `@axe-core/playwright` `^4.14.1` → `4.14.1`<br>`@playwright/test` `^1.66.1` → `1.66.1`<br>`@vanaheimr/metrological-cbor` `^0.16.0` → `0.16.0`<br>`ajv` `^8.21.0` → `8.21.0` |
 | TypeScript runner | private | Node.js `>=24.11.0` | `tsx` `^4.20.3` → `4.23.18` |
 | [COSE.GO](../libs/COSE.GO) | 0.1.0 | Go `>=1.26.0` | `github.com/Vanaheimr/MetrologicalCBOR.GO` `v0.0.0-20270101222401-da471d69720c`<br>`github.com/cloudflare/circl` `v1.6.5`<br>`golang.org/x/crypto` `v0.62.0` |
 | [COSE.NET](../libs/COSE.NET) | 0.1.0 | `net11.0` | `BouncyCastle.Cryptography` `2.7.0`<br>`org.GraphDefined.Vanaheimr.MetrologicalCBOR` `0.1.0` (when `'$(UseMetrologicalCBORPackage)' == 'true'`)<br>`MetrologicalCBOR.NET` |

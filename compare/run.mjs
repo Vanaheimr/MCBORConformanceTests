@@ -24,7 +24,8 @@ if (config.help) {
     process.exit(0);
 }
 
-const dir = resultsDirectory(root, profile);
+const release = config.release ? (await import('./releases/prepare.mjs')).prepare(root, config.release) : null;
+const dir = release ? join(root, 'results', 'releases', release.id) : resultsDirectory(root, profile);
 const { files, inputs, corpus, vectors } = loadVectors(root, profiles);
 const baseline = join(root, 'compare', 'expected-divergences.json');
 const inputHashes = hashes(root, [...inputs, ...coverageInputs(root), baseline]);
@@ -37,7 +38,8 @@ const recordings = [];
 function run(impl, suites, paths, suffix = '') {
     const output = join(dir, impl + suffix + '.json');
     const expectedHashes = paths.map(fileHash);
-    if (!skipRun) execute(root, impl, output, paths, config);
+    if (impl === release?.impl) release.execute(output, paths);
+    else if (!skipRun) execute(root, impl, output, paths, config);
     recordings.push(output);
     return validateRecording(impl, suites, load(output), expectedHashes);
 }

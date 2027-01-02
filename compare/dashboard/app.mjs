@@ -51,10 +51,11 @@ function exchange(id, metrics, base, pair) {
             const direction = from + '→' + to;
             const j = directions.indexOf(direction);
             const passed = m.cases.filter(c => c.outcomes[j] === 'P').length;
-            const title = readers[from] + ' to ' + readers[to] + ' · ' + m.states[j];
+            const total = m.states[j] === 'missing' ? 'Gap' : passed + '/' + m.cases.length;
+            const title = total + ' · ' + readers[from] + ' to ' + readers[to] + ' · ' + m.states[j];
             return '<button data-pair="' + direction + '" class="' + m.states[j] + '" title="' + title +
                 '" aria-label="' + title + '" aria-pressed="' + (i === j) + '">' +
-                (m.states[j] === 'missing' ? 'Gap' : passed + '/' + m.cases.length) + '</button>';
+                total + '</button>';
         })]), 'matrix');
     const [from, to] = pair.split('→');
     $('view').innerHTML = panel('<div class="bar"><h2>Producer → consumer</h2>' +
@@ -68,11 +69,13 @@ function exchange(id, metrics, base, pair) {
         const q = $('filter').value.toLowerCase();
         const rows = m.cases.filter(c => (c.suite + ' ' + c.id + ' ' + c.probe).toLowerCase().includes(q))
             .sort((a, b) => Number(a.outcomes[i] === 'P') - Number(b.outcomes[i] === 'P'));
-        $('cases').innerHTML = rows.length ? table(['Result', 'Case', 'Check', 'Suite'], rows.map(c => {
+        $('cases').innerHTML = rows.length ? table(['Result', 'Case', 'Check', 'Suite', 'Vector'], rows.map(c => {
             const status = { P: 'pass', F: 'fail', '?': 'missing' }[c.outcomes[i]];
             const check = c.probe.replace(/^\S+/, op => op + ' ' + pair);
             const url = base + 'report.html' + href({ suite: c.suite, case: c.id, impl: to, check });
-            return [flag(status), status === 'missing' ? esc(c.id) : link(url, c.id), esc(c.probe), esc(c.suite)];
+            return [flag(status), status === 'missing' ? esc(c.id) : link(url, c.id), esc(c.probe), esc(c.suite),
+                link(href({ tab: 'vectors', run: $('run').value, platform: $('platform').value,
+                    suite: c.suite, case: c.id }), 'Inspect')];
         })) : '<p>No matching checks.</p>';
     };
     $('filter').oninput = update;
@@ -172,14 +175,117 @@ function historyView(run, p, data) {
     update();
 }
 
+function releases(data) {
+    const changes = data.packages.flatMap(row => (row.changes ?? []).map(c =>
+        [esc(row.title), esc(c.key.join(' / ')), c.required ? 'Required' : 'Survey', esc(c.git), esc(c.release)]));
+    $('view').innerHTML = panel('<h2>Published packages</h2><p>Each run replaces one pinned library pair. ' +
+        'The other four implementations stay on Git. Counts cover the full comparison, including all exchanges.</p>' +
+        (data.platform ? '<p>Baseline · ' + platformName(data.platform) + ' · ' + revision('conformance', data.sha) +
+            ' · ' + link('releases.json', 'Download results') + '</p>' : warning('No package comparison in this CI run.')) +
+        table(['Registry', 'Metrological CBOR', 'COSE', 'Result', 'Required checks'], data.packages.map(row => [
+            link('badges/release-' + row.id + '.json', row.title + ' badge'),
+            ...row.packages.map((name, i) => '<strong>' + esc(row.versions?.[i]) + '</strong><br>' + esc(name)),
+            flag(row.status), row.total ? num(row.pass) + ' / ' + num(row.total) : '—'])) +
+        '<p>Unpublished means neither package has a stable release in this registry. ' +
+        'Incomplete pairs and packages awaiting ownership review are not run.</p>') +
+        (changes.length ? panel('<h2>Changed decisions</h2>' +
+            table(['Registry', 'Check', 'Class', 'Git', 'Release'], changes)) : '');
+}
+
+function explorer(list, base, run, platform, query) {
+    const selected = list.find(c => c.id === query.get('case') && c.suite === query.get('suite'));
+    const filter = (id, label, values) => '<label>' + label + '<select id="' + id + '">' +
+        option('', 'All', true) + values.map(v => option(v, v)).join('') + '</select></label>';
+    $('view').innerHTML = panel('<h2>Vector explorer</h2><div class="items filters">' +
+        '<label>Search<input type="search" id="search" placeholder="Case ID or description"></label>' +
+        filter('suite', 'Suite', [...new Set(list.map(c => c.suite))].sort()) +
+        filter('klass', 'Class', ['normative', 'survey']) + filter('result', 'Result', ['pass', 'fail', 'missing', 'survey']) +
+        '</div><div class="items"><label class="picker"><span id="matches"></span><select id="vector"></select></label>' +
+        '<button id="prev">Previous</button><button id="next">Next</button></div>') + '<div id="case"></div>';
+    const target = $('case');
+    const picker = $('vector');
+    const pretty = obj => '<pre>' + esc(JSON.stringify(obj, null, 2)) + '</pre>';
+    const details = (label, body) => '<details><summary>' + label + '</summary>' + body + '</details>';
+    const results = rows => table(['Check', 'Class', 'Result', 'Observation'], rows.map(c =>
+        [esc(c.check), esc(c.klass), flag(c.outcome), esc(c.detail)]));
+    let ticket = 0;
+    async function open(update) {
+        const request = ++ticket;
+        $('prev').disabled = picker.selectedIndex <= 0;
+        $('next').disabled = picker.selectedIndex < 0 || picker.selectedIndex >= picker.length - 1;
+        if (picker.selectedIndex < 0) {
+            target.innerHTML = warning(update ? 'No matching cases.' : 'Case unavailable in this run.');
+            return;
+        }
+        const item = list[Number(picker.value)];
+        const url = href({ tab: 'vectors', run: run.kind, platform, suite: item.suite, case: item.id });
+        if (update) history.replaceState({}, '', url);
+        target.textContent = 'Loading vector…';
+        const data = await get(base + 'cases/' + item.number + '.json');
+        if (request !== ticket || !target.isConnected) return;
+        const { vector, observations, examples, checks } = data;
+        if (vector.id !== item.id || data.suite !== item.suite) throw new Error('Vector index mismatch');
+        const download = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({
+            suite: item.suite, cases: [vector],
+        }, null, 2));
+        const other = checks.filter(c => !Object.hasOwn(readers, c.impl));
+        target.innerHTML = panel('<div class="bar"><h3>' + esc(item.id) + '</h3>' + flag(item.status) +
+            link(url, 'Case link') + '<a download="vector-' + item.number + '.json" href="' + download +
+            '">Download JSON ↓</a></div><p>' + esc(item.description ?? item.suite) + '</p>' +
+            (examples.length ? '<div class="items"><label>CBOR source<select id="bytes">' +
+                examples.map((e, i) => option(i, e.label, i === 0)).join('') + '</select></label>' +
+                '<div id="validator-link"></div></div><dl id="formats"></dl>' :
+                '<p>No CBOR bytes available for this case.</p>') +
+            details('Input and expectations', pretty(vector))) +
+            panel('<h3>Recorded results</h3>' + Object.entries(readers).map(([id, name]) => {
+                const rows = checks.filter(c => c.impl === id);
+                const required = rows.filter(c => c.klass === 'normative');
+                const status = !observations[id] || !rows.length ? 'missing' : !required.length ? 'survey' :
+                    required.every(c => c.pass) ? 'pass' : 'fail';
+                return details(name + ' · ' + flag(status) + ' · ' + rows.length + ' checks',
+                    results(rows) + pretty(observations[id]));
+            }).join('') + (other.length ? details('Agreement and independent checks', results(other)) : ''));
+        if (!examples.length) return;
+        const show = () => {
+            const { hex, base64, notation } = examples[$('bytes').selectedIndex];
+            $('formats').innerHTML = [['Hex', hex], ['Base64', base64], ['CBOR diagnostic', notation ??
+                'Unavailable for this input']].map(([label, value]) => '<dt>' + label +
+                    '</dt><dd><code>' + esc(value) + '</code></dd>').join('');
+            $('validator-link').innerHTML = hex.length <= 65536 && /^(?:[0-9A-F]{2})+$/.test(hex)
+                ? '<a target="_blank" rel="noopener noreferrer" href="https://vanaheimr.github.io/MetrologicalCBORValidator/#cbor=' +
+                    hex + '">Open in validator ↗</a>' : 'Exceeds the 32 KiB link limit.';
+        };
+        $('bytes').onchange = show;
+        show();
+    }
+    const refresh = (update = true) => {
+        const q = $('search').value.toLowerCase();
+        const matches = list.filter(c => (!$('suite').value || c.suite === $('suite').value) &&
+            (!$('klass').value || c.classes.includes($('klass').value)) &&
+            (!$('result').value || c.status === $('result').value) &&
+            [c.suite, c.id, c.description].join(' ').toLowerCase().includes(q));
+        $('matches').textContent = 'Case · ' + matches.length + ' of ' + list.length;
+        picker.innerHTML = matches.map(c => option(c.number, c.suite + ' / ' + c.id, !update && c === selected)).join('');
+        if (!update && query.has('case') && !selected) picker.selectedIndex = -1;
+        open(update).catch(showError);
+    };
+    for (const id of ['search', 'suite', 'klass', 'result']) $(id).oninput = () => refresh();
+    picker.onchange = () => open(true).catch(showError);
+    $('prev').onclick = () => { picker.selectedIndex--; picker.onchange(); };
+    $('next').onclick = () => { picker.selectedIndex++; picker.onchange(); };
+    refresh(false);
+}
+
 async function render() {
     const ticket = ++generation;
     const q = new URLSearchParams(location.search);
-    const run = runs.find(r => r.latest && r.kind === q.get('run')) ?? runs[0];
-    const p = run.platforms.includes(q.get('platform')) ? q.get('platform') : run.focus[q.get('area') ?? 'signing'] ?? run.platforms[0];
+    const packages = q.get('tab') === 'releases';
+    const run = packages ? runs[0] : runs.find(r => r.latest && r.kind === q.get('run')) ?? runs[0];
+    $('run').disabled = $('platform').disabled = packages;
+    const p = packages ? run.platforms.at(-1) : run.platforms.includes(q.get('platform')) ? q.get('platform') : run.focus[q.get('area') ?? 'signing'] ?? run.platforms[0];
     const base = run.kind + '/' + p + '/';
     const id = Object.hasOwn(labels, q.get('area')) ? q.get('area') : 'signing';
-    const tab = ['sources', 'history'].includes(q.get('tab')) ? q.get('tab') :
+    const tab = ['sources', 'history', 'vectors', 'releases'].includes(q.get('tab')) ? q.get('tab') :
         Object.hasOwn(areas, id) ? 'exchange' : 'evidence';
     $('run').innerHTML = runs.filter(r => r.latest).map(r => option(r.kind, runName(r), r === run)).join('');
     $('platform').innerHTML = run.platforms.map(k => option(k, platformName(k), p === k)).join('');
@@ -189,6 +295,13 @@ async function render() {
     $('view').replaceChildren();
     $('summary').replaceChildren();
     $('notice').textContent = 'Loading results…';
+    if (tab === 'releases') {
+        const info = await get('releases.json');
+        if (ticket !== generation) return;
+        $('notice').textContent = '';
+        if (info.platform) $('platform').value = info.platform;
+        return releases(info);
+    }
     if (!run.available.includes(p)) {
         $('notice').innerHTML = warning('No results for this platform. Inspect the workflow or choose another platform.');
         if (tab === 'history') historyView(run, p);
@@ -209,6 +322,12 @@ async function render() {
             href({ run: run.kind, platform: p, area: k }), metrics[k].fail)).join('') +
         card('Survey observations', data.survey, null, data.passed == null ? workflow(run) : base + 'report.html?outcome=info');
     if (tab === 'history') return historyView(run, p, data);
+    if (tab === 'vectors') {
+        if (data.missing.some(v => ['vectors', 'verdicts'].includes(v))) return;
+        const list = await get(base + 'vectors.json');
+        if (ticket === generation) explorer(list, base, run, p, q);
+        return;
+    }
     if (tab === 'sources') return sources(data);
     if (tab === 'evidence') return evidence(id, metrics, data);
     const index = metrics[id].states.findIndex(s => s !== 'pass');

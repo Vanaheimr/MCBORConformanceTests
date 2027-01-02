@@ -16,6 +16,65 @@ Extract it and check the directory with
 The publisher verifies the hashes against the run and builds the archive
 from the manifest. Missing results stay visible, even for failed runs.
 
+## Vector explorer
+
+[Open a reading](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-01-int-ampere)
+or choose **Inspect** in a matrix. Search by suite, ID or description and
+filter by class and result. A case may have both normative and survey checks.
+Its status reflects required checks. A survey alone never counts as a pass.
+**Case link** follows the suite and ID on the latest run of the selected kind
+and platform. A removed case shows as unavailable. For exact reproduction,
+keep the run number, revisions and verified bundle.
+
+**Input and expectations** contains the original case. Expand a reader for
+its recording, the judge's checks and the details of each decision. **Download
+JSON** saves a one-case document. Some inputs reference the separate X.509
+corpus included in the bundle. Fixture keys are public test data.
+
+Select an input, expected encoding or recorded output to see hex, Base64 and
+CBOR diagnostic notation. Identical bytes appear once. Diagnostics use the
+npm decoder for display only. Malformed bytes may have no diagnostic and a
+refused text input may have no CBOR at all. **Open in validator** puts only the
+selected CBOR bytes (up to 32 KiB) in a URL fragment. The validator removes it
+on load. Keys, trust anchors and other case fields are not passed separately.
+
+## Published packages
+
+After `npm test`, run `npm run releases` with registry access. The Ubuntu
+push and manual CI jobs run the same comparison. The [release view](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases)
+always uses this pinned baseline, independent of the platform and Nightly selectors.
+
+The [registry list](../compare/releases/registries.mjs) pairs the codec with
+COSE in npm, NuGet, PyPI, crates.io and Go Modules. The comparison uses npm
+latest and stable three-part releases in the other registries. Go requires
+a version tag. A missing pair is unpublished, one package is incomplete and
+an unconfirmed publisher requires review. Verify ownership before enabling
+a new name. Lookup errors, installation errors and conformance failures fail CI.
+A missing comparison is marked **not tested**.
+
+Each available, approved pair is installed at exact versions in a temporary
+directory with a copy of the adapter. The other four readers use their pinned
+sources. The same driver runs every suite and exchange, checks the same gates
+and writes separate recordings under `results/releases/<registry>/`.
+The [summary](https://vanaheimr.github.io/MCBORConformanceTests/releases.json)
+compares decisions by suite, case, reader and check after matching input hashes,
+revisions and runtimes. Required failures or missing required checks fail the
+comparison. Survey changes are listed separately. The comparison does not
+require identical diagnostic wording or random signature bytes.
+
+## Browser checks
+
+Run `npx playwright install chromium` once after `npm ci`. Build the dashboard
+and run `npm run dashboard:test`. Playwright starts a loopback server and
+checks desktop and mobile Chromium, all badge endpoints, downloads, matrix
+links, explorer files and accessible names. axe-core checks applicable WCAG
+A and AA rules. Manual accessibility review remains useful.
+
+Pages runs these checks before deployment and repeats the browser tests
+against the published URL. The live smoke test also compares the index digest
+with the build and opens a public example in the validator. Set `DASHBOARD_URL`
+to a deployed dashboard URL ending in a slash to run it locally.
+
 ## Badge rules
 
 The [README](../README.md) wraps each Shields.io image in a link to the
@@ -88,6 +147,7 @@ npm run vectors:verify
 npm run validator
 npm run wycheproof
 npm run benchmark -- --quick
+npm run releases
 npm run dashboard
 python -m http.server 8080 --bind 127.0.0.1 --directory results/pages
 ```

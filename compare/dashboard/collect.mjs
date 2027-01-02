@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { verifyVectorBundle } from '../bundle-vectors.mjs';
 import { renderHtmlReport } from '../html-report.mjs';
+import { publishVectors } from './vectors.mjs';
 import { snapshot } from '../trends.mjs';
 import { exchanges, evidence, readers } from './model.mjs';
 
@@ -117,6 +118,7 @@ export function collect(dir, run, platform, output) {
             const context = { vectors, profiles: ['all'] };
             for (const name of [...Object.keys(readers), 'arbiter'])
                 context[name === 'typescript' ? 'ts' : name] = json(name);
+            publishVectors(output, context, report.verdicts);
             writeFileSync(join(output, 'report.html'), renderHtmlReport(context, report, coverage));
         }
         writeFileSync(join(output, 'metrics.json'), JSON.stringify(metrics));

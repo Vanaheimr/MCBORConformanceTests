@@ -14,6 +14,7 @@ export const groups = {
 export function options(args) {
     const { values } = parseArgs({ args, options: {
         profile: { type: 'string', default: 'all' },
+        release: { type: 'string' },
         mutations: { type: 'boolean' },
         'skip-run': { type: 'boolean' },
         offline: { type: 'boolean' },
@@ -25,7 +26,9 @@ export function options(args) {
     if (values.mutations && (profile !== 'all' || !values['skip-run']))
         throw new Error('Mutation testing requires a full --skip-run replay');
     const profiles = profile === 'all' ? Object.keys(groups) : [profile];
-    return { profile, profiles, mutations: values.mutations, skipRun: values['skip-run'], offline: values.offline, help: values.help };
+    if (values.release !== undefined && (!values.release || profile !== 'all' || values['skip-run'] || values.offline))
+        throw new Error('A release requires a fresh full run with registry access');
+    return { profile, profiles, release: values.release, mutations: values.mutations, skipRun: values['skip-run'], offline: values.offline, help: values.help };
 }
 
 export function resultsDirectory(root, profile) {

@@ -13,7 +13,7 @@ This suite checks five implementations against the same vectors, then passes
 each implementation's output to the other four. [See the results](#current-state)
 or [run the suite](#quick-start).
 
-[Explore the dashboard](https://vanaheimr.github.io/MCBORConformanceTests/) · [Compare runs](https://vanaheimr.github.io/MCBORConformanceTests/?tab=history) · [Tested revisions](https://vanaheimr.github.io/MCBORConformanceTests/?tab=sources)
+[Explore the dashboard](https://vanaheimr.github.io/MCBORConformanceTests/) · [Explore vectors](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors) · [Compare runs](https://vanaheimr.github.io/MCBORConformanceTests/?tab=history) · [Tested revisions](https://vanaheimr.github.io/MCBORConformanceTests/?tab=sources)
 
 [![Signing](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fsigning.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=signing)
 [![Encryption](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Fencryption.json)](https://vanaheimr.github.io/MCBORConformanceTests/?area=encryption)
@@ -63,8 +63,8 @@ certificate chains.
 
 The badges show the latest completed pinned CI run. The figures below document a specific run.
 
-[CI at `becaa23`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53209133967)
-passed on Windows, Ubuntu and Debian 13 on 2027-01-01. The run used the
+[CI at `c1c43a7`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53239922599)
+passed on Windows, Ubuntu and Debian 13 on 2027-01-02. The run used the
 pinned libraries and [validator `95d29df`](https://github.com/Vanaheimr/MetrologicalCBORValidator/commit/95d29dfd414206e4e5c9c5476179be045cdae0c8).
 
 | Check | Result |
@@ -81,21 +81,31 @@ pinned libraries and [validator `95d29df`](https://github.com/Vanaheimr/Metrolog
 The separate [private unit registration tests](FINDINGS.md#45-private-unit-registration-added-2026-12-30)
 cover six IDs in each language (30 cases outside the required result count).
 
-[Nightly at `520880a`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53141300959)
-tested upstream revisions on 2027-01-01. Windows and Debian 13 each passed
-39,007 differential checks on 2,053 readings (seed 158) and detected all
+[Nightly at `c1c43a7`](https://github.com/Vanaheimr/MCBORConformanceTests/actions/runs/53242654431)
+tested upstream revisions on 2027-01-02. Windows and Debian 13 each passed
+39,007 differential checks on 2,053 readings (seed 159) and detected all
 40 [sampled mutations](docs/test-methods.md#generated-mutations).
 
 The only recorded differences concern
 [seven EdDSA survey cases](FINDINGS.md#38-one-eddsa-signature-two-verdicts-added-2026-12-27).
 These cases are separate from the normative checks.
 
-Select a direction on the [dashboard](https://vanaheimr.github.io/MCBORConformanceTests/) to inspect individual checks. Each badge combines all pinned CI platforms. See [badge rules and local builds](docs/dashboard.md).
+Select a direction on the [dashboard](https://vanaheimr.github.io/MCBORConformanceTests/) to inspect individual checks. Each interoperability badge combines all pinned CI platforms. See [badge rules and local builds](docs/dashboard.md).
+
+## Published releases
+
+[![npm releases](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Frelease-npm.json)](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases)
+[![NuGet releases](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Frelease-nuget.json)](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases)
+[![PyPI releases](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Frelease-pypi.json)](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases)
+[![crates.io releases](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Frelease-crates.json)](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases)
+[![Go Modules releases](https://img.shields.io/endpoint?url=https%3A%2F%2Fvanaheimr.github.io%2FMCBORConformanceTests%2Fbadges%2Frelease-go.json)](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases)
+
+[Release results](https://vanaheimr.github.io/MCBORConformanceTests/?tab=releases) compare one published pair at a time with the pinned Git run on Ubuntu. Grey badges indicate unpublished or untested packages. [Run locally](docs/dashboard.md#published-packages).
 
 ## Roadmap
 
-[Milestones through P3.16](ROADMAP.md#completed) include the dashboard,
-interoperability badges and run history. See [ongoing checks](ROADMAP.md#ongoing-checks).
+[Milestones through P3.19](ROADMAP.md#completed) include desktop and mobile
+checks, package comparisons and a [vector explorer](https://vanaheimr.github.io/MCBORConformanceTests/?tab=vectors&suite=values&case=spec5-01-int-ampere). See [ongoing checks](ROADMAP.md#ongoing-checks).
 
 ## Quick start
 

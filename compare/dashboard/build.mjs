@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSyn
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { badge, labels, platforms } from './model.mjs';
+import { registries, releaseBadge } from '../releases/registries.mjs';
 import { collect } from './collect.mjs';
 
 const repository = 'Vanaheimr/MCBORConformanceTests';
@@ -59,6 +60,7 @@ function build(github, offline) {
     const history = {};
     const index = [];
     const current = {};
+    let releases;
     const rows = github ? [...list('ci', offline), ...list('nightly', offline)] : [{
         kind: 'local', key: 'local', number: 0, date: new Date().toISOString(),
         sha: read(join(results, 'manifest.json')).repositories.conformance.commit,
@@ -91,6 +93,12 @@ function build(github, offline) {
                 entry = null;
                 if (source && existsSync(source)) {
                     const data = collect(source, run, platform, latest ? join(site, run.kind, platform) : null);
+                    const file = join(source, 'releases', 'report.json');
+                    if (latest && run.kind !== 'nightly' && existsSync(file)) {
+                        const report = read(file);
+                        if (report.sha !== run.sha) throw new Error('Release report revision mismatch');
+                        releases = { ...report, platform };
+                    }
                     entry = data.entry;
                     metrics.push(data);
                 } else metrics.push(null);
@@ -112,6 +120,12 @@ function build(github, offline) {
     const pinned = current.ci ?? current.local;
     for (const id of Object.keys(labels)) write(join(site, 'badges', id + '.json'),
         badge(id, pinned?.metrics ?? [null], pinned?.run.sha));
+    const packages = Object.entries(registries).map(([id, registry]) => {
+        const row = releases?.rows[id];
+        write(join(site, 'badges', 'release-' + id + '.json'), releaseBadge(id, row, pinned?.run.sha));
+        return { id, title: registry.title, packages: registry.packages, status: 'not tested', ...row };
+    });
+    write(join(site, 'releases.json'), { sha: pinned?.run.sha, platform: releases?.platform, packages });
     write(join(site, 'index.json'), index);
     if (github) write(archive, history);
     console.log('Dashboard written to results/pages for ' + index.length + ' runs');

@@ -4,11 +4,12 @@
 
 ## Current scope
 
-[Milestones through P3.16](#completed) cover five implementations and all
+[Milestones through P3.19](#completed) cover five implementations and all
 twenty directions of exchange. The [dashboard](https://vanaheimr.github.io/MCBORConformanceTests/)
 shows the latest pinned CI and upstream Nightly results. Use the
 [history view](https://vanaheimr.github.io/MCBORConformanceTests/?tab=history)
-to trace a regression before changing a pin.
+to trace a regression before changing a pin. Compare [published packages](docs/dashboard.md#published-packages)
+with Git or [inspect one vector](docs/dashboard.md#vector-explorer) across all five implementations.
 
 ## Deferred
 
@@ -20,6 +21,8 @@ meter readings and session verdicts.
 
 ## Ongoing checks
 
+- Review new package names and verify publisher ownership before enabling a first release on NuGet, PyPI or crates.io.
+- Investigate package regressions and check the Pages smoke test after each deployment.
 - Review new [divergences](compare/expected-divergences.json) and retire resolved exceptions.
 - Map new specification sections and keep selected RFC topics linked to test evidence.
 - Review automated pin proposals against CI and inspect the [Nightly results](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/nightly.yml).
@@ -50,3 +53,6 @@ meter readings and session verdicts.
 | P3.14 | [Public dashboard](docs/dashboard.md) publishes the HTML report, per-direction case links, revisions and verified vector download for each current platform |
 | P3.15 | [Interoperability badges](docs/dashboard.md#badge-rules) evaluate signing, encryption, MACs, countersignatures and X.509 separately and report coverage, validator and Wycheproof totals |
 | P3.16 | [Run history](docs/dashboard.md#comparing-runs) compares pinned and upstream results, changes in revisions, vectors, cases, coverage and features, and matched benchmark measurements |
+| P3.17 | [Browser checks](docs/dashboard.md#browser-checks) test desktop and mobile layouts, accessibility, badge endpoints, links and downloads before publication and smoke-test the live deployment |
+| P3.18 | [Release conformance](docs/dashboard.md#published-packages) compares published library pairs with Git in Ubuntu CI and reports a separate badge for each of five registries |
+| P3.19 | [Vector explorer](docs/dashboard.md#vector-explorer) shows the original case, CBOR representations, five recordings and judge decisions, with case links, JSON downloads and validator handoff |
